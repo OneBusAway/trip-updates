@@ -55,8 +55,12 @@
 </head>
 <body class="h-full overflow-hidden flex flex-col bg-canvas">
 
-<header class="shrink-0 flex items-center justify-between h-14 px-6 bg-brand text-white border-b border-black/10 z-30">
-  <a href="${pageContext.request.contextPath}/" class="flex items-center gap-3.5 text-white no-underline">
+<header class="shrink-0 flex items-center justify-between h-14 px-4 md:px-6 bg-brand text-white border-b border-black/10 z-30">
+  <button type="button" id="nav-toggle" class="md:hidden -ml-1 mr-2 p-2 rounded-md text-white hover:bg-white/15"
+          aria-label="Toggle navigation" aria-expanded="false" aria-controls="site-nav">
+    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <a href="${pageContext.request.contextPath}/" class="flex items-center gap-3.5 text-white no-underline mr-auto">
     <span class="size-9 rounded-md bg-white flex items-center justify-center shadow-[0_0_0_1px_rgba(255,255,255,0.2)]">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#78aa36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="4" y="4" width="16" height="14" rx="2"/>
@@ -85,7 +89,8 @@
 </header>
 
 <div class="flex flex-1 min-h-0">
-  <aside class="hidden md:flex md:flex-col w-60 shrink-0 border-r border-gray-200 bg-white">
+  <div id="nav-backdrop" class="hidden md:hidden fixed inset-0 top-14 z-30 bg-black/40"></div>
+  <aside id="site-nav" aria-label="Main navigation" class="hidden md:flex md:flex-col w-60 shrink-0 border-r border-gray-200 bg-white max-md:fixed max-md:top-14 max-md:bottom-0 max-md:left-0 max-md:z-40 max-md:shadow-xl max-md:overflow-y-auto">
     <nav class="flex-1 overflow-y-auto px-3 py-5 space-y-5">
       <c:forEach var="agency" items="${webAgencies}">
         <c:if test="${agency.active}">
@@ -207,7 +212,7 @@
       </c:forEach>
     </nav>
   </aside>
-  <main class="flex-1 min-w-0 overflow-y-auto">
+  <main class="isolate flex-1 min-w-0 overflow-y-auto">
     <c:choose>
       <c:when test="${bare}"><jsp:doBody/></c:when>
       <c:otherwise><div class="p-8"><jsp:doBody/></div></c:otherwise>
@@ -217,6 +222,61 @@
 
 <%-- Inlined because it's tiny and only one page-global element needs it;
      not worth a separate Stimulus controller. --%>
+<script>
+(function () {
+  var btn = document.getElementById('nav-toggle');
+  var nav = document.getElementById('site-nav');
+  var backdrop = document.getElementById('nav-backdrop');
+  if (!btn || !nav || !backdrop) return;
+  var mq = window.matchMedia('(max-width: 767px)');
+  var focusables = function () {
+    return nav.querySelectorAll('a[href], button:not([disabled])');
+  };
+  var setOpen = function (open) {
+    nav.classList.toggle('hidden', !open);
+    backdrop.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // Only act as a modal dialog while the drawer overlays the page.
+    if (open && mq.matches) {
+      nav.setAttribute('role', 'dialog');
+      nav.setAttribute('aria-modal', 'true');
+      var first = focusables()[0];
+      if (first) first.focus();
+    } else {
+      nav.removeAttribute('role');
+      nav.removeAttribute('aria-modal');
+    }
+  };
+  btn.addEventListener('click', function () {
+    setOpen(btn.getAttribute('aria-expanded') !== 'true');
+  });
+  backdrop.addEventListener('click', function () { setOpen(false); });
+  nav.addEventListener('click', function (e) {
+    if (mq.matches && e.target.closest('a[href]')) setOpen(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (btn.getAttribute('aria-expanded') !== 'true') return;
+    if (e.key === 'Escape') {
+      setOpen(false);
+      btn.focus();
+    } else if (e.key === 'Tab' && mq.matches) {
+      var items = focusables();
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  // Leaving the mobile breakpoint with the drawer open would strand the backdrop.
+  mq.addEventListener('change', function () {
+    if (!mq.matches) setOpen(false);
+  });
+})();
+</script>
 <script>
 (function () {
   var el = document.querySelector('[data-tc-clock]');
