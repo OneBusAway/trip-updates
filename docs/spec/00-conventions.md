@@ -172,8 +172,8 @@ Rules:
   requirement outside `Covers:` changes the asserted result.
 - "No event", "no candidate" or "no row" in a derived test is about the
   requirements listed under `Covers:`. If another requirement creates one from
-  the same input, the test has not failed. In a recorded test the statement is
-  complete: nothing else was produced.
+  the same input, the test has not failed. In a test with any other source the
+  statement is complete: nothing else was produced.
 - Pure functions (geometry, time parsing, string formatting) are given as
   tables of input and expected output.
 - Tests use Given / When / Then. Each step is a complete sentence with literal

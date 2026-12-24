@@ -448,7 +448,7 @@ service (section 3.12) as a one-minute average.
    `threshold` exceed 1.0.
 3. Otherwise `vehicles` = the sum, over the active blocks, of the number of
    vehicles currently assigned to that block (a block with two vehicles counts
-   two). Collect the active blocks that have no vehicle.
+   two; schedule-based vehicles count too). Collect the active blocks that have no vehicle.
 4. `adjusted` = max(`vehicles`, `minimumPredictableVehicles`).
    `fraction` = `adjusted` / number of active blocks (floating point; it can
    exceed 1.0).
@@ -1484,7 +1484,7 @@ NextBus XML vehicle-locations feed, a discontinued commercial service.
 | `aws/WmataAvlTypeUnmarshaller` | Unmarshaller for WMATA's JSON AVL messages (`vehicleid`, `latitude`, `longitude`, `avlDate`, `heading`, `averageSpeed` in feet per second converted to m/s, `blockAlpha` as block assignment, forwarder timestamps). | Default unmarshaller of `AvlSqsClientModule`. | Legacy |
 | `aws/AvlReportWrapper` | An AVL report plus the latencies measured along the SQS path. | Data holder. | Legacy |
 | `barefoot/BarefootAVLModule` | Subscribes over ZeroMQ to a Barefoot map-matching server (`transitclock.avl.barefoot.subscribe.server`, `.port`), takes the most probable matched road position above `…subscribe.minprobability` (0.1) for each update, and emits it as an AVL report with source `Barefoot`. | Polling AVL module (overrides the fetch loop). Uses the `transitclockBarefootClient` module's ZeroMQ dependency. | Legacy |
-| `bullrunner/BullrunnerPlaybackModule` | "Throw away" module (its own description) that replays archived University of South Florida Bull Runner vehicle positions from a web archive between two configured times, for developing Kalman predictions on frequency-based service. | Polling AVL module. | Legacy |
+| `bullrunner/BullrunnerPlaybackModule` | "Throw away" module (its own description) that replays archived University of South Florida Bull Runner vehicle positions from a web archive from a configured start time on (the configured end time is never read), for developing Kalman predictions on frequency-based service. | Polling AVL module. | Legacy |
 | `georgiaTech/GeorgiaTechAvlModule` | Reads Georgia Tech shuttle GPS data from a TCP socket (`transitclock.avl.georgiaTechFeedDomainName`, `georgiaTechFeedPort`) instead of polling a URL; assigns vehicles by block id. | AVL module (socket reader). | Legacy |
 | `gtt/GTTAvlModule` | Polls a hard-coded Georgia Tech Trolley JSON position URL; keeps vehicles on the "red" route or in `transitclock.gtt.vehiclesonredroute`; builds the timestamp from today's date plus the feed's time of day; source `GTT`. Used for a holding-time trial. | Polling AVL module. | Legacy |
 | `gtt/GTTCsvAvlModule` | Replays every CSV file in `transitclock.gtt.csvfolder` (sorted by name; columns: date-time at index 1, vehicle id at 2, longitude at 3, latitude at 4), setting the Core's system time to each report's time, optionally pacing in real time. | Module; calls the AVL processor directly (playback). | Legacy |

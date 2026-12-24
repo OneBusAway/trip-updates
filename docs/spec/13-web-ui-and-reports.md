@@ -1787,9 +1787,9 @@ accept, in addition to WEB-140:
 | `intervalPercentage1` | percentage 0–100 | form default `70`; endpoint default `0.68` when absent |
 | `intervalPercentage2` | percentage 0–100, optional | none |
 
-It responds as WEB-146 (HTTP 416 for an unparsable percentage or no data,
-the same answer to a SQL error, and the HTTP 500 of the quirk under WEB-146 for no
-data when the request has no `r` parameter) and on success returns the
+It responds as WEB-146: HTTP 416 for an unparsable percentage or no data; the
+HTTP 500 of the quirk under WEB-146 for no data when the request has no `r`
+parameter; and the answer of WEB-086 to a SQL error. On success it returns the
 table of WEB-151.
 *Source: `webapp/reports/predAccuracyIntervalsData.jsp`, `predAccuracyIntervalsParams.jsp`; `PredictionAccuracyQuery.java` `IntervalsType.createIntervalsType()`.*
 
@@ -2261,8 +2261,9 @@ No page links to it.
 
 > **Quirk (bug).** Once a vehicle marker is on the map, the next poll fails:
 > the code that removes markers of vanished vehicles reads the member
-> `vehicle`, but the response's member is `vehicles`. From then on vehicles do
-> not move. A port MUST read `vehicles` and keep updating.
+> `vehicle`, but the response's member is `vehicles`. The vehicles then stand
+> still until the page's stale check removes them after 30 s; the next poll
+> draws them again, and the cycle repeats. A port MUST read `vehicles` and keep updating.
 
 > **Security note.** A port MUST use the configured API key on this page and
 > MUST NOT ship any key or token in page source. It MAY omit the walking

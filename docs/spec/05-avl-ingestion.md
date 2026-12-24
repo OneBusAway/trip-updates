@@ -157,9 +157,10 @@ The inputs to the hand-off, by module:
 | Module | Tier | Hand-off |
 |---|---|---|
 | `GtfsRealtimeModule` | Core | AVL-011 |
-| every other poller built on AVL-050 (sections 3.11, 3.12) | Extended or Legacy | AVL-011 |
+| every other poller built on AVL-050 (sections 3.11, 3.12), except the modules of AVL-187, which hand nothing off | Extended or Legacy | AVL-011 |
 | `BatchCsvAvlFeedModule`, `PlaybackModule` | Core | synchronous |
 | `BatchGtfsRealtimeModule` | Extended | synchronous |
+| `via/BatchCsvAvlFeedModule`, `GTTCsvAvlModule` | Legacy | synchronous |
 | `CalAmpAvlModule` | Extended | direct path always (ignores `shouldUseJms`) |
 | `AmigoCloudAvlModule`, `GeorgiaTechAvlModule` | Legacy | AVL-011 |
 | `AvlJmsClientModule`, `DbAvlReader`, `AvlSqsClientModule`, `SiriLikeModule` | Legacy | ingestion filter on their own worker pool (AVL-142) |
@@ -420,7 +421,8 @@ starts (module class and agency ID) and one line per fetch giving the URL.
 **Security note.** Some sources take a password or key in the URL (AVL-073,
 AVL-192). A reimplementation SHOULD remove credentials from every URL it logs:
 in this line, in the messages of AVL-073, and in the text of errors raised by
-the HTTP client, which often repeats the URL.
+the HTTP client, which often repeats the URL. It SHOULD NOT log session
+identifiers or tokens.
 
 **[AVL-052]** (Extended) The default fetch, used by every polling module that
 does not replace it, MUST:
@@ -1554,9 +1556,12 @@ Polls the fixed URL `http://m.gatech.edu/api/buses/position`, a JSON array of
 `{id, lat, lng, route, ts}`. Only elements with `route` equal to `red`, or
 whose `id` is in the list `transitclock.gtt.vehiclesonredroute`, are used. GPS
 time is today's date in the default time zone combined with `ts` (`HH:mm:ss`).
-Every report is assigned route `1079682` (`ROUTE_ID`); source tag `GTT`.
-**Quirk:** a vehicle whose `ts` is unchanged since it was first seen causes a
-null-reference error that discards the whole poll.
+Source tag `GTT`, no assignment. The module remembers the GPS time of each
+vehicle's first report. An element whose GPS time equals that remembered time is
+left out; the other elements of the poll are handed off normally.
+**Quirk:** the remembered time is never updated. A vehicle that has reported a
+second time and then stops reporting is therefore handed off again on every poll
+(on the direct path AVL-037 drops the repeats).
 *Source: `custom/gtt/GTTAvlModule.java` `processData()`.*
 
 **[AVL-206]** (Legacy) **Georgia Tech trolley archive** —

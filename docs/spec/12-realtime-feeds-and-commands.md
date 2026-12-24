@@ -857,9 +857,12 @@ AT-FEED-020.
 
 **[FEED-070]** (Core) A feed build MUST contain one entity for every vehicle
 in Core's vehicle cache that is not a schedule-based vehicle. Membership does
-not depend on predictability or freshness: a vehicle that has reported at
-least once since Core started is included even if it was never matched to a
-trip, has become unpredictable, or last reported hours ago. Core removes a
+not depend on predictability or freshness: every vehicle for which Core holds
+a snapshot is included, even if it was never matched to a trip, has become
+unpredictable, or last reported hours ago. MATCH-002 and step 6 of MATCH-011
+(`06-matching.md`) create and refresh the snapshot. A report that names a lead
+vehicle does not get as far as step 6, so a vehicle with only one such report
+is not in the feed. Core removes a
 vehicle from the cache on time-out only when
 `transitclock.timeout.removeTimedOutVehiclesFromVehicleDataCache` (boolean,
 default false) is true (time-outs: `06-matching.md`; the vehicle store:

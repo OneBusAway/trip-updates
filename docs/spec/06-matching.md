@@ -2430,7 +2430,7 @@ Given a vehicle state with `assignmentId = "B1"` matched through a `BLOCK_ID` as
 
 #### AT-MATCH-005 — A trailing consist vehicle is recorded but not matched
 
-- Covers: MATCH-011
+- Covers: MATCH-011, DATA-225
 - Source: derived (MATCH-011 steps 1–2)
 
 Given a vehicle `C2` with an empty state

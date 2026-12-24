@@ -3193,13 +3193,13 @@ And neither record is lost.
 
 #### AT-RUN-073 — Queue size reporting covers the prediction queue only
 
-- Covers: RUN-140
+- Covers: RUN-140, RUN-125
 - Source: derived (`DataDbLogger.queueSize()` and `queueLevel()` return those of `predictionQueue`)
 
 Given a pipeline whose writers are prevented from draining
 When 7 vehicle-location records and 3 prediction records are added
 Then the reported queue size is 3
-And the reported fill level is 3 ÷ 500 000 = 0.000006.
+And the reported fill level is 1.0 − 499 997 ÷ 500 000 = 5.999999999950489e-06 (RUN-125), not exactly 0.000006.
 
 #### AT-RUN-074 — A lost connection discards the pools and the batch is retried
 

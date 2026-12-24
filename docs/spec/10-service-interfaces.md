@@ -421,9 +421,11 @@ the comparator is inconsistent is not defined.
 
 ### 3.3 Vehicles service
 
-The vehicles service reads the vehicle snapshot store. Each time Core finishes
-processing a vehicle report it replaces that vehicle's snapshot (an
-`IpcVehicleComplete`, IPC-222 to IPC-228) in three indexes: by vehicle
+The vehicles service reads the vehicle snapshot store. Core replaces a
+vehicle's snapshot (an `IpcVehicleComplete`, IPC-222 to IPC-228) wherever
+`06-matching.md` says that the vehicle data cache is refreshed: for a processed
+report this is step 6 of MATCH-011, which a report that names a lead vehicle
+does not reach. The snapshots are held in three indexes: by vehicle
 identifier; by route short name (vehicles with no route are indexed under "no
 route"); and by block identifier (a block can have more than one vehicle).
 Schedule-based vehicles are stored in the same indexes, except that one that is

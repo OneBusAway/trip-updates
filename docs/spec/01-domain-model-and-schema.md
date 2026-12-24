@@ -2262,7 +2262,7 @@ alternative algorithms can be compared afterwards.
 | `creationTime` | `timestamp` | yes | when the prediction was made |
 | `predictionTime` | `double` | yes | the predicted **duration in milliseconds** (not a clock time, despite the name) |
 | `tripId` | `string(60)` | yes | |
-| `startTime` | `int` | yes | start time of the trip, seconds into day (distinguishes runs of a frequency-based trip) |
+| `startTime` | `int` | yes | null, except on the rows that the frequency historical-average generator writes, where it is the time bucket of PRED-150 (`08-prediction-generation.md`), not the trip's start time |
 | `algorithm` | `string` (255) | yes | free-text name of the predicting algorithm |
 | `stopPathIndex` | `int` | yes | |
 | `vehicleId` | `string` (255) | yes | |
@@ -2359,8 +2359,8 @@ headways.
 
 Table `MonitoringEvents` — runtime; primary key `(time, type)`; index
 `MonitoringEventsTimeIndex` on `(time)`. One row is written at each evaluation
-of a system health monitor that is triggered, or that was triggered at the
-evaluation before (OPS-007 step 5 in `14-operations-and-tooling.md`).
+of a system health monitor that is triggered, or whose stored `wasTriggered`
+state is true (OPS-007 step 5 in `14-operations-and-tooling.md`).
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
