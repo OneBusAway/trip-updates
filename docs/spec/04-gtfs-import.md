@@ -1768,7 +1768,8 @@ reimplementation MUST log an error and still write an entry for every stop path:
 **[GTFS-276]** (Core) A travel-times entry whose list of segment times exceeds
 the storage limit of its column (more than 5 elements and a serialised size
 over 100 000 bytes in Java) is rejected with an exception that aborts the
-import. The Go implementation MUST enforce whatever limit its storage format
+import. The message MUST name the stop path and the trip, and say that a larger
+`-maxTravelTimeSegmentLength` is needed. The Go implementation MUST enforce whatever limit its storage format
 has in the same way. *Source: `db/structs/TravelTimesForStopPath.java`
 constructor.*
 
@@ -2152,10 +2153,9 @@ acts on the e-mail. *Source: `gtfs/GtfsUpdatedModule.java` `run()`, `get()`,
 **[GTFS-365]** (Extended) Download for `-gtfsUrl` ([GTFS-004]). The file is
 saved into the given directory, or by default into
 `<home directory>/gtfs/<agencyId>/<MM-dd-yyyy of today>/`, under the name taken
-from the URL after its last `/` (or `DEFAULT_FILE` if the URL has no `/`). When
-the local file already exists and is newer than the server's copy, the local
-file is kept and used; so is an existing file when the response has no
-`Last-Modified` header. An exception (for example, the host cannot be reached) is
+from the URL after its last `/` (or `DEFAULT_FILE` if the URL has no `/`). The
+download, including when an existing local file is kept, follows UTIL-191
+(`03-utilities.md`). A file that is kept is then used. An exception (for example, the host cannot be reached) is
 logged and reported as "no file". *Source:
 `gtfs/HttpGetGtfsFile.java` `getFile()`; `utils/HttpGetFile.java`.*
 
@@ -3413,8 +3413,9 @@ Throughout: default wait 10 000 ms, maximum speed 97 km/h (`maxSpeed` =
 - Given `ActiveRevisions` is (1, 1) and an import with `-storeNewRevs` whose
   write fails part-way (for example a primary-key conflict forced with
   `-skipDeleteRevs` into an occupied revision).
-- Then no row of the attempted revision is visible afterwards and
-  `ActiveRevisions` is still (1, 1).
+- Then no row written by the failed import is visible afterwards, any rows that
+  the attempted revision held before are unchanged, and `ActiveRevisions` is
+  still (1, 1).
 
 #### AT-GTFS-075 — Source options
 - Covers: [GTFS-003], [GTFS-004], [GTFS-007]

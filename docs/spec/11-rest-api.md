@@ -2686,9 +2686,8 @@ MAY check it in as a file.
 `openApi.configuration.prettyPrint`); `webapp/doc.html`; `webapp/index.jsp`;
 observed by running the packaged web application in an embedded Tomcat: the
 generated JSON is pretty-printed (two-space indentation), declares `openapi`
-`3.0.1`, and has one path entry for each of the 56 command paths of this
-section and of `12-realtime-feeds-and-commands.md` (`pushAvl` has both `get`
-and `post`).*
+`3.0.1`, and covers the 55 command paths (56 operations, because `pushAvl` has both
+`get` and `post`) of this section and of `12-realtime-feeds-and-commands.md`.*
 
 **[API-201]** (Extended) The document's top-level metadata MUST be:
 

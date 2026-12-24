@@ -166,6 +166,14 @@ Rules:
   Some tests give the replaced value; this rule holds for the others too. It
   does not apply where the text says the quirk MUST be copied, or to the
   recorded values of E2E-045.
+- A fixture states what the behavior under test needs. Where it leaves
+  something open (a position, a neighbouring segment, a stop flag, the time
+  since the last report), the implementer chooses a value for which no
+  requirement outside `Covers:` changes the asserted result.
+- "No event", "no candidate" or "no row" in a derived test is about the
+  requirements listed under `Covers:`. If another requirement creates one from
+  the same input, the test has not failed. In a recorded test the statement is
+  complete: nothing else was produced.
 - Pure functions (geometry, time parsing, string formatting) are given as
   tables of input and expected output.
 - Tests use Given / When / Then. Each step is a complete sentence with literal

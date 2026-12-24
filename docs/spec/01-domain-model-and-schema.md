@@ -363,7 +363,7 @@ column a row is selected and purged by.
 The tier says whether a Core-tier implementation must create and write the
 table. `Predictions` is Core because storing predictions is
 (`08-prediction-generation.md`, PRED-080); `VehicleStates` because a row is
-queued for every processed report (DATA-225); `ApiKeys` and `WebAgencies`
+queued at the end of report processing (DATA-225); `ApiKeys` and `WebAgencies`
 because the REST API cannot authorise a request or find an agency without
 them (`11-rest-api.md`, API-040 to API-047).
 *Source: `db/structs/*`, `db/webstructs/*`.*
@@ -1427,7 +1427,7 @@ Return true if any of the following holds (all comparisons strict):
    service day that starts before midnight, i.e. has a negative start time).
 
 Otherwise return false. "Service IDs in effect" is the calendar lookup
-specified in `04-gtfs-import.md` ("Service IDs for a day").
+specified in `06-matching.md` (MATCH-285, MATCH-286).
 
 Convenience forms: `isActive(time)` = `isActive(time, 0, −1)`;
 `isActive(time, before)` = `isActive(time, before, −1)`.
@@ -2358,16 +2358,17 @@ headways.
 ### 3.23 MonitoringEvent
 
 Table `MonitoringEvents` — runtime; primary key `(time, type)`; index
-`MonitoringEventsTimeIndex` on `(time)`. One row is written each time a
-system health monitor changes state (`14-operations-and-tooling.md`).
+`MonitoringEventsTimeIndex` on `(time)`. One row is written at each evaluation
+of a system health monitor that is triggered, or that was triggered at the
+evaluation before (OPS-007 step 5 in `14-operations-and-tooling.md`).
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `time` | `timestamp` | no | PK; when the change was detected |
+| `time` | `timestamp` | no | PK; when the monitor was evaluated |
 | `type` | `string(40)` | no | PK; name of the monitor, for example `System CPU` |
-| `triggered` | `bool` | no | the monitor's new state: true = now in alarm |
+| `triggered` | `bool` | no | the monitor's state: true = in alarm |
 | `message` | `string(512)` | yes | human-readable explanation |
-| `value` | `double` | no | the measured value that caused the change |
+| `value` | `double` | no | the measured value |
 
 **[DATA-210]** (Extended) Creating a monitoring event MUST truncate `message`
 to its first 512 characters, replace a `NaN` `value` with **0.0** (MySQL
@@ -2469,9 +2470,9 @@ Table `VehicleConfigs` — runtime (not revisioned); primary key `id`.
 | `crushCapacity` | `int` | yes | absolute maximum passengers |
 | `nonPassengerVehicle` | `bool` | yes | true for non-revenue vehicles |
 
-**[DATA-220]** (Core) The first time the Core sees a vehicle ID that has no
-`VehicleConfigs` row it MUST create one with that `id` and every other column
-null. The Core never updates or deletes these rows; the other columns are
+**[DATA-220]** (Core) The first time the Core processes a report that is not for
+a schedule-based vehicle and whose vehicle ID has no `VehicleConfigs` row, it
+MUST create one with that `id` and every other column null (MATCH-388). The Core never updates or deletes these rows; the other columns are
 filled in by an administrator directly in the database. (The in-memory cache
 and its refresh are in `06-matching.md`, "Vehicle state registry and vehicle
 data cache".)
@@ -2506,9 +2507,11 @@ the much larger in-memory vehicle state (`06-matching.md`); joined to
 | `isWaitStop` | `bool` | yes | vehicle is at a wait stop |
 | `isForSchedBasedPreds` | `bool` | yes | the "vehicle" is a schedule-based placeholder |
 
-**[DATA-225]** (Core) One `VehicleStates` row MUST be queued for writing at
-the end of processing each AVL report, built from the in-memory state at that
-moment as tabulated above: block, trip and route values are null when the
+**[DATA-225]** (Core) One `VehicleStates` row MUST be queued for writing when
+the processing of an AVL report reaches step 7 of MATCH-011
+(`06-matching.md`). A report that names a lead vehicle (step 2 there) and a
+report that is only cached (MATCH-002) do not reach it and give no row. The row
+is built from the in-memory state at that moment as tabulated above: block, trip and route values are null when the
 vehicle has no block or trip; the three adherence columns are null when the
 vehicle has no real-time schedule adherence.
 *Source: `VehicleState.java` constructor; `core/AvlProcessor.java` (end of report processing).*
@@ -2850,8 +2853,9 @@ choices pull in opposite directions.
    arrival/departure adherence (DATA-154).
 7. The ID-generation convention of DATA-006 if both systems insert into the
    same tables.
-8. The revision discipline: configuration rows are never updated in place; a
-   new `configRev` or `travelTimesRev` is written in full and then
+8. The revision discipline: configuration rows are never updated in place,
+   except `Trips.travelTimes_id`, which a travel-time update repoints (TT-084 in
+   `09-travel-times-and-prediction-accuracy.md`); a new `configRev` or `travelTimesRev` is written in full and then
    `ActiveRevisions` is switched (3.2).
 9. The two Java-serialized columns (DATA-007), **if** any Java process reads
    the configuration tables. The Java Core, GTFS importer and travel-time

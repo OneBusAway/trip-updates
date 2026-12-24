@@ -2179,7 +2179,7 @@ When the results stage is run on the vehicle's state
 And the async writer is flushed (Java: polled every 100 ms for up to 10 000 ms)
 Then the database contains at least one prediction row whose vehicle ID is `v-mp-dbrows`.
 
-Predictions are stored only if they are no more than
+Predictions are stored only if they are less than
 `transitclock.core.maxPredictionTimeForDbSecs` ahead, which the test
 configuration sets to 900 seconds (`08-prediction-generation.md`, persisting
 and logging predictions). At 11:50:01 the predictions for stop `14253`

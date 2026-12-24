@@ -796,7 +796,7 @@ Apart from an external signal, these code paths end a running Core process
 | Out of memory in a task of the bounded AVL executor | −1 | `03-utilities.md` |
 | A batch or playback AVL module reaches the end of its input (`BatchCsvAvlFeedModule`, `BatchGtfsRealtimeModule`, `PlaybackModule`, `BarefootPlaybackModule`, `via.BatchCsvAvlFeedModule`) | 0 | `05-avl-ingestion.md` |
 | `PlaybackModule` given a start or end time that is empty where one is required or cannot be parsed | −1 | `05-avl-ingestion.md` |
-| `custom.bullrunner.BullrunnerPlaybackModule` given a start or end time that is in the future or cannot be parsed (Legacy) | −1 | this row |
+| `custom.bullrunner.BullrunnerPlaybackModule` given a start time that is in the future or cannot be parsed (Legacy) | −1 | this row |
 | `calAmp.CalAmpAvlModule` cannot open its socket (Extended) | −1 | `05-avl-ingestion.md` |
 
 None of these paths flushes the write pipeline either; the shutdown action of
@@ -1087,7 +1087,7 @@ type as known at the call site:
 | `Prediction` | predictions selected for storage | `08-prediction-generation.md` |
 | `Match` | matches not at a stop | `06-matching.md` |
 | `PredictionAccuracy` | prediction accuracy samples | `09-travel-times-and-prediction-accuracy.md` |
-| `MonitoringEvent` | monitor state changes | `14-operations-and-tooling.md` |
+| `MonitoringEvent` | evaluations of a triggered monitor | `14-operations-and-tooling.md` |
 | `VehicleEvent` | vehicle events | `06-matching.md` |
 | `VehicleState` | per-report vehicle state snapshot | `06-matching.md` |
 | `Object` (generic) | everything else: headways, holding times, per-stop-path predictions, prediction events | `07-…`, `08-…` |
@@ -1665,7 +1665,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.avl.barefoot.subscribe.minprobability` | double | `0.1` | probability 0–1 | `custom/barefoot/BarefootAVLModule` | Barefoot map-match results with a lower probability are discarded. | Legacy |
 | `transitclock.avl.barefoot.subscribe.port` | int | `1235` | TCP port | `custom/barefoot/BarefootAVLModule` | Port of the Barefoot server the Barefoot AVL module subscribes to. | Legacy |
 | `transitclock.avl.barefoot.subscribe.server` | string | `"127.0.0.1"` | host | `custom/barefoot/BarefootAVLModule` | Host of the Barefoot server the Barefoot AVL module subscribes to. | Legacy |
-| `transitclock.avl.bullrunner.playbackEndTime` | string | `"08-09-2018 23:00:00"` | date-time `MM-dd-yyyy HH:mm:ss` | `custom/bullrunner/BullrunnerPlaybackModule` | End of the Bullrunner historical playback window. | Legacy |
+| `transitclock.avl.bullrunner.playbackEndTime` | string | `"08-09-2018 23:00:00"` | date-time `MM-dd-yyyy HH:mm:ss` | `custom/bullrunner/BullrunnerPlaybackModule` | Registered but never read; no effect. The playback has no end. | Legacy |
 | `transitclock.avl.bullrunner.playbackStartTime` | string | `"08-06-2018 12:00:00"` | date-time `MM-dd-yyyy HH:mm:ss` | `custom/bullrunner/BullrunnerPlaybackModule` | Start of the Bullrunner historical playback window. | Legacy |
 | `transitclock.avl.bullrunnerbasePlaybackUrl` | string | `"http://transit.jadorno.com/bullrunner/gtfsrt/vehicle_positions"` | URL | `custom/bullrunner/BullrunnerPlaybackModule` | URL of the Bullrunner historical vehicle-positions feed. | Legacy |
 | `transitclock.avl.calAmpFeedPort` | int | `20500` | UDP port | `avl/calAmp/CalAmpAvlModule` | UDP port on which CalAmp GPS tracker messages are received. | Extended |
@@ -1811,7 +1811,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.core.maxHeadingOffsetFromSegment` | float | `360.0` | degrees | `configData/CoreConfig` | Maximum difference between vehicle heading and segment heading for a spatial match; 360 disables the check. | Core |
 | `transitclock.core.maxLateCutoffPredsForNextTripsSecs` | int | `2147483647` (`Integer.MAX_VALUE`) | s | `core/PredictionGeneratorDefaultImpl` | When a vehicle is later than this, predictions for its later trips are marked uncertain. | Core |
 | `transitclock.core.maxMatchDistanceFromAVLRecord` | double | `500.0` | m | `core/AvlProcessor` | Threshold used when logging the distance between a spatial match and the AVL position. | Extended |
-| `transitclock.core.maxPredictionTimeForDbSecs` | int | `1800` (`30*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Only predictions no further ahead than this are queued for database storage; 0 stores none. | Core |
+| `transitclock.core.maxPredictionTimeForDbSecs` | int | `1800` (`30*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Only predictions less than this far ahead are queued for database storage; 0 stores none. | Core |
 | `transitclock.core.maxPredictionsTimeSecs` | int | `2700` (`45 * Time.SEC_PER_MIN`) | s | `core/PredictionGeneratorDefaultImpl` | How far into the future predictions are generated. | Core |
 | `transitclock.core.maxTravelTime` | int | `1800000` (`30 * Time.MS_PER_MIN`) | ms | `core/TravelTimeDetails` | Registered but never read; no effect (`08-prediction-generation.md`, PRED-190). | Extended |
 | `transitclock.core.minDistanceForDelayed` | double | `60.0` | m | `configData/CoreConfig` | A vehicle that travels less than this in `timeForDeterminingDelayedSecs` is flagged delayed. | Core |

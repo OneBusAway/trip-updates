@@ -2086,7 +2086,7 @@ used for exclusive assignment (MATCH-060, MATCH-075) and by the auto-assigner
 
 *Source: `core/dataCache/VehicleDataCache.java`.*
 
-**[MATCH-388]** (Extended) **Vehicle configs.** On each processed
+**[MATCH-388]** (Core) **Vehicle configs.** On each processed
 non-schedule-based report: if the config map is empty, load all vehicle-config
 rows from the database; then, if the vehicle ID has no config, create one with
 only the vehicle ID, add it to the map and queue it for storage.
@@ -2094,6 +2094,8 @@ only the vehicle ID, add it to the map and queue it for storage.
 on a miss, re-reads the database at most once every 5 minutes. (Java records
 the read time only when at least one row was read, so with an empty table it
 re-reads on every miss; a reimplementation SHOULD record it after every read.)
+Only the Extended CalAmp module (AVL-181) uses the look-up by tracker ID; an
+implementation without that module MAY omit it.
 *Source: `core/dataCache/VehicleDataCache.java` `cacheVehicleConfig()`, `getVehicleConfigByTrackerId()`.*
 
 **[MATCH-389]** (Extended) `removeVehicle(id)` removes the vehicle from the
@@ -2435,7 +2437,7 @@ Given a vehicle `C2` with an empty state
 When a report for `C2` with lead-vehicle ID `C1` and block assignment `B1` is processed
 Then the report is the current report of `C2`'s state
 And `C2` is not predictable and its match history is empty
-And no vehicle event is created and the vehicle data cache has no snapshot for `C2`.
+And no vehicle event is created, no vehicle-state row is queued (DATA-225) and the vehicle data cache has no snapshot for `C2`.
 
 #### AT-MATCH-006 — Cached-only report
 
@@ -2523,7 +2525,8 @@ Given a predictable vehicle on a block with a schedule whose newly stored match 
 When schedule adherence is verified
 Then a `No match` event is created whose description starts with `Vehicle had schedule adherence of ` and ends with ` which is beyond acceptable limits. Therefore vehicle made unpredictable.`
 And MATCH-050 is run with the current report
-And with an adherence of −5 399 999 ms instead, no event is created and the vehicle stays predictable.
+And with an adherence of −5 399 999 ms instead, no `No match` event is created and the vehicle stays predictable.
+If the match is at a wait stop, a `Not leaving terminal` event is created in both cases (AT-MATCH-013).
 
 #### AT-MATCH-013 — Not leaving terminal
 
@@ -2595,7 +2598,7 @@ And the vehicle is predictable with block `B1`, `assignmentMethod = AVL_FEED_BLO
 - Source: derived
 
 Given block `B1` whose first active trip starts at 08:00:00 and whose stop path 0 ends at location `S`
-And a report at 07:50:00 from a location 1500 m from `S` that is not within the maximum distance of any segment, with the first stop of the block not being a layover stop
+And a report at 07:50:00 from a location 1500 m from `S` that is not within the maximum distance of any segment, with no layover stop in the active trips
 When the vehicle is matched to block `B1`
 Then, because the crow-flies time for 1500 m is 300 000 ms (AT-MATCH-052) and 300 000 < 600 000 ms available, the vehicle becomes predictable
 And its match is at trip index of that trip, stop path 0, segment 0, `distanceAlongSegment` 0.0, `distanceToSegment` 1500 (the distance to `S`), with temporal difference 0.
@@ -2666,7 +2669,7 @@ And the same report is processed a second time
 And in that second pass every candidate on the last trip within 250 m of its end is discarded, so `V1` is not matched to `B1` again unless it can be matched elsewhere on the block
 And when the second pass finds no match, `V1` ends with no block, `assignmentId = "B1"` and `assignmentMethod` none (MATCH-070 step 4 overwrites the terminated marker)
 And the report appears twice at the front of `V1`'s AVL history
-And the vehicle data cache is not refreshed and no vehicle-state row is queued by the second pass; the outer pass does both once.
+And, when the second pass finds no match, it does not refresh the vehicle data cache at its end and queues no vehicle-state row; the outer pass queues one row and refreshes the cache at its end (MATCH-095 has refreshed it once before).
 
 Given instead that `V1`'s feed carries no assignment (`UNSET`) and the auto-assigner is disabled
 Then the second pass changes nothing and `V1` ends with `assignmentId` none and `assignmentMethod = ASSIGNMENT_TERMINATED`.
@@ -2691,8 +2694,9 @@ And `V1`'s block is still `B1` and `assignmentId` is still `B1`.
 Given a vehicle that has just been matched to a trip whose start time is in the past, at a match location 500.1 m from the AVL location (possible only for a layover or deadhead match)
 When the state has been updated from the assignment
 Then an `AVL Conflict` event is created with predictable = true and becameUnpredictable = false, and the vehicle stays predictable
-And at 500.0 m no event is created
-And if the trip's start time is in the future no event is created at any distance.
+And at 500.0 m no `AVL Conflict` event is created
+And if the trip's start time is in the future no `AVL Conflict` event is created at any distance
+And in every case MATCH-070 step 2 has already created one `Predictable` event.
 
 #### AT-MATCH-026 — The processor itself does not reject old reports
 
@@ -2765,6 +2769,8 @@ Then the candidates are, in order, segment 2 and segment 4, with `distanceToSegm
 - Covers: MATCH-101, MATCH-108
 - Source: derived
 
+Given a trip with one stop path and no layover stop
+
 | Distances to segments 0… | Candidates |
 |---|---|
 | 30, 30 | segment 0 only (segment 1 is not strictly closer, so segment 0 is emitted; nothing is pending at the end) |
@@ -2779,7 +2785,7 @@ Then the candidates are, in order, segment 2 and segment 4, with `distanceToSegm
 - Source: derived
 
 Given `transitclock.core.maxHeadingOffsetFromSegment = 30`, a report with heading 90 and speed 10 m/s
-And three segments at distances 40, 30, 90 m with headings 90, 270, 90
+And a trip with no layover stop and three segments at distances 40, 30, 90 m with headings 90, 270, 90
 Then segment 0 becomes pending; segment 1 is closer but its heading differs by 180, so pending stays segment 0; segment 2 is not closer, so segment 0 is emitted
 And the only candidate is segment 0.
 
@@ -2834,6 +2840,7 @@ And when within the allowance the layover candidate has `distanceAlongSegment =`
 
 Given a block whose active trips at index 2 and 4 have the same trip-pattern ID and the trip at index 3 has a different one
 And the scan of trip 2 yields candidates at (stop path 3, segment 1) and (stop path 7, segment 0)
+And trip 4 is not the last trip of the block (so the end-of-block filter of MATCH-116 does not apply)
 When candidates are computed for trips 2, 3, 4
 Then trip 4 is not scanned
 And the result contains, after trip 3's candidates, two candidates with trip index 4 and the same stop-path index, segment index, `distanceToSegment` and `distanceAlongSegment` as trip 2's.
@@ -2872,8 +2879,9 @@ Then `searched` starts at −40 and is −40, 60, 160, 260 before the 1st, 2nd, 
 - Covers: MATCH-101, MATCH-120
 - Source: derived (MATCH-101 step 4)
 
-Given a previous match at (trip 0, stop path 2, segment 1) with `distanceAlongSegment = 80.0`
-When the next report projects onto that same segment at 30.0 m along and 5 m from it, and is farther from every later segment searched
+Given a previous match at (trip 0, stop path 2, segment 1) with `distanceAlongSegment = 80.0`, more than 250 m from the end of the block (MATCH-120 step 6)
+And no layover stop in the range searched after that segment
+When the next report projects onto that same segment at 30.0 m along and 5 m from it, and is more than 60 m from every later segment searched
 Then the single candidate is at (trip 0, stop path 2, segment 1) with `distanceAlongSegment = 80.0` and `distanceToSegment = 5`.
 
 #### AT-MATCH-042 — End-of-block candidate
@@ -3485,7 +3493,7 @@ Then the result is 0 (step 2: measured against the stop). Interpolating as in st
 Given a trip on a schedule-based block with stops S1 (08:00:00), S2 (08:05:00), S3 (no arrival or departure time) and S4 (08:20:00)
 And stop paths of 1000 m from S2 to S3 and of 500 m from S3 to S4
 
-And row 1 is a run of its own, while rows 2 and 3 are consecutive reports of one vehicle; in both runs the vehicle was matched to the trip at S2 before
+And row 1 is a run of its own, while rows 2 and 3 are consecutive reports of one vehicle; in both runs the vehicle was matched to the trip at S2 before, and no timeout pass (MATCH-401) runs between the reports
 
 | Vehicle | Report time | Effective schedule difference | Arithmetic |
 |---|---|---|---|

@@ -322,7 +322,10 @@ agency name as a heading followed by these links, each carrying
 | Operations › Synoptic | `synoptic/index.jsp?a=<id>` |
 
 The link for the page being viewed, under the agency named by `a`, MUST be
-marked as current. The Maps group is a disclosure that starts open when one
+marked as current. `Reports` is current on every page under `reports/` except
+`reports/apiCalls/`, and `Api` on every page under `reports/apiCalls/`. On
+`maps/map.jsp`, `Map Including Unassigned Vehicles` is current when
+`showUnassignedVehicles` is `true`, and otherwise `Map for Selected Route`. The Maps group is a disclosure that starts open when one
 of its links is current. Inactive agencies are not listed.
 *Source: `layout.tag`.*
 
@@ -465,7 +468,8 @@ URL. All paths take `a=<agencyId>` unless stated.
 
 *Source: file listing of `transitclockWebapp/src/main/webapp/`; link targets in `layout.tag`, `reportsSidebar.tag`, `apiCallsSidebar.tag` and each page.*
 
-**[WEB-031]** (Extended) Params pages MUST submit their form with HTTP POST
+**[WEB-031]** (Extended) The params pages directly under `reports/` (not those
+under `reports/apiCalls/`, see WEB-175) MUST submit their form with HTTP POST
 to the target named in their subsection, carrying a hidden field `a` with the
 current agency. Chart pages, report pages and data endpoints MUST accept the
 same fields from either the query string or a form body.
@@ -2020,12 +2024,13 @@ of `schedule[]` show a heading
 MUST call `GET {api}/command/scheduleVertStops` and show the same data
 transposed: one header cell per element of `trip[]` (named as in WEB-170),
 and one row per element of `timesForStop[]` with `stopName` followed by
-`time[].timeStr`.
+`time[].timeStr`. The title is `Schedule for <routeName>` and each heading is
+`Direction: <directionId>, Service: <serviceName>`.
 *Source: `webapp/reports/scheduleVertStopsReport.jsp`.*
 
 ### 3.15 API-call pages
 
-**[WEB-175]** (Extended) Each page under `reports/apiCalls/` MUST show a
+**[WEB-175]** (Extended) Each `*ApiParams.jsp` page under `reports/apiCalls/` MUST show a
 form for one REST command and, on submit, navigate the browser to the REST
 URL built from the form, so that the raw response is displayed. `format` is
 `json` or `xml` unless noted. Optional fields are omitted from the URL when
@@ -2080,13 +2085,13 @@ empty.
 All maps draw on raster tiles. The REST response fields named here are
 defined in `11-rest-api.md`.
 
-**[WEB-198]** (Extended) The live map, the schedule-adherence map and the
-smartphone map MUST load tiles from the URL template
+**[WEB-198]** (Extended) The live map, the schedule-adherence map, the
+smartphone map and the historical AVL map MUST load tiles from the URL template
 `transitclock.web.mapTileUrl` and include the text
-`transitclock.web.mapTileCopyright` in the map's attribution. On the live
-map the attribution reads
-`© OpenStreetMap & CC-BY-SA, Tiles © <mapTileCopyright>`.
-*Source: `transitclock` `web/WebConfigParams.java`; `webapp/maps/map.jsp`, `schAdhMap.jsp`, `smartphoneMap.jsp`.*
+`transitclock.web.mapTileCopyright` in the map's attribution. The attribution
+reads `© OpenStreetMap & CC-BY-SA, Tiles © <mapTileCopyright>`, except on the
+schedule-adherence map, where its wording MAY differ.
+*Source: `transitclock` `web/WebConfigParams.java`; `webapp/maps/map.jsp`, `schAdhMap.jsp`, `smartphoneMap.jsp`; `webapp/reports/avlMap.jsp`; `webapp/map/javascript/avlMap.js`.*
 
 #### Live map
 
@@ -2246,8 +2251,9 @@ back-off of WEB-204 starting at 2000 ms, show predictions for the stop
 (`GET {api}/command/predictions?rs=<r>|<s>&numPreds=2`) and refresh them every
 20 000 ms. When `d` is given, it MUST leave out every destination (`dest`
 element) whose `dir` is not `d`, because one stop can serve both directions.
-It MUST also follow the device's position, and 1200 ms
-after load zoom in around the stop, the following stop, the user and the
+When `userLat` and `userLon` are both given, it MUST show the user there;
+otherwise it MUST follow the device's position. 1200 ms
+after load it MUST zoom in around the stop, the following stop, the user and the
 next predicted vehicle, by at most 4 zoom levels and not beyond level 18. The
 vehicle is left out when including it would need a zoom level below 15.
 No page links to it.
