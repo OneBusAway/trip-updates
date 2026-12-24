@@ -319,7 +319,8 @@ The filters are defined in 3.5.
 ### 3.3 Columns
 
 In the tables below "Req." means the column is required in the main file. In a
-supplemental file only the columns marked **key** are required. "Ext." marks a
+supplemental file only the columns marked **key** are required (Java logs a
+missing-column error there only for `stop_id` in `stops.txt`). "Ext." marks a
 TransitClock extension column. Types: *string*; *int* (decimal integer);
 *double*; *bool* ([GTFS-021]); *time* (seconds after midnight, see
 [GTFS-031]).
@@ -1037,7 +1038,8 @@ departure is earlier than the previous time. The stop time is kept unchanged:
 the importer does **not** repair, interpolate or reject out-of-order times.
 *Source: `gtfs/GtfsData.java` `processStopTimesForTrip()`.*
 
-**[GTFS-142]** (Core) The *previous time* is updated after each kept stop time
+**[GTFS-142]** (Core) The *previous time* is 0 before the first stop time of a
+trip. It is updated after each kept stop time
 to its departure time if present, else its arrival time if present, else left
 unchanged. Stop times with neither time are legal: they are stops whose times
 the schedule does not give. *Source: `gtfs/GtfsData.java`
@@ -1731,8 +1733,9 @@ error is logged and the record is empty. *Source: same,
 > no longer add up to the scheduled interval. Copy this for parity or recompute
 > `travel = elapsed − stopped`; note the choice.
 
-> **Quirk.** A zero `dist` with zero `travel` produces a division of zero by
-> zero in step 3.6 (NaN, truncated to 0 in Java). Guard it explicitly in Go.
+> **Quirk.** A zero `dist`, whatever `travel` is, produces a division of zero by
+> zero in step 3.6 (NaN, truncated to 0 in Java). The segment's travel time is
+> then 0. Guard it explicitly in Go.
 
 > **Porting note.** Java computes `maxSpeed` with the 32-bit float constant
 > `0.277778f`, which widens to 0.2777779996395111. For 97 km/h this gives
@@ -1847,8 +1850,11 @@ level. *Source: `gtfs/DbWriter.java` `writeObject()`; existing test
 `configRev`; the processing time (the wall-clock time at which the record is
 built, at the end of the import); the last-modified time of the zip file when a
 zip file was used, otherwise absent; and the `-n` notes text (the column holds
-512 characters). *Source: `gtfs/GtfsData.java` `getConfigRevision()`;
-`db/structs/ConfigRevision.java`.*
+512 characters). If the target revision already has a record, the import MUST
+overwrite it: `ConfigRevision` is not among the tables cleared by [GTFS-293] and
+[GTFS-294], and its primary key is `configRev` alone. *Source:
+`gtfs/GtfsData.java` `getConfigRevision()`; `gtfs/DbWriter.java`
+`writeObject()` (`saveOrUpdate`); `db/structs/ConfigRevision.java`.*
 
 **[GTFS-298]** (Legacy) After the commit the session is closed and five gauges
 are published to the metrics sink (Amazon CloudWatch in Java):
@@ -2146,9 +2152,17 @@ acts on the e-mail. *Source: `gtfs/GtfsUpdatedModule.java` `run()`, `get()`,
 **[GTFS-365]** (Extended) Download for `-gtfsUrl` ([GTFS-004]). The file is
 saved into the given directory, or by default into
 `<home directory>/gtfs/<agencyId>/<MM-dd-yyyy of today>/`, under the name taken
-from the URL after its last `/` (or `DEFAULT_FILE` if the URL has no `/`). A
-failure is logged and reported as "no file". *Source:
+from the URL after its last `/` (or `DEFAULT_FILE` if the URL has no `/`). When
+the local file already exists and is newer than the server's copy, the local
+file is kept and used. An exception (for example, the host cannot be reached) is
+logged and reported as "no file". *Source:
 `gtfs/HttpGetGtfsFile.java` `getFile()`; `utils/HttpGetFile.java`.*
+
+> **Quirk.** The HTTP status is not checked here. After an error status such as
+> 404 nothing is written, but the import goes on with the local file name. If an
+> older file is there it is imported, and activated with `-storeNewRevs`. A
+> reimplementation MUST use the existing file after a 304, and SHOULD end with an
+> error after any other status than 200.
 
 ### 3.27 Nearest stops to a location
 
@@ -3359,8 +3373,8 @@ Throughout: default wait 10 000 ms, maximum speed 97 km/h (`maxSpeed` =
   4, travel times 6; the other rows are unchanged.
 
 #### AT-GTFS-071 — Re-importing into the same revision replaces it
-- Covers: [GTFS-085], [GTFS-291], [GTFS-292], [GTFS-293], [GTFS-294]
-- Source: derived from [GTFS-293] and [GTFS-294].
+- Covers: [GTFS-085], [GTFS-291], [GTFS-292], [GTFS-293], [GTFS-294], [GTFS-297]
+- Source: derived from [GTFS-293], [GTFS-294] and [GTFS-297].
 - Given 5A with live calendars has been imported with explicit `configRev` 1
   and **without** `-storeNewRevs`, into a database whose `ActiveRevisions` row
   is (−1, −1), so that no previous travel times are carried over.
@@ -3368,7 +3382,8 @@ Throughout: default wait 10 000 ms, maximum speed 97 km/h (`maxSpeed` =
   `-skipDeleteRevs`.
 - Then it succeeds, and revision 1 holds 126 blocks, 372 trips, 2 trip
   patterns, 11 stop paths (5 + 6), 1 route, 7 stops and 1 agency, the same as
-  after the first import.
+  after the first import. There is exactly one configuration-revision record
+  for revision 1, and it has the processing time of the second run.
 - The Java program does not pass this test: its second import fails, commits
   nothing and leaves the rows of the first import (Quirk under [GTFS-293]).
 
@@ -3733,8 +3748,9 @@ the 64-bit value.
 | `shape_5A:02_17201_to_14253_689bc454` | `WEST to DULLES AIRPORT` | `1` | 6 | 182257.621 |
 
 - And the snapshot holds 126 blocks.
-- The length of a pattern is the sum of the lengths of its stop paths. For
-  the first pattern these are the five lengths of AT-GTFS-095
+- The length of a pattern is the sum of the lengths of its stop paths after
+  the first (DATA-075). In both patterns here the first stop path is 0 m long.
+  For the first pattern the five lengths are those of AT-GTFS-095
   (0 + 5554.174 + 27624.497 + 4391.075 + 151.304, before rounding). For the
   second pattern the six stop-path lengths are not in the recording; computed
   from 3.19 with the parameters above they are 0.000, 427.463, 5060.478,

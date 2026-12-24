@@ -796,6 +796,7 @@ Apart from an external signal, these code paths end a running Core process
 | Out of memory in a task of the bounded AVL executor | −1 | `03-utilities.md` |
 | A batch or playback AVL module reaches the end of its input (`BatchCsvAvlFeedModule`, `BatchGtfsRealtimeModule`, `PlaybackModule`, `BarefootPlaybackModule`, `via.BatchCsvAvlFeedModule`) | 0 | `05-avl-ingestion.md` |
 | `PlaybackModule` given a start or end time that is empty where one is required or cannot be parsed | −1 | `05-avl-ingestion.md` |
+| `custom.bullrunner.BullrunnerPlaybackModule` given a start or end time that is in the future or cannot be parsed (Legacy) | −1 | this row |
 | `calAmp.CalAmpAvlModule` cannot open its socket (Extended) | −1 | `05-avl-ingestion.md` |
 
 None of these paths flushes the write pipeline either; the shutdown action of
@@ -806,7 +807,8 @@ outside `applications/` other than `Core`: `gtfs/DbConfig.java`,
 `utils/threading/NamedThread.java`, `utils/threading/BoundedExecutor.java`,
 `avl/PlaybackModule.java`, `avl/BatchCsvAvlFeedModule.java`,
 `avl/BatchGtfsRealtimeModule.java`, `avl/BarefootPlaybackModule.java`,
-`avl/via/BatchCsvAvlFeedModule.java`, `avl/calAmp/CalAmpAvlModule.java`.*
+`avl/via/BatchCsvAvlFeedModule.java`, `avl/calAmp/CalAmpAvlModule.java`,
+`custom/bullrunner/BullrunnerPlaybackModule.java`.*
 
 > **Porting note.** A reimplementation SHOULD do better: stop accepting
 > vehicle locations, drain the write queues with a bounded timeout, then exit.
@@ -1265,8 +1267,8 @@ dialect or the JDBC exception type classifies it first:
 | `23`, `27`, `44` (integrity: duplicate key, not-null, foreign key) | `ConstraintViolationException` | drop |
 | `21`, `22` (data: value too long, out of range, bad encoding) | `DataException` | drop |
 | `07`, `20`, `2A`, `37`, `42`, `65`, `S0` (syntax, missing table or column) | `SQLGrammarException` | drop |
-| `40001`, and the PostgreSQL codes `40P01`, `55P03`, `57014` (serialization failure, deadlock, lock not available, statement cancelled) | lock or time-out classes | drop |
-| MySQL errors 1205 (lock wait time-out) and 1317 (query interrupted), whatever the SQLSTATE | lock or time-out classes | drop |
+| `40001`, and the PostgreSQL codes `40P01`, `55P03`, `57014` (serialization failure, deadlock, lock not available, statement cancelled) | lock or time-out classes | see the lock quirk below |
+| MySQL errors 1205 (lock wait time-out) and 1317 (query interrupted), whatever the SQLSTATE | lock or time-out classes | see the lock quirk below |
 | anything else, or no SQLSTATE (for example MySQL error 1366, a character that the column cannot store; PostgreSQL `53300` "too many connections" and `57P01` "server shutting down") | `GenericJDBCException` | retry forever |
 
 The table applies to an error raised while the record is sent to the database. An
@@ -1276,6 +1278,16 @@ Hibernate's `TransactionException`, which is not in the retried class (Quirk bel
 `shouldKeepTryingBecauseConnectionException()`; Hibernate 6.5.3, read from
 the jar: `SQLStateConversionDelegate` (the category tables),
 `PostgreSQLDialect.buildSQLExceptionConversionDelegate()`.*
+
+> **Quirk (bug).** *Lock and time-out errors.* For these classes the persistence
+> library raises a `jakarta.persistence` exception, which the writer's handlers
+> do not catch, so the attempt ends as in RUN-129. If the batch transaction
+> fails this way, the whole batch is lost. If an individual write fails this
+> way, that record and all later records of the batch are lost. (Both cases were
+> observed with SQLSTATE `40001`; the other codes were read from the library.) A
+> reimplementation MUST apply RUN-131 to these errors as to any other. It SHOULD
+> then retry the individual record a limited number of times before it drops the
+> record, because these errors are transient.
 
 > **Quirk (bug).** When the connection fails exactly at the begin or the
 > commit of an individual record, Java drops the record whatever the SQLSTATE

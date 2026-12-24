@@ -426,7 +426,9 @@ processing a vehicle report it replaces that vehicle's snapshot (an
 `IpcVehicleComplete`, IPC-222 to IPC-228) in three indexes: by vehicle
 identifier; by route short name (vehicles with no route are indexed under "no
 route"); and by block identifier (a block can have more than one vehicle).
-Schedule-based vehicles are stored in the same indexes.
+Schedule-based vehicles are stored in the same indexes, except that one that is
+not predictable is removed from the index by vehicle identifier (MATCH-385 in
+`06-matching.md`).
 
 `IpcVehicle`, `IpcVehicleGtfsRealtime` and `IpcVehicleComplete` are three views
 of one snapshot, each adding fields to the previous one. Operations that differ

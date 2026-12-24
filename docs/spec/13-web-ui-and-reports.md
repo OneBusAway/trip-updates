@@ -228,8 +228,11 @@ and re-read when the cached copy is older than a caller-supplied age:
 | Use | Re-read when cache is older than |
 |---|---|
 | Sidebar agency list (WEB-020) | 5 minutes |
-| Opening a report database connection (WEB-080) | 1 hour |
-| Looking up one agency by identifier elsewhere | never; but if the identifier is not in the cache and the cache is older than 1 minute, re-read once and look again |
+| Opening a report database connection (WEB-080), except as in the next row | 1 hour |
+| Looking up one agency by identifier elsewhere, and opening the connection of the range and interval reports (WEB-141) | never |
+
+In the last two rows, if the identifier is not in the cache and the cache is
+older than 1 minute, the list MUST be re-read once and looked up again.
 
 *Source: `transitclock` `db/webstructs/WebAgency.java` `getMapFromDb()`, `updateCacheIfShould()`, `getCachedOrderedListOfWebAgencies()`, `getCachedWebAgency()`; `db/GenericQuery.java` constructor.*
 
@@ -282,8 +285,9 @@ when `v` is absent or empty, respond with the plain text body
 
 ### 3.4 Page frame and navigation
 
-**[WEB-020]** (Extended) Every page except the bare maps of WEB-200 and the
-plain-text responses MUST be rendered inside a common frame with:
+**[WEB-020]** (Extended) Every page MUST be rendered inside a common frame. The
+data endpoints and plain-text responses are not pages and have none. The frame
+has:
 
 1. A header bar. Its brand link goes to the context root. When `a` equals
    the identifier of an active web agency the header shows that agency's
@@ -292,9 +296,12 @@ plain-text responses MUST be rendered inside a common frame with:
    browser's local wall-clock time as `hh:mm:ss AM/PM`, updated every
    1000 ms.
 2. A left navigation sidebar (WEB-021).
-3. The page body.
+3. The page body. The map pages (WEB-200, the schedule adherence map, the
+   smartphone map, the historical AVL map), the synoptic page and the pages
+   with a second sidebar fill the body area to its edges. Every other page
+   has padding around the body.
 
-*Source: `webapp/WEB-INF/tags/layout.tag`.*
+*Source: `webapp/WEB-INF/tags/layout.tag` (`bare="true"` leaves out only the padding).*
 
 **[WEB-021]** (Extended) The sidebar MUST list every web agency whose
 `active` flag is true, in the order of WEB-016, and for each one show the
@@ -386,6 +393,10 @@ sidebar titled `API Calls` with these groups and links, each linking to
 | | Predictions by Location | `predsByLocForAllAgenciesApiParams.jsp` |
 
 *Source: `webapp/WEB-INF/tags/apiCallsSidebar.tag`.*
+
+> **Quirk (bug).** The Java shows `Begin Date:` as the label of the Block
+> Details link. The message catalogue defines the key `div.bd` three times and
+> the last definition wins. A port MUST show `Block Details`.
 
 **[WEB-025]** (Extended) User-visible strings SHOULD come from a message
 catalogue selected by the request's `Accept-Language`. The Java ships an
@@ -760,7 +771,10 @@ An empty result is `{"data": [` + newline + `]}`.
 **[WEB-086]** (Extended) When a row-object JSON query fails with a SQL
 error, a port MUST log the error and answer HTTP 500 with a fixed message, as
 the disk-space resource does (WEB-241). It MUST NOT return database error text
-to the client. (The Java system answers HTTP 200 on this path.)
+to the client. (The Java system answers HTTP 200 on this path.) The same rule
+applies to a SQL error in every other data endpoint of this section, whatever
+status the endpoint's own table gives for the Java system (WEB-146, WEB-150,
+WEB-155).
 *Source: `GenericJsonQuery.java` `getJsonString()` catch block.*
 
 **[WEB-087]** (Extended) The *Google DataTable JSON* encoding MUST be an
@@ -1199,8 +1213,10 @@ ORDER BY ve.time DESC
 ```
 
 The `v` filter is applied when `v` is non-empty and does not begin with a
-space. The page reads the members `time` and `description`. Any error
-yields HTTP 400 with the error's message as the body. The response carries
+space. The page reads the members `time` and `description`. An error other
+than a SQL error (a missing or malformed parameter, an unknown agency) yields
+HTTP 400 with the error's message as the body; a SQL error is answered by
+WEB-086. The response carries
 `Access-Control-Allow-Origin: *`.
 *Source: `webapp/reports/vehicleEventData.jsp`.*
 
@@ -1244,8 +1260,9 @@ forwarded unchanged from params page to chart page to data endpoint:
 | `allowableLate` | `4.0` minutes | converted per WEB-104, so 240 seconds |
 
 Each data endpoint returns row-object JSON with content type
-`application/json`. Any error yields HTTP 400 with the error's message as
-the body.
+`application/json`. An error other than a SQL error (a missing or malformed
+parameter, an unknown agency) yields HTTP 400 with the error's message as the
+body; a SQL error is answered by WEB-086.
 *Source: `webapp/reports/schAdhByRouteData.jsp`, `schAdhByStopData.jsp`, `schAdhByTimeData.jsp`.*
 
 > **Quirk.** The comments in these files say the limit is 31 days; the code
@@ -1603,8 +1620,9 @@ WHERE arrivalDepartureTime BETWEEN :beginDate
    truncated toward zero to whole seconds.
 3. The time-of-day condition is added when either `beginTime` or `endTime`
    is non-empty; the missing one defaults to `00:00:00` or `23:59:59`. A
-   non-empty `beginTime` that does not match `digits:digits` is an error
-   (`begin time "<x>" is not valid.`).
+   non-empty `beginTime` that does not match `digits:digits` is an error in
+   Java (`begin time "<x>" is not valid.`); a port accepts the forms of
+   WEB-093, so also `HH:mm:ss`.
 4. The route condition is added when the first `r` value is non-blank. A
    route matches on either its identifier or its short name.
 5. `numDays` greater than 31 is an error.
@@ -1681,7 +1699,7 @@ late. Responses:
 | `allowableEarly` or `allowableLate` not a number | HTTP 416 |
 | no samples selected and the request has at least one `r` parameter (the forms always send one, WEB-097) | HTTP 416 with a message beginning `No data for beginDate=` |
 | no samples selected and the request has no `r` parameter | unhandled; HTTP 500 (see quirk) |
-| SQL error | HTTP 400 with the database's message |
+| SQL error | Java: HTTP 400 with the database's message. A port answers as WEB-086 |
 | date parse error or `numDays > 31` | unhandled; HTTP 500 |
 | success, with or without `r` | HTTP 200, Google DataTable JSON (WEB-147), `Access-Control-Allow-Origin: *` |
 
@@ -1764,7 +1782,7 @@ accept, in addition to WEB-140:
 | `intervalPercentage2` | percentage 0–100, optional | none |
 
 It responds as WEB-146 (HTTP 416 for an unparsable percentage or no data,
-400 for a SQL error, and the HTTP 500 of the quirk under WEB-146 for no
+the same answer to a SQL error, and the HTTP 500 of the quirk under WEB-146 for no
 data when the request has no `r` parameter) and on success returns the
 table of WEB-151.
 *Source: `webapp/reports/predAccuracyIntervalsData.jsp`, `predAccuracyIntervalsParams.jsp`; `PredictionAccuracyQuery.java` `IntervalsType.createIntervalsType()`.*
@@ -1850,7 +1868,7 @@ the time-range clause. Responses:
 | `a` absent, or not a known agency | unhandled; HTTP 500 (the agency is looked up before the parameters are checked) |
 | `beginDate` or `numDays` absent | HTTP 200, plain text naming the required parameters |
 | `numDays > 31` | unhandled; HTTP 500 |
-| SQL error | unhandled; HTTP 500 (the range and interval endpoints answer 400) |
+| SQL error | Java: unhandled; HTTP 500 (the range and interval endpoints answer 400). A port answers as WEB-086 |
 | no rows | HTTP 400 with a message beginning `No data for beginDate=` |
 | success | HTTP 200, Google DataTable JSON, `Access-Control-Allow-Origin: *` |
 
@@ -2224,12 +2242,19 @@ one route and stop, with parameters `a`, `r`, `d` (direction), `s` (stop),
 `GET {api}/command/vehiclesDetails?r=<r>&s=<s>&numPreds=2` with the
 back-off of WEB-204 starting at 2000 ms, show predictions for the stop
 (`GET {api}/command/predictions?rs=<r>|<s>&numPreds=2`) and refresh them every
-20 000 ms, follow the device's position, and 1200 ms
+20 000 ms. When `d` is given, it MUST leave out every destination (`dest`
+element) whose `dir` is not `d`, because one stop can serve both directions.
+It MUST also follow the device's position, and 1200 ms
 after load zoom in around the stop, the following stop, the user and the
 next predicted vehicle, by at most 4 zoom levels and not beyond level 18. The
 vehicle is left out when including it would need a zoom level below 15.
 No page links to it.
-*Source: `webapp/maps/smartphoneMap.jsp`; `webapp/maps/javascript/map.js`.*
+*Source: `webapp/maps/smartphoneMap.jsp`; `webapp/maps/javascript/map.js` `showRoute()`, `predictionCallback()`, `vehicleLocationsCallback()`.*
+
+> **Quirk (bug).** Once a vehicle marker is on the map, the next poll fails:
+> the code that removes markers of vanished vehicles reads the member
+> `vehicle`, but the response's member is `vehicles`. From then on vehicles do
+> not move. A port MUST read `vehicles` and keep updating.
 
 > **Security note.** A port MUST use the configured API key on this page and
 > MUST NOT ship any key or token in page source. It MAY omit the walking
@@ -3387,9 +3412,10 @@ Then the request fails
 | empty | `AffectedByWaitStop` | `affectedByWaitStop = false` |
 | absent | `AffectedByWaitStop` | server error |
 
-A port's test replaces rows 5, 7 and 8 with `affectedByWaitStop = true`
-(WEB-143) and rows 3 and 4 according to the decision recorded under
-WEB-098.
+A port's test differs in these ways: the source condition of rows 3 to 6
+follows the port rule under WEB-098; the wait-stop condition of rows 5, 7 and 8
+is `affectedByWaitStop = true` (WEB-143); and row 2 gives HTTP 400, because
+`Transitime` is not a value that WEB-093 accepts for `source`.
 
 #### AT-WEB-047 — Range table
 
