@@ -28,8 +28,8 @@ Left to other sections:
   value): `02-configuration-and-runtime.md`.
 - Statistics helpers (`org.transitclock.statistics`):
   `09-travel-times-and-prediction-accuracy.md`.
-- `AvlExecutor`, the bounded AVL work queue with its discard-oldest policy,
-  lives in `org.transitclock.avl`: `05-avl-ingestion.md`.
+- `AvlExecutor`, the bounded AVL work queue that rejects a new report when it
+  is full, lives in `org.transitclock.avl`: `05-avl-ingestion.md`.
 - What each GTFS and AVL CSV file contains: `04-gtfs-import.md` and
   `05-avl-ingestion.md`. This section specifies only the reading and writing
   behavior that every CSV file inherits.
@@ -59,9 +59,9 @@ Left to other sections:
 - **Supplemental file** — an optional CSV file that overrides or adds columns
   to a standard GTFS file. Some columns that are required in the standard
   file may be absent from a supplemental file.
-- **Email marker** — a tag attached to an error log message that causes the
-  logging configuration to also e-mail the message to operators (see
-  `14-operations-and-tooling.md`, logging).
+- **Email marker** — a tag attached to an error log message that means "notify
+  an operator". A deployment can route tagged messages to e-mail (see RUN-162
+  in `02-configuration-and-runtime.md`).
 
 ## 3. Requirements
 
@@ -1271,8 +1271,9 @@ constructor, `execute()`.*
 
 This is the back-pressure policy of the JMS, SQS and agency-specific AVL
 readers: when processing falls behind, the reader stops reading. The main AVL
-queue (`AvlExecutor`) uses a different policy, discard-oldest, specified in
-`05-avl-ingestion.md`.
+queue (`AvlExecutor`) uses a different policy: when it is full, the new report
+is rejected and logged, and the reports already waiting are kept (AVL-022 and
+AVL-026 in `05-avl-ingestion.md`).
 
 **[UTIL-201]** (Extended) A task run by a bounded executor that fails with
 any error MUST NOT terminate its worker. The error is logged at error level,
@@ -1286,7 +1287,7 @@ inner `run()`.*
 1 separately for each base name within the process. The default base name is
 `UnnamedThread`. A module's thread uses the module's simple class name as the
 base (`PredictionAccuracyModule-1`). The name appears in every log line the
-thread writes (see `14-operations-and-tooling.md`, logging).
+thread writes (see section 3.10 of `02-configuration-and-runtime.md`).
 *Source: `utils/threading/NamedThread.java` `threadNameWithCounter()`;
 `NamedThreadFactory.java`; `modules/Module.java` `start()`.*
 

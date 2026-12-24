@@ -69,8 +69,10 @@ Left to other sections:
 - **Service ID** — the GTFS `service_id`; selects the days a trip or block
   runs (see Calendar and CalendarDate).
 - **Wait stop** — a stop the vehicle must not leave before its scheduled
-  departure time. **Layover stop** — a wait stop at which the driver may also
-  take a break and the vehicle may leave the route geometry.
+  departure time. **Layover stop** — a stop at which the driver may take a
+  break and the vehicle may leave the route geometry. The two are separate
+  flags of a stop path: the first stop of a trip normally has both, but neither
+  implies the other.
 - **AVL report** — one automatic-vehicle-location observation: vehicle ID,
   GPS time, latitude, longitude, and optional speed, heading and assignment.
 - **Agency ID** — TransitClock's own identifier of a deployment, which is also

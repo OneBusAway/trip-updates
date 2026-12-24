@@ -1003,8 +1003,8 @@ stopping where stated:
 2. If the record's block is a no-schedule block and the record's stop path is
    the last stop path of its trip, stop.
 3. Queue the record for database storage through the asynchronous writer.
-4. Write the record to the arrivals/departures log (see
-   `14-operations-and-tooling.md`, logging).
+4. Write the record to the arrivals/departures log (see section 3.10 of
+   `02-configuration-and-runtime.md`).
 5. Update the vehicle's trip counter (ARRDEP-098).
 6. Hand the record to prediction-accuracy bookkeeping (see
    `09-travel-times-and-prediction-accuracy.md`).
@@ -1015,7 +1015,8 @@ stopping where stated:
 **[ARRDEP-097]** (Core) Plausibility check. A record passes when
 `|avlTime - time| < transitclock.arrivalsDepartures.allowableDifferenceBetweenAvlTimeSecs * 1000`
 (strictly less). A record that fails MUST NOT be stored; an error is logged
-with the e-mail marker (see `14-operations-and-tooling.md`). The method's Java
+with the e-mail marker (see RUN-162 in `02-configuration-and-runtime.md`). The
+method's Java
 comment says "within 30 minutes"; the default is one day.
 *Source: `core/ArrivalDepartureGeneratorDefaultImpl.java` `timeReasonable()`.*
 

@@ -1810,7 +1810,7 @@ again.
 `transitclock.rmi.timeoutSec` seconds, applied both to establishing the
 connection and to waiting for the reply. The time-out is installed once per
 client process, the first time any service object is requested.
-*Source: `ipc/rmi/ClientFactory.java` `getInstance()`; `ipc/rmi/RmiCallInvocationHandler.java` `enableRmiTimeout()`.*
+*Source: `ipc/rmi/ClientFactory.java` `getInstance()`, `enableRmiTimeout()`.*
 
 **[IPC-308]** (Extended) The client process MUST count, per agency, the calls
 currently in progress and the total calls started. Before a call is sent, if
@@ -1908,7 +1908,7 @@ command (reported as `Command "<value>" is not valid.`) prints the usage text
 and exits with status 0. Before parsing, the program loads the configuration
 files named by `transitclock.configFiles` (see
 `02-configuration-and-runtime.md`).
-*Source: `applications/RmiQuery.java` `processArgs()`, `main()`, static initializer.*
+*Source: `applications/RmiQuery.java` `processCommandLineOptions()`, `main()`, static initializer.*
 
 **[IPC-341]** (Extended) The commands MUST perform these calls:
 
