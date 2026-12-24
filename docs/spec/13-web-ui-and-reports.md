@@ -229,7 +229,7 @@ and re-read when the cached copy is older than a caller-supplied age:
 |---|---|
 | Sidebar agency list (WEB-020) | 5 minutes |
 | Opening a report database connection (WEB-080), except as in the next row | 1 hour |
-| Looking up one agency by identifier elsewhere, and opening the connection of the range and interval reports (WEB-141) | never |
+| Looking up one agency by identifier elsewhere, and opening the connection of the range and interval reports (WEB-141) | never (Java: 2³¹ − 1 ms, about 24.8 days) |
 
 In the last two rows, if the identifier is not in the cache and the cache is
 older than 1 minute, the list MUST be re-read once and looked up again.
@@ -335,10 +335,12 @@ backdrop. Clicking the backdrop or pressing Escape closes it, and keyboard
 focus is kept inside the drawer while it is open.
 *Source: `layout.tag` inline script.*
 
-**[WEB-023]** (Extended) Pages under `reports/` (other than
-`reports/apiCalls/`) MUST show a second sidebar titled `Reports` with these
-groups and links, each linking to `reports/<file>?a=<a>` with `a`
-URL-encoded:
+**[WEB-023]** (Extended) The reports index (`reports/index.jsp`), the route
+performance page (`reports/routePerformanceTable.jsp`) and every parameter form
+directly under `reports/` (the `*Params.jsp` pages) MUST show a second sidebar
+titled `Reports`. The result pages (charts, tables and `reports/avlMap.jsp`) do
+not show it. It has these groups and links, each linking to
+`reports/<file>?a=<a>` with `a` URL-encoded:
 
 | Group | Label | File |
 |---|---|---|

@@ -220,7 +220,9 @@ the vehicle's state, created empty on first use (MATCH-380).
 assignment type is not `UNSET` and the assignment ID does not fully match the
 regular expression `transitclock.avl.unpredictableAssignmentsRegEx` (string,
 default empty; an empty or unset expression matches nothing). The expression is
-compiled once, on first use.
+compiled once, on first use. A report that has an assignment type but no
+assignment ID is malformed; a reimplementation SHOULD treat it as having no
+assignment (type `UNSET`).
 *Source: `db/structs/AvlReport.java` `hasValidAssignment()`, `matchesUnpredictableAssignment()`.*
 
 The following table summarizes which branch of MATCH-011 step 3 is taken.
@@ -1961,8 +1963,8 @@ false if `hasNewAssignment(report)`; otherwise true when
 > MATCH-341 clears `assignmentId` and `block` when the assignment is grabbed
 > or terminated, so `hasNewAssignment` is true for any block or route
 > assignment (ID ≠ none) and for any trip assignment that resolves to a block
-> (block ≠ none). The function therefore returns true only for a trip
-> assignment that resolves to no block. In practice: after a grab, the losing
+> (block ≠ none). Among reports with a valid assignment, the function therefore
+> returns true only for a trip assignment that resolves to no block. In practice: after a grab, the losing
 > vehicle is re-matched on its very next report carrying the assignment and
 > grabs the block back (the two vehicles alternate, each emitting
 > `Assignment Grabbed` and `Predictable` events); after an end of block, only
@@ -2454,6 +2456,7 @@ And nothing is queued for the database and the timeout handler's entry for `V` i
 
 Given `transitclock.core.allowableNumberOfBadMatches = 2`
 And a vehicle predictable on block `B1` with `assignmentId = "B1"` and a current match `M`
+And `M` is not at a layover, no layover stop is in the range searched, and `M` is more than 250 m from the end of the block (so neither a layover candidate nor the end-of-block candidate of MATCH-120 arises)
 When three reports in a row carry no assignment and are farther than every maximum distance from every segment searched
 Then after the first, `numberOfBadMatches` is 1, the vehicle is predictable, the current match is still `M`, and `MatchProcessor` is not invoked
 And after the second, `numberOfBadMatches` is 2 and the same holds
@@ -2481,12 +2484,15 @@ And a new best match `m` for a report at time `T` that is not at a wait stop
 | Distance from the match at `T − 500 000` to `m` | Result |
 |---|---|
 | 59.9 m | `No progress` event (predictable = false, becameUnpredictable = true); vehicle not predictable; `m` not stored; block and `assignmentId` unchanged |
-| 60.0 m | no event; `m` is stored |
+| 60.0 m | no `No progress` event; the vehicle stays predictable; `m` is stored |
 
 The match used is the one at `T − 500 000`, because `T − 480 000` is not strictly less than `T − 480 000`.
+Once `m` is stored, the delay check (MATCH-040) runs as well and may create a
+`Delayed` event, depending on the position of the match at `T − 300 000`. This
+test does not assert that.
 
 Given instead that the match at `T − 500 000` and `m` are both at the end of stop path 2, whose stop is a wait stop (a vehicle on a layover longer than 8 minutes)
-Then there is no event, the vehicle stays predictable and `m` is stored, although the distance is 0 m.
+Then there is no `No progress` event, the vehicle stays predictable and `m` is stored, although the distance is 0 m.
 
 #### AT-MATCH-010 — No-progress check is skipped across a hole in the match history
 
@@ -2886,7 +2892,7 @@ And on a no-schedule block no such candidate is ever added.
 - Covers: MATCH-130
 - Source: existing test `transitclock/src/test/java/org/transitclock/core/SpatialMatcherTest.java` `problemMatch_nullMatchReturnsFalse()`, `problemMatch_layoverShortCircuitsToFalse()`, `problemMatch_validHeadingShortCircuitsToFalse()`, `problemMatch_noHeadingAndNoPreviousAvlReportIsAProblem()`
 
-| Match | Report heading | Earlier report ≥ 100 m away | Result |
+| Match | Report heading | Earlier report more than 100 m away | Result |
 |---|---|---|---|
 | none | any | any | false |
 | a layover | any | any | false |

@@ -468,6 +468,9 @@ document tree and the module extracts reports from the tree. A number-format
 error in any vehicle element aborts the whole response.
 *Source: `avl/XmlPollingAvlModule.java` `processData()`.*
 
+**Security note.** A reimplementation MUST NOT resolve external entities or load
+external DTDs when it parses XML from a feed.
+
 ### 3.6 GTFS-realtime VehiclePositions
 
 This is the primary live input. The module is
@@ -1169,7 +1172,8 @@ fields are taken by character offset (start inclusive, end exclusive):
 A latitude or a longitude of exactly 0.0 makes the parser return nothing and
 log an error. Characters beyond offset 33 are ignored. There is no checksum
 handling: a sentence carrying the optional `;ID=…;*cc` suffix is parsed by the
-same offsets and the suffix is ignored.
+same offsets and the suffix is ignored. A numeric field that is not a number
+raises a parse error to the caller, which for AVL-207 loses the whole poll.
 *Source: `avl/TaipGpsLocation.java` `get()`.*
 
 **[AVL-162]** (Legacy) *Time.* The fix time is midnight UTC of the current
@@ -1236,9 +1240,11 @@ protocol of CalAmp GPS trackers.
 **[AVL-177]** (Extended) The module MUST bind a UDP socket on port
 `transitclock.avl.calAmpFeedPort` (integer, default 20500). Failure to bind
 terminates the process with exit status −1. Each datagram (buffer 256 bytes)
-is parsed as one message. An exception while receiving or processing is
-logged, after which the socket is closed and bound again.
-*Source: `avl/calAmp/CalAmpAvlModule.java`.*
+is parsed as one message. An exception while parsing a datagram is logged and
+the datagram dropped; the socket stays open. An exception while receiving, or
+while processing a parsed report, is logged, after which the socket is closed
+and bound again.
+*Source: `avl/calAmp/CalAmpAvlModule.java`; `avl/calAmp/Report.java` `parseReport()`.*
 
 **[AVL-178]** (Extended) *Options header.* If byte 0 is `0x83`: byte 1 is the
 length `n` of the mobile ID; the next `n` bytes are the mobile ID, rendered as
@@ -1275,7 +1281,7 @@ assignment. *Source: `avl/calAmp/MiniEventReport.java`.*
 **[AVL-181]** (Extended) *Vehicle ID mapping.* The vehicle ID is the ID of the
 vehicle configuration whose tracker ID equals the mobile ID (see
 `01-domain-model-and-schema.md`, vehicle configuration; the lookup re-reads the
-table if the tracker is unknown and the cached copy is old). If there is none,
+table if the tracker is unknown and it was last read more than 5 minutes ago). If there is none,
 the mobile ID itself is the vehicle ID.
 *Source: `avl/calAmp/MiniEventReport.java` `process()`; `core/dataCache/VehicleDataCache.java` `getVehicleConfigByTrackerId()`.*
 
@@ -1602,8 +1608,10 @@ tag `SIRI`.
 
 **[AVL-210]** (Legacy) **Small JSON feeds.**
 `custom/swordsexpress/SwordsExpressAvlModule` polls a fixed URL returning an
-array of arrays `[vehicleId, lat, lon, "yyyy-MM-dd HH:mm:ss", …]` (entries with
-fewer than three elements are skipped); source tag `Swords Express`, stored as
+array of arrays `[vehicleId, lat, lon, "yyyy-MM-dd HH:mm:ss", …]` (an entry with
+fewer than three elements is skipped; in Java an entry with exactly three, or
+with a value that cannot be parsed, loses the whole poll, and a reimplementation
+SHOULD skip only that entry); source tag `Swords Express`, stored as
 `Swords Exp`. `custom/wexfordcoach/WexfordCoachAvlModule` polls a fixed URL
 returning an array of `{Name, Latitude, Longitude, Time}` with the same time
 pattern; source tag `Wexford Coach`, stored as `Wexford Co`. Neither supplies
@@ -1654,18 +1662,23 @@ fields are published as monitoring metrics (see
 `transitclock.avl.dbQuery` against the JDBC URL `transitclock.avl.dbUrl` and
 builds a report per row from columns 2 (vehicle ID), 3 (timestamp), 4
 (latitude) and 5 (longitude); source tag `db`; no assignment. Reports go to
-the ingestion filter on the module's own worker pool, sized like AVL-142.
-*Source: `custom/DbAvlReader.java` `run()`, `readRow()`.*
+the ingestion filter on the module's own worker pool, sized by the same
+parameters as AVL-142 but without the clamp to 1–100. **Quirk:** after a failed
+poll Java tries again at once; a reimplementation SHOULD wait for the polling
+interval. *Source: `custom/DbAvlReader.java` constructor, `run()`, `readRow()`.*
 
 **[AVL-214]** (Legacy) **Bullrunner archive** —
 `custom/bullrunner/BullrunnerPlaybackModule`. A poller that replays history:
 each poll requests `<transitclock.avl.bullrunnerbasePlaybackUrl>?timestamp=<t>`,
 where `t` starts at `transitclock.avl.bullrunner.playbackStartTime` and
-advances by 30 seconds per poll. The body is GTFS-realtime rendered as JSON.
+advances by 30 seconds after each response that parses completely. A response
+with a JSON error, including an entity that lacks a required field, gives no
+reports, and the same `t` is requested again. The body is GTFS-realtime rendered as JSON.
 For each entity with a `trip.routeId` (optionally equal to
 `transitclock.avl.testroute`): the system time is set to `t`, and a report is
 built with vehicle ID `vehicle.vehicle.id`, GPS time `t` (not the feed's
-time), `position.latitude`, `.longitude`, heading `position.bearing`, no speed,
+time), `position.latitude`, `.longitude`, heading `position.bearing` truncated to
+an integer, no speed,
 assignment `routeId` as `ROUTE_ID`, source tag `BullrunnerArchive` (stored as
 `Bullrunner`). Reports are handed off by AVL-011, so with wall-clock validation
 (AVL-040) they are subject to the 10-year limit.
@@ -1684,7 +1697,9 @@ assignment `FramedVehicleJourneyRef/DatedVehicleJourneyRef` as `TRIP_ID`;
 source tag `UTASIRI`. The GPS time of every vehicle in a response is the
 *first* `VehicleActivity/RecordedAtTime` of that response. Reports go to the
 ingestion filter (AVL-035) on the module's own single worker with at most 100
-outstanding (as AVL-142). Nothing in the repository refers to this class.
+outstanding (as AVL-142). Any error, such as a missing speed, abandons the rest
+of the cycle, and the next cycle starts at the first route without the
+one-second wait. Nothing in the repository refers to this class.
 *Source: `custom/SiriLikeModule.java` `refresh()`, `parse()`, `parseVehicles()`.*
 
 **Quirk.** Several of these classes register a parameter name that another

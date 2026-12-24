@@ -1500,7 +1500,7 @@ including misspellings (`biasabjuster`, `maxdaystoseach`,
 (`transitclock.travelTimes.*` versus `transitclock.traveltimes.*`) and the
 odd prefixes of the last group — with the same type, default and unit, so
 that existing configuration files keep their meaning. The default is not
-carried over for the four account parameters marked *(omitted)*, which have
+carried over for the five account parameters marked *(omitted)*, which have
 none, nor for `transitclock.db.encryptionPassword`, which has to be set
 (DATA-242). *Source: every `new …ConfigValue(` expression in the repository.*
 
@@ -1512,7 +1512,7 @@ where a name is declared more than once (RUN-027): 344 rows for 338 names and
 - **Default** is the coded default. Where the code computes it, the value is
   given first and the code expression follows in parentheses. `null` is an
   explicit null default; *none* means declared without a default (RUN-025).
-  For four account parameters the coded default is omitted here, and a
+  For five account parameters the coded default is omitted here, and a
   reimplementation MUST NOT give them one.
 - **Unit** is taken from the parameter name, its coded description and its
   default expression. "—" means dimensionless or not applicable.
@@ -2048,7 +2048,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
 | `transitclock.sfmta.avlReportsBatchSize` | int | `10` | reports | `custom/missionBay/SfmtaApiCaller` | AVL reports are posted to the SFMTA shuttle API in batches of this size. | Legacy |
-| `transitclock.sfmta.login` | string | `"TransitTimeApiUser"` | — | `custom/missionBay/SfmtaApiCaller` | Basic-authentication user for the SFMTA shuttle API. | Legacy |
+| `transitclock.sfmta.login` | string | *(omitted)* | — | `custom/missionBay/SfmtaApiCaller` | Basic-authentication user for the SFMTA shuttle API. | Legacy |
 | `transitclock.sfmta.password` | string | *(omitted)* | — | `custom/missionBay/SfmtaApiCaller` | Basic-authentication password for the SFMTA shuttle API. | Legacy |
 | `transitclock.sfmta.shuttleCompanyId` | string | `"11"` | — | `custom/missionBay/SfmtaApiCaller` | `ShuttleCompanyId` sent to the SFMTA shuttle API. | Legacy |
 | `transitclock.sfmta.techProviderId` | string | `"248"` | — | `custom/missionBay/SfmtaApiCaller` | `TechProviderId` sent to the SFMTA shuttle API. | Legacy |
@@ -3320,7 +3320,8 @@ Items tagged **Unverified** could not be settled by reading the code alone.
    `minSegmentSpeedMps`, whose coded descriptions appear to contradict their
    names.
 7. **Account parameters.** `transitclock.avl.amigocloud.apiToken`,
-    `transitclock.avl.transloc.apiKey`, `transitclock.sfmta.password` and
+    `transitclock.avl.transloc.apiKey`,
+    `transitclock.sfmta.login`, `transitclock.sfmta.password` and
     `transitclock.predAccuracy.apiKey` belong to particular agencies' accounts.
     A reimplementation gives them no default. The owner should confirm whether
     any of these integrations is still in use.

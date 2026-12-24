@@ -97,7 +97,7 @@ and feeds are defined in terms of them.
 | 02 | [02-configuration-and-runtime.md](02-configuration-and-runtime.md) | The configuration system and the full parameter catalogue; Core startup; modules; the asynchronous database writer. |
 | 03 | [03-utilities.md](03-utilities.md) | Geometry, time and string functions whose results affect output. |
 | 04 | [04-gtfs-import.md](04-gtfs-import.md) | Reading GTFS, building trip patterns, stop paths and blocks, writing a configuration revision; the in-memory configuration snapshot. |
-| 05 | [05-avl-ingestion.md](05-avl-ingestion.md) | AVL sources, the polling loop, the bounded AVL queue (which drops a waiting report when a newer one arrives for the same vehicle) and its filter, playback. |
+| 05 | [05-avl-ingestion.md](05-avl-ingestion.md) | AVL sources, the polling loop, the bounded AVL queue (which discards a waiting report, when its turn comes, if a newer one has arrived for the same vehicle) and its filter, playback. |
 | 06 | [06-matching.md](06-matching.md) | Assigning vehicles to blocks; spatial and temporal matching; schedule adherence; vehicle state; timeouts. |
 | 07 | [07-arrivals-departures-headways-holding.md](07-arrivals-departures-headways-holding.md) | What happens after each match: arrival and departure times, headways, holding times. |
 | 08 | [08-prediction-generation.md](08-prediction-generation.md) | The prediction algorithms, the history caches they read, and the store of current predictions. |

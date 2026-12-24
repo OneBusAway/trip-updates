@@ -319,8 +319,8 @@ The filters are defined in 3.5.
 ### 3.3 Columns
 
 In the tables below "Req." means the column is required in the main file. In a
-supplemental file only the columns marked **key** are required (Java logs a
-missing-column error there only for `stop_id` in `stops.txt`). "Ext." marks a
+supplemental file only the columns marked **key** are required (which missing
+keys Java logs there differs by file and need not be copied). "Ext." marks a
 TransitClock extension column. Types: *string*; *int* (decimal integer);
 *double*; *bool* ([GTFS-021]); *time* (seconds after midnight, see
 [GTFS-031]).
@@ -2154,7 +2154,8 @@ saved into the given directory, or by default into
 `<home directory>/gtfs/<agencyId>/<MM-dd-yyyy of today>/`, under the name taken
 from the URL after its last `/` (or `DEFAULT_FILE` if the URL has no `/`). When
 the local file already exists and is newer than the server's copy, the local
-file is kept and used. An exception (for example, the host cannot be reached) is
+file is kept and used; so is an existing file when the response has no
+`Last-Modified` header. An exception (for example, the host cannot be reached) is
 logged and reported as "no file". *Source:
 `gtfs/HttpGetGtfsFile.java` `getFile()`; `utils/HttpGetFile.java`.*
 

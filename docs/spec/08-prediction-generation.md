@@ -769,8 +769,8 @@ add it to the stop-path prediction cache (PRED-185). The row holds: vehicle id;
 creation time = system time; the predicted duration in ms as a floating-point
 number (integer-valued except for the averages); trip id; stop-path index; an
 algorithm label; `travelTime = true`; and a start time, which is absent except
-for the frequency generators, where it is the time bucket of PRED-150. The
-labels are `TRANSITIME DEFAULT` (default hook), `LAST VEHICLE`,
+on the records of the frequency historical-average generator, where it is the
+time bucket of PRED-150. The labels are `TRANSITIME DEFAULT` (default hook), `LAST VEHICLE`,
 `HISTORICAL AVERAGE`, `PARTIAL HISTORICAL AVERAGE` (frequency average,
 remainder of the current stop path) and `KALMAN`. Because a layer that falls
 through or compares against the layer below invokes it, one hook call can
@@ -2498,7 +2498,7 @@ The walk ends because the block has no further trip.
 | next day | (`T1`, 2, travel) | 2 | 93000.0 | (90000 + 96000) / 2 |
 | next day | (`T1`, 2, dwell) | 2 | 25000.0 | (20000 + 30000) / 2 |
 
-- And: no average exists under (`T1`, 1, travel), because the departure at stop path 1 has no preceding arrival in the history.
+- And: no average exists under (`T1`, 1, travel), because there is no arrival at stop path 1, or under (`T1`, 1, dwell), because the departure at stop path 1 has no preceding arrival in the history.
 
 #### AT-PRED-046 — Kalman error cache
 - Covers: PRED-160
