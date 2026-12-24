@@ -780,7 +780,8 @@ MUST write its operating-system process id, as decimal text with no trailing
 newline, to the file `<transitclock.core.pidDirectory><agencyId>.pid`
 (plain string concatenation: the directory value must end with a path
 separator), creating parent directories as needed and truncating an existing
-file. Failure to write the file is logged and does not stop start-up. The
+file. An I/O error while writing the file is logged and does not stop start-up
+(RUN-051 and its quirk for a path without a directory). The
 file is not removed on exit.
 *Source: `monitoring/PidFile.java`; `applications/Core.java` `main()`;
 `configData/CoreConfig.java` `transitclock.core.pidDirectory`.*
@@ -1315,7 +1316,7 @@ and is driven by four parameters:
 
 | Parameter | Type, default | Meaning |
 |---|---|---|
-| `transitclock.avl.gtfsRealtimeFeedURIs` | string list separated by `;`, default none | URIs (files or URLs) of VehiclePositions feeds to read. |
+| `transitclock.avl.gtfsRealtimeFeedURIs` | string list separated by `;`, default none | Absolute URIs (such as `file:///data/vp.pb` or an `http(s)` URL) of VehiclePositions feeds to read, opened as in AVL-072. In Java a plain path without a scheme is an error that is logged, and that entry gives no reports. A reimplementation MAY accept a plain path. |
 | `transitclock.avl.csvFileOutputDir` | string, default `/Users/Mike/gtfsRealtimeData/csv` | Output directory. |
 | `transitclock.avl.timeZoneStr` | string, default empty | Time zone name (such as `America/New_York`) for the `time` and `justTime` columns; empty means the process default zone. |
 | `transitclock.avl.offsetForMapOfChina` | boolean, default false | When true, latitude and longitude are shifted by the China map offset (see `03-utilities.md`, "Map offset for China") before being written. |
@@ -1380,7 +1381,8 @@ A reimplementation MUST provide an equivalent of each one marked Core.
 | `CreateAPIKey` (`CreateAPIKey.jar`) | Core | Creates an API key in the web database. | As `CreateWebAgency`, except that `transitclock.db.dbName` MUST be set to the web database's name (`web`); it may also come from the `-c` file. | `[-c <file>] -n -u -e -p -d` | This section, OPS-074; semantics in `11-rest-api.md` |
 
 "Database properties" means `transitclock.db.dbType`, `dbHost`, `dbName`
-(when unset, the agency id is used as the database name), `dbUserName`,
+(when unset, the agency id is used as the database name, with the exceptions
+of the quirk under RUN-052), `dbUserName`,
 `dbPassword`, and `transitclock.hibernate.configFile`. This is not the
 `<db props>` abbreviation of section 3.23, which leaves `dbName` out.
 *Source: `transitclock/pom.xml` shade executions `shade-UpdateTravelTimes`,
@@ -2987,7 +2989,8 @@ vehicleId,time,justTime,latitude,longitude,speed,heading,assignmentId,assignment
 - Source: derived from OPS-077.
 - Given: one feed file `<tmp>/vp.pb` holding three vehicle positions in this
   order: vehicle `A` at time t1, vehicle `B` at time t2, vehicle `A` at time
-  t3; `transitclock.avl.gtfsRealtimeFeedURIs` = `<tmp>/vp.pb`;
+  t3; `transitclock.avl.gtfsRealtimeFeedURIs` = `file://<tmp>/vp.pb`
+  (`<tmp>` is an absolute path);
   `transitclock.avl.csvFileOutputDir` = `<tmp>/csv`.
 - When: the program runs.
 - Then: `<tmp>/csv` contains exactly `A.csv` and `B.csv`; each starts with

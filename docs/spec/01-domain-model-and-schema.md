@@ -996,8 +996,9 @@ carried on the object during import but is **not persisted**.
 
 **[DATA-064]** (Core) The stop-path ID MUST be `"to_" + stopId` when there is
 no previous stop (first stop of a trip), otherwise
-`previousStopId + "_to_" + stopId`.
-*Source: `StopPath.java` `determinePathId()`.*
+`previousStopId + "_to_" + stopId`. When the trip already has a stop path with
+that ID, the import appends `_loop` until the ID is unique in the trip (GTFS-170).
+*Source: `StopPath.java` `determinePathId()`; `gtfs/GtfsData.java` `getScheduleTimesForTrip()`.*
 
 **[DATA-065]** (Core) Setting the locations of a stop path MUST also set
 `pathLength` to the sum of `distance` (DATA-021) between consecutive locations
@@ -1215,9 +1216,10 @@ foreign key to `Trips`.
 | `departureTime` | `int` | yes | seconds into day |
 
 **[DATA-080]** (Core) A `ScheduleTime` is a pair of nullable integers
-`(arrivalTime, departureTime)` in seconds into the service day. By convention
-of the import, only the last stop of a trip has an arrival time and all other
-stops have only a departure time (see `04-gtfs-import.md`). `getTime()`
+`(arrivalTime, departureTime)` in seconds into the service day. When the
+arrival and departure at a stop are equal, the import keeps only the departure, or
+only the arrival at the last stop of the trip; when they differ it keeps both
+(GTFS-157). `getTime()`
 returns the departure time if non-null, otherwise the arrival time, otherwise
 null. A trip has exactly one `ScheduleTime` per stop path, at the same index;
 a stop without times has one with both values null. (In Java such an entry is
@@ -1264,8 +1266,8 @@ the trip in order and maintains start and end time:
 > **Quirk** — "when null" assigns unconditionally, so `startTime` stays null
 > until the first entry with a departure time, and `endTime` is reassigned
 > (possibly to null again) by every entry until one has an arrival time. With
-> the import convention of DATA-080 the outcome is: `startTime` = earliest
-> departure, `endTime` = arrival at the last stop.
+> the schedule times of GTFS-157 the outcome is: `startTime` = earliest
+> departure, `endTime` = latest arrival (GTFS-158).
 
 **[DATA-084]** (Core) Trips generated from `frequencies.txt` are copies of
 the trip defined in `stop_times.txt`:
@@ -1637,8 +1639,8 @@ Table `TravelTimesForStopPaths` — travel-time data.
 **[DATA-120]** (Core) A trip's travel times MUST contain exactly one
 `TravelTimesForStopPath` per stop path of the trip's pattern, at the same
 index. The number of travel-time segments of a stop path is the length of its
-`travelTimesMsec` list and may be zero (the first stop path of a trip
-typically has none).
+`travelTimesMsec` list and may be zero. The first stop path of a trip normally
+has one entry of 0 ms (GTFS-270).
 *Source: `TravelTimesForTrip.java` `add()`, `getTravelTimesForStopPath()`; `TravelTimesForStopPath.java` `getNumberTravelTimeSegments()`.*
 
 **[DATA-121]** (Core) `HowSet` records how a stop path's travel times were
@@ -1655,9 +1657,8 @@ are:
 
 `isScheduleBased()` is true exactly for `SPEED` and `SCHED`. A trip's travel
 times are `purelyScheduleBased()` when every stop path is schedule-based (true
-for an empty list). The ordering is used when deciding whether newly computed
-times may replace existing ones; see
-`09-travel-times-and-prediction-accuracy.md`.
+for an empty list). The ordering itself is not used. The import uses
+`purelyScheduleBased()` to choose which records to carry over (GTFS-266).
 *Source: `TravelTimesForStopPath.java` enum `HowSet`; `TravelTimesForTrip.java` `purelyScheduleBased()`. Tests: `TravelTimesForStopPathTest`, `TravelTimesForTripTest`.*
 
 **[DATA-122]** (Core) Constructing a `TravelTimesForStopPath` with more than
@@ -2061,8 +2062,9 @@ log on creation, is
 
 Table `Matches` — runtime; primary key `(vehicleId, avlTime)`; index
 `AvlTimeIndex` on `(avlTime)`. One row records where a vehicle was matched to
-its block for one AVL report; the rows are the raw material for computing
-historic travel times.
+its block for one AVL report. A match at a stop is not stored (ARRDEP-007 in
+`07-arrivals-departures-headways-holding.md`). The rows are the raw material for
+computing historic travel times.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -2076,7 +2078,7 @@ historic travel times.
 | `segmentIndex` | `int` | no | −1 when there is no match |
 | `distanceAlongSegment` | `float` | no | metres from the start of the geometric segment |
 | `distanceAlongStopPath` | `float` | no | metres from the start of the stop path — the value travel-time computation uses |
-| `atStop` | `bool` | no | true when the vehicle is considered to be at a stop |
+| `atStop` | `bool` | no | the match's at-stop flag; always false in the rows that Core stores (ARRDEP-007) |
 
 **[DATA-170]** (Core) A `Match` row is built from the in-memory vehicle state
 after a successful match: vehicle ID; the GPS time of the state's AVL report;
@@ -2132,7 +2134,7 @@ compute prediction accuracy offline.
 | `stopId` | `string(60)` | yes | |
 | `tripId` | `string(60)` | yes | |
 | `routeId` | `string(60)` | yes | |
-| `affectedByWaitStop` | `bool` | no | prediction lies beyond a wait stop, so it depends on a scheduled departure |
+| `affectedByWaitStop` | `bool` | no | the prediction is for a wait stop or for any stop after one, so it depends on a scheduled departure (PRED-035) |
 | `isArrival` | `bool` | no | arrival prediction (true) or departure prediction (false) |
 | `schedBasedPred` | `bool` | no | generated for a block with no vehicle, from the schedule alone |
 | `gtfsStopSeq` | `int` | no | GTFS stop sequence of the predicted stop |
@@ -2303,13 +2305,13 @@ consecutive vehicles at the same stop.
 | `stopId` | `string(60)` | yes | |
 | `tripId` | `string(60)` | yes | |
 | `routeId` | `string(60)` | yes | |
-| `firstDeparture` | `timestamp` | yes | departure of the leading vehicle |
-| `secondDeparture` | `timestamp` | yes | departure of the following vehicle |
+| `firstDeparture` | `timestamp` | yes | time of the event of `vehicleId` (the following vehicle) at the stop; an arrival time with the arrival generator (ARRDEP-123) |
+| `secondDeparture` | `timestamp` | yes | time of the event of `otherVehicleId` (the leading vehicle) at the stop |
 
 **[DATA-200]** (Extended) A new headway has the given gap, times and IDs, the
 live `configRev`, and zero for `average`, `variance`,
-`coefficientOfVariation` and `numVehicles`; those four are filled in later by
-the headway generator before the row is stored
+`coefficientOfVariation` and `numVehicles`; ARRDEP-124 says how those four are
+filled in later by the headway generator before the row is stored
 (`07-arrivals-departures-headways-holding.md`). All fields are mutable.
 *Source: `Headway.java` constructor and setters.*
 
@@ -2336,7 +2338,7 @@ headways.
 | `arrivalPredictionUsed` | `bool` | no | computed from a predicted arrival of this vehicle |
 | `arrivalUsed` | `bool` | no | computed from an actual arrival |
 | `hasD1` | `bool` | no | a departure of the preceding vehicle was available as input |
-| `numberPredictionsUsed` | `int` | no | number of following-vehicle predictions used |
+| `numberPredictionsUsed` | `int` | no | number of following-vehicle predictions available to the calculation (ARRDEP-153) |
 
 **[DATA-205]** (Extended) `getTimeToLeave(currentTime)` MUST return
 `currentTime` when it is strictly after `holdingTime`, otherwise
@@ -2428,6 +2430,7 @@ filter on it):
 | `ASSIGNMENT_CHANGED` | `Assignment Changed` | `06-matching.md` |
 | `AVL_CONFLICT` | `AVL Conflict` | `06-matching.md` |
 | `PREDICTION_VARIATION` | `Prediction variation` | `08-prediction-generation.md` |
+| none | the literal text given in IPC-152 | `10-service-interfaces.md` (`setVehicleUnpredictable`) |
 
 *Source: `VehicleEvent.java` constants.*
 
@@ -2502,9 +2505,9 @@ the much larger in-memory vehicle state (`06-matching.md`); joined to
 | `schedAdh` | `string(50)` | yes | the same as text, truncated to 50, for example an elapsed-time string followed by ` (early)`, ` (ontime)` or ` (late)` (`06-matching.md`, "TemporalDifference") |
 | `schedAdhWithinBounds` | `bool` | yes | adherence is inside the allowed early/late limits; null when unknown |
 | `isDelayed` | `bool` | yes | |
-| `isLayover` | `bool` | yes | vehicle is matched to a layover |
+| `isLayover` | `bool` | yes | the stop path that the vehicle is matched to ends at a layover stop (MATCH-152); false with no match or on a block without a schedule |
 | `isPredictable` | `bool` | yes | |
-| `isWaitStop` | `bool` | yes | vehicle is at a wait stop |
+| `isWaitStop` | `bool` | yes | the stop path that the vehicle is matched to ends at a wait stop (MATCH-152), whether or not the vehicle has reached the stop; false with no match |
 | `isForSchedBasedPreds` | `bool` | yes | the "vehicle" is a schedule-based placeholder |
 
 **[DATA-225]** (Core) One `VehicleStates` row MUST be queued for writing when
@@ -2561,7 +2564,7 @@ separate DDL file.
 |---|---|---|---|
 | `agencyId` | `string(60)` | no | PK |
 | `hostName` | `string(120)` | yes | host on which the agency's Core serves its remote interface |
-| `active` | `bool` | no | whether the agency is shown and served |
+| `active` | `bool` | no | whether the web UI shows the agency in its page frame and navigation; the REST API ignores it (`11-rest-api.md`) |
 | `dbName` | `string(60)` | yes | name of the agency's database |
 | `dbType` | `string(60)` | yes | JDBC sub-protocol: `postgresql` or `mysql` |
 | `dbHost` | `string(120)` | yes | database host, optionally `host:port` |

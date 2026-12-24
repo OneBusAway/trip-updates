@@ -103,7 +103,10 @@ initialized with the properties defined on the command line
 before the logging system is initialized, the process MUST read the property
 `transitclock.configFiles`. If it is set, its value is split on the character
 `;` and each resulting string is treated as a file path and loaded in listed
-order (RUN-005). No trimming is applied to the paths. *Source:
+order (RUN-005). No trimming is applied to the paths. In Java this applies to
+`Core`, `GtfsFileProcessor`, `UpdateTravelTimes`, `ScheduleGenerator` and
+`RmiQuery`; the other programs of `14-operations-and-tooling.md` do not read this
+property. A reimplementation MAY read it in every program. *Source:
 `config/ConfigFileReader.java` `processConfig()`; `applications/Core.java`
 static initializer.*
 
@@ -611,7 +614,8 @@ again), `Core.populateCaches()`, `HibernateUtils.getSession()`.*
 
 > **Quirk.** With `transitclock.db.dbName` unset and no connection URL in the
 > database configuration file, the name is null and the built URL ends in
-> `/null` (RUN-103). `docs/setup.md` §8 launches Core exactly that way while
+> `/null` (RUN-103). `DbTest` and `AvlReportsFromDbToCsv` use the same form of
+> session and have the same fault. `docs/setup.md` §8 launches Core exactly that way while
 > stating that the name falls back to the agency ID; the shipped
 > `docker-compose.yml` does set `transitclock.db.dbName`.
 > A reimplementation MUST use one rule everywhere: `transitclock.db.dbName`

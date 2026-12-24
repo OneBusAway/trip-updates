@@ -230,7 +230,8 @@ second Quirk of IPC-026).
 
 **[IPC-022]** (Core) A "stop identifier or code" MUST be resolved as follows.
 If a stop with that `stop_id` exists, it is the stop. Otherwise the value is
-parsed as a decimal integer and looked up as a `stop_code`. If the value is not
+parsed as a signed 32-bit decimal integer (a value outside that range counts as
+not an integer) and looked up as a `stop_code`. If the value is not
 an integer the call fails with invalid argument
 `Stop <value> not a valid integer`; if it is an integer but no stop has that
 code the call fails with invalid argument `Stop <value> not valid`.
@@ -422,9 +423,9 @@ the comparator is inconsistent is not defined.
 ### 3.3 Vehicles service
 
 The vehicles service reads the vehicle snapshot store. Core replaces a
-vehicle's snapshot (an `IpcVehicleComplete`, IPC-222 to IPC-228) wherever
-`06-matching.md` says that the vehicle data cache is refreshed: for a processed
-report this is step 6 of MATCH-011, which a report that names a lead vehicle
+vehicle's snapshot (an `IpcVehicleComplete`, IPC-222 to IPC-228) wherever a
+requirement says that the vehicle data cache is refreshed (mostly in
+`06-matching.md`, also IPC-152): for a processed report this is step 6 of MATCH-011, which a report that names a lead vehicle
 does not reach. The snapshots are held in three indexes: by vehicle
 identifier; by route short name (vehicles with no route are indexed under "no
 route"); and by block identifier (a block can have more than one vehicle).
@@ -1583,6 +1584,10 @@ those two times, earlier first. If the first such stop of trip 1 with a time
 has no counterpart in trip 2, continue with trip 1's next stop. If no common
 timed stop exists the trips compare equal.
 *Source: `ipc/data/IpcSchedule.java` `sortTrips()`.*
+
+**Quirk** — because trips without a common timed stop compare equal, this is not a
+consistent ordering when a direction has trips that serve different parts of the
+route. The order of the trips is then not defined, and a test MUST NOT assert it.
 
 **[IPC-272]** (Extended) An `IpcSchedTrip` has `blockId`, `tripId`,
 `tripShortName` (may be absent), `tripHeadsign` (may be absent) and
@@ -3186,9 +3191,9 @@ follows IPC-341 exits with a non-zero status there.
 **Unverified** items, to settle against the running Java system or with the
 project owner:
 
-1. **Sorting with inconsistent comparators (IPC-033, IPC-074, IPC-274).** The
-   comparators for location results, for active blocks with an unknown route
-   order, and for schedules are not consistent orderings. Java's list sort can
+1. **Sorting with inconsistent comparators (IPC-033, IPC-074, IPC-271,
+   IPC-274).** The comparators for location results, for active blocks with an
+   unknown route order, for the trips of a schedule, and for schedules are not consistent orderings. Java's list sort can
    raise "Comparison method violates its general contract" for such
    comparators, but only for some inputs of 32 or more elements. Whether
    production deployments ever hit this, and therefore whether any client

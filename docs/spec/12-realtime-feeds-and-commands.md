@@ -99,7 +99,7 @@ time the vehicle's state changes. The VehiclePositions feed reads:
 | `licensePlate` | string or null | From the AVL report. |
 | `latitude`, `longitude` | float32 | From the last AVL report, narrowed from float64. |
 | `speed` | float32, NaN = none | From the last AVL report, m/s. |
-| `heading` | float32, NaN = none | Core's best heading: the direction of the matched path segment if there is one, otherwise a recent valid AVL heading (see `06-matching.md`). Degrees clockwise from north. |
+| `heading` | float32, NaN = none | Core's best heading, as MATCH-357 (`06-matching.md`) defines it. Degrees clockwise from north. |
 | `gpsTime` | epoch ms | Time of the last AVL report. |
 | `routeId`, `tripId` | string or null | Null when the vehicle has no match. |
 | `tripStartEpochTime` | epoch ms | As for a prediction; 0 when the vehicle has no match. |
@@ -115,8 +115,8 @@ that is about to start (or has started) with no real vehicle assigned, so that
 riders see schedule times as predictions. It has a fabricated AVL report whose
 time is the block's scheduled start. See `08-prediction-generation.md`.
 
-**No-schedule trip.** A trip defined by GTFS `frequencies.txt` rather than by
-fixed stop times (see `04-gtfs-import.md`). A vehicle runs such a trip
+**No-schedule trip.** A trip defined by GTFS `frequencies.txt` without exact
+times, rather than by fixed stop times (see `04-gtfs-import.md`). A vehicle runs such a trip
 repeatedly; each run is distinguished by its `freqStartTime`.
 
 **Wait stop.** A stop where the vehicle is expected to wait for its scheduled
@@ -649,8 +649,8 @@ the *future* until the block starts.
 is emitted as a `departure` whose `time` is the rider-facing departure
 prediction — by default the later of the scheduled departure and the earliest
 time the vehicle can get there (`08-prediction-generation.md`). Core's
-"affected by wait stop" marker, which flags every later prediction as
-depending on an on-time departure from the layover, is not represented in the
+"affected by wait stop" marker, which flags that prediction and every later
+one as depending on an on-time departure (PRED-035), is not represented in the
 feed.
 *Source: `GtfsRtTripFeed.createTripUpdate()` (no use of
 `isAffectedByWaitStop()`).*
@@ -1163,7 +1163,9 @@ route and stop with at most `numPreds` predictions per destination
 (`10-service-interfaces.md`, "Predictions for one route and stop"), then
 fetches the vehicle record of every vehicle named by those predictions, and
 emits one `MonitoredStopVisit` per prediction, destinations in the order
-returned and predictions in time order within each destination.
+returned and predictions in time order within each destination. `r` and `s` are
+passed on as received: without `r`, every route at the stop is used (IPC-021),
+and a request without `s` is answered with 400.
 *Source: `SiriApi.getVehicles()` (stop-monitoring overload);
 `SiriStopMonitoring`.*
 

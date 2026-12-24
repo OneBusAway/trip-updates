@@ -378,7 +378,7 @@ The task of "cleaning" AVL data is split across three places. For orientation:
 | Low-speed heading suppression | on read of the heading | AVL-041 |
 | Unpredictable-assignment pattern | on use of the assignment by the matcher | AVL-042 and `06-matching.md` |
 | Ignoring all assignments from the feed (`transitclock.autoBlockAssigner.ignoreAvlAssignments`) | first step inside `AvlProcessor.processAvlReport` | `06-matching.md` |
-| Vehicle ID filtering or mapping | none in the generic path; only CalAmp (AVL-181) and the SQS module (AVL-212) have one | here |
+| Vehicle ID filtering or mapping | none in the generic path; some modules have their own (AVL-181, AVL-185, AVL-205, AVL-212) | here |
 | Speed implied by distance from the previous report, and all other comparisons with the vehicle's history | inside `AvlProcessor` | `06-matching.md` |
 
 **[AVL-042]** (Core) *Unpredictable-assignment pattern.* The parameter
