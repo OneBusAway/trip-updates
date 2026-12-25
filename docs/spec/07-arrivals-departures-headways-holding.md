@@ -2588,6 +2588,8 @@ Then the record has `vehicleId = V1`, `stopId = S2`, `tripId = TR1`, `routeId = 
 | 8 | `V7` at `T0+400000` | `V8`: `T0+900000`, `V9`: `T0+1500000` | `V5`: `holdingTime = T0+700000`, `arrivalPredictionUsed = false` | `T0+966666` | true | 2 |
 | 9 | `V7` at `T0+400000` | none | `V5`: `holdingTime = T0+700000`, `arrivalPredictionUsed = true` | `T0+940000` | true | 0 |
 
+The "Held at `S2`" state of rows 7 to 9 is set directly by the test: a running Java Core never gives a vehicle a holding time (Quirk under ARRDEP-154). The same holds for the holding times of other vehicles in AT-ARRDEP-066.
+
 Arithmetic (offsets from `T0`):
 
 1. No reference departure: hold 0.
@@ -2734,6 +2736,8 @@ Then that holding time is returned.
 When a second holding time for stop `S2`, vehicle `V1`, trip `TR9` is put
 Then a read for stop `S2`, vehicle `V1` and either trip returns the second one.
 
+Note: these are the required results, and what the Java cache and key classes give when used on their own. In a running Java Core the holding-time cache cannot be created (Quirk under ARRDEP-154).
+
 #### AT-ARRDEP-071 — Time to leave
 
 - Covers: ARRDEP-157
@@ -2760,7 +2764,7 @@ And a departure from stop 14253 (stop path 0) is stored with time **1 466 438 11
 And an arrival at stop 13056 (stop path 1) is stored with time 1 466 438 580 000 and no scheduled time.
 
 Given vehicle `golden-D`, matched at the same terminal stop by a report at 1 466 438 100 000
-And a second report at 1 466 438 340 000, about 10 to 11 km from the route, which produces no match and leaves the terminal match as the vehicle's current match
+And a second report at 1 466 438 340 000, about 10 km from the route, which produces no match and leaves the terminal match as the vehicle's current match
 When its third report, at `T` = 1 466 438 580 000 and located at stop 13056, is matched at the end of stop path 1
 Then `P` = 1 466 438 340 000, the time of the unmatched report
 And a departure from stop 14253 (stop path 0) is stored with time **1 466 438 340 000**, scheduled time 1 466 438 100 000 and schedule adherence −240 000

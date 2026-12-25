@@ -355,7 +355,7 @@ TT-045 are not applied.
 *Source: `core/travelTimes/TravelTimesProcessor.java` `determineTravelTimesForStopPath()`.*
 
 **Quirk** — here and in TT-024 Java narrows the difference to a signed 32-bit
-integer. It wraps only for differences of about 24.9 days or more, which arise
+integer. It wraps only for differences of about 24.8 days or more, which arise
 when one group holds events of the same day of the year from two years (TT-013):
 365 days, 31 536 000 000 ms, becomes 1 471 228 928 ms. A reimplementation SHOULD
 drop such a pair instead.
@@ -2047,7 +2047,9 @@ And the departures pass reads these rows in this order, all for trip `F1`, block
 | 5 | `V1` | 3 | `S4` | 08:20:00 | discarded: terminal departure 32400 is later than the row's 30000 |
 
 Working, row 5: 08:20:00 is 30000 s; the table now holds 32400 (row 4), which is
-greater, so the row is dropped although it belongs to the 08:00 run.
+greater, so the row is dropped although it belongs to the 08:00 run. This is
+the Java result; the Quirk under TT-127 governs what a reimplementation does
+instead.
 
 #### AT-TT-048 — On-time summary
 

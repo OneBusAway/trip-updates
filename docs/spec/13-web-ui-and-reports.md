@@ -277,7 +277,7 @@ when `v` is absent or empty, respond with the plain text body
 > their API calls go to `/agency/null/...` and their data endpoints fail
 > with a null-pointer error (HTTP 500) or the endpoint's own message. A port
 > SHOULD return the WEB-017 message, with HTTP 400, from every agency-scoped
-> page.
+> page that WEB-017 does not list (the listed pages keep HTTP 200).
 
 > **Quirk.** An `a` value that is not a known agency makes
 > `SqlUtils.timeRangeClause()` and the database-connection code dereference
@@ -2015,7 +2015,8 @@ of `schedule[]` show a heading
 1. A header row of the stop names (`stop[].stopName`), after an empty
    corner cell.
 2. One row per element of `timesForTrip[]`. Its header cell is
-   `Trip <tripShortName>` (or `Trip <tripId>` when there is no short name),
+   `Trip <tripShortName>` (or `Trip <tripId>` when there is no short name; the
+   space is a non-breaking space in the HTML),
    or `Block <blockId>` when that trip name is longer than 6 characters.
    Its cells are `time[].timeStr`, one per stop; a missing time is an empty
    cell.

@@ -1746,7 +1746,7 @@ work.
 Given the happy-path report for vehicle `v-match-dist`
 When the test reads the vehicle's match
 Then the match exists
-And the match's distance from the AVL location to the matched segment is less than or equal to the effective value of `transitclock.core.maxDistanceFromSegment` (60.0 m by default; the Java test asserts ≤, while the matcher itself accepts only a distance strictly below the limit, `06-matching.md`).
+And the match's distance from the AVL location to the matched segment is less than or equal to the effective value of `transitclock.core.maxDistanceFromSegment` (60.0 m by default; the Java test asserts ≤; the matcher's own rules are MATCH-101, MATCH-104 and MATCH-105).
 
 #### AT-E2E-034 — A matched vehicle has a schedule adherence value
 
@@ -2136,7 +2136,8 @@ into assertions made directly after injection (section 3.3, table of
 reach-ins).
 
 The setup called *a matched vehicle* below is: with W = the larger of the
-current engine clock and 1466437800000, plus 1 000 ms (1466437801000,
+test class's own time counter (the last W it used; 0 at first) and
+1466437800000, plus 1 000 ms (1466437801000,
 2016-06-20 11:50:01 EDT, when run first), set the engine clock to W and
 inject a report at (38.953562, -77.447485) with time W and assignment
 `SE-08` of type `BLOCK_ID`; the setup asserts that the vehicle has a state,
@@ -3071,7 +3072,9 @@ the WMATA 5A fixture, pushed scripted AVL reports through
   and 14078 and f = 0.5 between stops 14078 and 15241, which is why those
   positions have more than six decimals. `golden-A` step 3 (38.95364,
   -77.444283) is the second vertex of stop path 1. `golden-D` step 2 (39.05,
-  -77.4) is a literal position about 10 to 11 km from the route.
+  -77.4) is a literal position about 10 km from the route (9.9 km from the
+  fixture's shape, 10.9 km from the nearest stop path of the recorded run,
+  whose stop paths are straight lines between stops).
 - The raw output is checked in as
   [`golden/wmata-5a-golden.txt`](golden/wmata-5a-golden.txt), one `key=value`
   line per fact, so a Go test can parse it instead of transcribing the tables
@@ -3400,7 +3403,7 @@ And every one of those predictions has trip `868588900`, is not schedule-based, 
 
 Given the engine state left by the preceding scenarios of this subsection
 And vehicle `golden-D`, which the engine has not seen before
-And the second report is about 10 to 11 km north of the route.
+And the second report is about 10 km north of the route.
 When these reports are processed in order, each with assignment ID `SE-08` and assignment type `BLOCK_ID`:
 
 | Step | Epoch time (ms) | Local time | Latitude | Longitude |

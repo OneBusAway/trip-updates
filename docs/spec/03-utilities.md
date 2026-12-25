@@ -533,8 +533,9 @@ A zone name that the JVM does not recognise silently becomes GMT.
 *Source: `utils/Time.java` constructors `Time(DbConfig)`, `Time(String)`.*
 
 **Quirk:** The object created from no zone name has no calendar, so the
-functions in the middle column throw a null-pointer error. Its only use is in
-`api/data/ApiVehiclesDetails`, which calls only `timeStrForTimezone`.
+functions in the middle column throw a null-pointer error. It is created in
+`api/data/ApiVehiclesDetails`, which calls only `timeStrForTimezone`, and in
+`avl/AvlCsvWriter` when that is given no zone name.
 
 #### Epoch time to time of day
 
@@ -1238,7 +1239,11 @@ directory entry in the archive is written as an empty regular file, after
 which extracting any file inside that directory fails and the whole call
 returns null; in effect only flat archives, or archives without explicit
 directory entries, can be extracted (observed). A `zipFile` name without a
-directory part extracts into a directory literally named `null`. A file that is
+directory part (`z.zip`) extracts into a directory literally named `null`
+(`null/<subDirectory>` with a relative `subDirectory`); with no
+`subDirectory` the call then returns null although it succeeded, and the
+feed importer's clean-up of the extracted `.txt` files fails and deletes
+nothing. A reimplementation SHOULD use the current directory instead. A file that is
 not a zip archive yields no entries and no error: the directory name is
 returned, and the caller goes on with whatever files the directory already
 holds (observed). A reimplementation SHOULD treat such a file as an error.

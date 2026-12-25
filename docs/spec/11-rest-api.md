@@ -646,7 +646,7 @@ when it is older than the caller's freshness limit:
   empty string);
 - looking up one web agency for response building (`vehiclesDetails`, the
   active-block endpoints, all-agency `predictionsByLoc`): in practice never
-  reload on age (the Java limit is 2 147 483 647 ms, about 24.9 days), but if
+  reload on age (the Java limit is 2 147 483 647 ms, about 24.8 days), but if
   the agency ID is missing and the copy is older than 1 minute, reload once
   and look again;
 - looking up an agency's host name for a service connection (API-046): reload
@@ -2197,7 +2197,8 @@ and the second the stop specifier. The value is split after URL decoding, so
 > **Quirk.** In the packaged Java system a literal `|` does not reach the
 > endpoint: the servlet container rejects a request line that contains one
 > with its own status 400 page before any application code runs (observed
-> with Tomcat 10.1; nothing in the repository relaxes it). Clients therefore
+> with Tomcat 10.1; the shipped image uses Tomcat 11, which was not run;
+> nothing in the repository relaxes it). Clients therefore
 > send `%7C`. A reimplementation MAY accept a literal `|`.
 
 *Source: `TransitimeApi.java` `getPredictions()`
@@ -3143,7 +3144,7 @@ hash of the name followed by `some salt`).
 | `TransitClock Webapp` | `7db55030` |
 
 An implementation that generates random keys for new applications (allowed
-under API-042) does not run this test for them; it still has to accept keys
+by the Security note under API-042) does not run this test for them; it still has to accept keys
 that Java generated, which are read from the `ApiKeys` table.
 
 #### AT-API-024 — Creating and deleting keys
@@ -3559,7 +3560,7 @@ Given the web agency's time zone is `America/New_York` and
 `VehiclesInterface.get()` returns one vehicle with ID `7102`, trip ID `T1`,
 real-time schedule adherence −45000 ms, block `SE-08`, block assignment
 method `AVL_FEED_BLOCK_ASSIGNMENT`, at a layover with layover departure time
-1466437800000 ms, frequency start time 1466430000000, driver ID `D123`
+1466437800000 ms, frequency start time 1466430000000, driver ID `D123`, not delayed
 When `GET K/vehiclesDetails` is sent
 Then the single vehicle object contains
 `"schAdh":-45000`, `"schAdhStr":"-45.0 sec (late)"`, `"block":"SE-08"`,
@@ -3879,8 +3880,8 @@ Then the body is
 12:45:00.)
 
 When `GET K/blocks?blockId=SE-08` is sent
-Then `block[0].trips[0]` additionally has `configRev`, `serviceId`, `blockId`
-and a `tripPattern` object, and that `tripPattern` has **no** `stopPaths` key.
+Then `block[0].trips[0]` additionally has `configRev`, `serviceId`, `blockId`,
+a `schedule` list and a `tripPattern` object, and that `tripPattern` has **no** `stopPaths` key.
 
 #### AT-API-077 — blockIds, tripIds, serviceIds
 - Covers: API-132, API-145, API-156, API-157
@@ -4129,8 +4130,7 @@ Then the body is
 Given the standard set-up and
 `ServerStatusInterface.getCurrentServerTime()` fails
 When `GET K/currentServerTime` is sent
-Then the status is 500 in the Java system (a reimplementation may answer 400
-for consistency with the other endpoints). The body and `Content-Type` are
+Then the status is 500 (API-160). The body and `Content-Type` are
 not normative, and the body does not contain a stack trace (API-065; this last
 clause is a test of the reimplementation).
 

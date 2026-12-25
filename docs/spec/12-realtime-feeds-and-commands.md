@@ -1296,7 +1296,7 @@ query parameters:
 | `s` | decimal | no; default `NaN` = unknown | Speed, metres per second. |
 | `h` | decimal | no; default `NaN` = unknown | Heading, degrees clockwise from north. |
 | `assignmentId` | string | no | Assignment identifier; its meaning is given by `assignmentType`. |
-| `assignmentType` | string | required when `assignmentId` is given | `ROUTE_ID`, `TRIP_ID` or `TRIP_SHORT_NAME`; any other value, including `BLOCK_ID`, means block ID. Ignored when `assignmentId` is absent. |
+| `assignmentType` | string | no; in Java, omitting it when `assignmentId` is given is an error (see Quirk) | `ROUTE_ID`, `TRIP_ID` or `TRIP_SHORT_NAME`; any other value, including `BLOCK_ID`, means block ID. Ignored when `assignmentId` is absent. |
 
 Validation performed by the API: `v` missing or empty → 400 with the message
 `Must specify vehicle ID using "v=vehicleId"`; `t` missing or `0` → 400 with
@@ -1316,10 +1316,10 @@ filtering happens in the AVL pipeline (`05-avl-ingestion.md`).
 > `assignmentType` fails with a null dereference that is caught and returned
 > as 400; the Java body is the runtime's text `Cannot invoke
 > "String.equals(Object)" because "assignmentTypeStr" is null`. A
-> reimplementation SHOULD return 400 with a descriptive message in the last
-> two cases, SHOULD reject a missing `lat` or `lon` with 400 as well, and
-> SHOULD treat a missing `assignmentType` as block ID, as the POST form
-> does.
+> reimplementation SHOULD return 400 with a descriptive message when a
+> numeric parameter does not parse, SHOULD reject a missing `lat` or `lon`
+> with 400 as well, and SHOULD treat a missing `assignmentType` as block ID
+> (status 200, one report submitted), as the POST form does.
 
 **[FEED-142]** (Core) `POST /command/pushAvl` submits a batch. The request
 body is a JSON object with one member, `avl`, an array of report objects; the
@@ -2491,7 +2491,7 @@ FEED-141) answers the last two rows with status 400 and submits nothing.
 | `v=V1&t=0&lat=38.9&lon=-77.0` | 400 | same as the previous row | 0 |
 | `v=V1&t=&lat=38.9&lon=-77.0` | 400 | same as the previous row (an empty `t` is 0) | 0 |
 | `v=V1&t=abc&lat=38.9&lon=-77.0` | 404 in Java (a reimplementation may answer 400) | not normative (framework-generated) | 0 |
-| `v=V1&t=1700000000000&lat=38.9&lon=-77.0&assignmentId=B7` | 400 (Quirk under FEED-141) | not normative; Java: `Cannot invoke "String.equals(Object)" because "assignmentTypeStr" is null` | 0 |
+| `v=V1&t=1700000000000&lat=38.9&lon=-77.0&assignmentId=B7` | 400 in Java (Quirk under FEED-141); 200 where the Quirk's SHOULD is followed | not normative; Java: `Cannot invoke "String.equals(Object)" because "assignmentTypeStr" is null` | 0 in Java; 1 (assignment `B7` of type block ID) where the SHOULD is followed |
 | any valid query, to an agency ID for which no service connection can be obtained | 400 | Java: `HTTP 400 Bad Request`; a reimplementation SHOULD send `Agency ID <agency> is not valid` | 0 |
 | any valid query, Core's `pushAvl` failing with a transport error whose message is `boom` | 400 | not normative; Java: `boom` | 0 |
 

@@ -47,7 +47,7 @@ tests AT-E2E-150 to AT-E2E-159 in
     the way from the end of stop path 2 to the end of stop path 3. Both were
     computed as `a + (b − a) × f`, separately for latitude and longitude, in
     64-bit arithmetic.
-  - (39.05, -77.4) in `golden-D` is a literal, about 10 to 11 km from the route.
+  - (39.05, -77.4) in `golden-D` is a literal, about 10 km from the route.
 
 ## File format
 

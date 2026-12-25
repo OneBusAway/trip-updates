@@ -964,7 +964,8 @@ group `n`, distance to stop (NaN unless a location query).
    use that stop's id.
 3. *Groups.* With a route: the list for (short name, stop id), registering an
    empty list if absent. Without: the concatenation, over every route serving
-   the stop in the configuration's order, of the lists that exist.
+   the stop, of the lists that exist; the order of the routes is unspecified
+   (Java iterates a hash set).
 4. *Expire.* In each group, apply PRED-121 with the system time.
 5. *Terminal filter.* Let `filter` be true when, across all these groups, there
    is at least one prediction with `atEndOfTrip` true and at least one with it
@@ -2176,7 +2177,7 @@ A stop with no schedule time returns `t` unchanged.
 - Then: with no configuration, the generator in use is the default generator and its prediction horizon is 2700 seconds.
 
 #### AT-PRED-011 — Basic walk produces arrivals to the end of the block
-- Covers: PRED-030, PRED-031, PRED-032, PRED-038, PRED-040, PRED-045, PRED-070
+- Covers: PRED-030, PRED-031, PRED-032, PRED-035, PRED-038, PRED-040, PRED-045, PRED-052, PRED-070
 - Source: derived
 - Given: Fixture W
 - When: predictions are generated
@@ -2226,7 +2227,7 @@ The walk ends because the block has no further trip.
 #### AT-PRED-016 — Wait-stop departure prediction
 - Covers: PRED-041, PRED-042, PRED-043, PRED-044
 - Source: derived
-- Given: AVL time `A = 1700000000000`; the cursor is at a wait stop; `t` is the walk's arrival time; `crow` is the crow-flies time from the AVL location to the stop; `sched` is the scheduled departure as an epoch time (−1 = none). All times in the table are offsets from `A` in ms.
+- Given: AVL time `A = 1700000000000`; the cursor is at a wait stop; `t` is the walk's arrival time; `crow` is the crow-flies time from the AVL location to the end-of-path location of the cursor's stop path (PRED-041); `sched` is the scheduled departure as an epoch time (−1 = none). All times in the table are offsets from `A` in ms.
 
 | # | t | crow | sched | Stop time | Break (s) | Exact-time flag | arrival | deadheading | predictionTime | actualPredictionTime |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -2247,7 +2248,7 @@ The walk ends because the block has no further trip.
 #### AT-PRED-022 — Wait-stop influence carries to later stops
 - Covers: PRED-035, PRED-042, PRED-044, PRED-045
 - Source: derived
-- Given: Fixture W, except that stop `S2` is a wait stop (not a layover stop) whose scheduled departure, as an epoch time, is `A + 60000`, and the crow-flies time from the AVL location to `S2` is 20000 ms
+- Given: Fixture W, except that stop `S2` is a wait stop (not a layover stop) whose scheduled departure, as an epoch time, is `A + 60000`, and the crow-flies time from the AVL location to the end of the stop path leading to `S2` (PRED-041) is 20000 ms
 - When: predictions are generated
 - Then:
 
@@ -2381,7 +2382,7 @@ The walk ends because the block has no further trip.
   after the existing `v3 @ 4000`; `v2 @ 2500` goes before `v3 @ 4000`.
 
 #### AT-PRED-031 — Replacing a vehicle's predictions across stops
-- Covers: PRED-110, PRED-111, PRED-112, PRED-114, PRED-116, PRED-127
+- Covers: PRED-110, PRED-111, PRED-112, PRED-113, PRED-114, PRED-116, PRED-127
 - Source: derived
 - Given: Fixture N; a cache that was empty at startup; vehicle `V1` on a trip of route `10` with headsign `Downtown`; its old list is [`p1`: stop `S3` @ N + 60000, `p2`: stop `S9` @ N + 120000], both in the cache; system time `N`
 - When: the cache is updated with old = [`p1`, `p2`] and new = [`q1`: stop `S9` @ N + 100000]
@@ -2670,6 +2671,7 @@ The walk ends because the block has no further trip.
   - no recorded trip start time → 60000;
   - match 50 m along stop path 1 → `travelTimeFromMatchToEndOfStopPath` returns 120000 × ((200 − 50) / 200) = 120000 × 0.75 = 90000, with or without a recorded trip start time;
   - `mindays = 3` → the three results are 60000, 60000 and the default remainder of the stop path (PRED-013: `truncate(60000 × (1 − 0.25))` = 45000).
+- Note: the cache entry is set directly by the test. A running Java Core never records a frequency travel-time average (Quirk (1) under PRED-155).
 
 #### AT-PRED-065 — Kalman filter: reference example
 - Covers: PRED-230
@@ -2716,7 +2718,7 @@ The walk ends because the block has no further trip.
 - And: an empty history is an error. History [120, 120, 120] with error 0 gives a gain of 0 / 0; in Java the prediction truncates to 0 and the stored error is NaN (see the Quirk under PRED-230 and Open questions).
 
 #### AT-PRED-068 — Scheduled Kalman generator end to end
-- Covers: PRED-231, PRED-234
+- Covers: PRED-231, PRED-233, PRED-234
 - Source: derived
 - Given: the scheduled Kalman generator; scheduled trip-history variant; vehicle `V1` currently on trip `T1`; cursor at stop path 2 of `T1`, whose default travel time is 320000 ms and length 200 m; last-vehicle travel time over that stop path (AT-PRED-061 mechanics) 300000 ms, observed on a trip `T9` at stop path 2; previous days' travel times (AT-PRED-063 mechanics) [400000, 420000, 380000] most recent first; the Kalman error cache is empty
 - When: `travelTimeForPath` is called

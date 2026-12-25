@@ -453,7 +453,8 @@ created. Cannot create another one.` and leaves the first in place. *Source:
 > null agency ID; step 9 then fails in the first service interface with a
 > null-dereference (the agency ID of the new interface object is compared
 > with the null argument), which is the "abort" of RUN-050; the interface
-> object has already been exported and bound as `null-PredictionsInterface`. The module
+> object has already been exported, and its binding as
+> `null-PredictionsInterface` is already scheduled on a timer thread. The module
 > threads started in step 8 keep running in a process that has no Core
 > object. A reimplementation SHOULD treat a missing agency ID as fatal
 > before step 3 and exit with a non-zero status.
@@ -786,7 +787,8 @@ standard output, or `Cache close failed.` and a stack trace on error.
 
 **[RUN-076]** (Core) Nothing else is done at shutdown. In particular: modules
 are not notified or joined; the write pipeline is **not** flushed, so records
-still queued are lost (RUN-137); the process-ID file is not removed; service
+still queued are lost (RUN-137); the process-ID file is not removed (a
+reimplementation MAY remove it); service
 interfaces are not unregistered.
 
 Apart from an external signal, these code paths end a running Core process
@@ -1168,10 +1170,9 @@ thresholds is strict (`x < 0.5`, `x < 0.8`), so the sizes at which the alert
 fires are not symmetric: at size 350 000 the level is 0.7 and `0.7 + 0.10` is
 0.7999999999999999, which is below 0.8 (index 1); at size 200 000 the level
 is 0.4 and `0.4 + 0.10` is exactly 0.5, which is not below 0.5 (index 1), so
-the drop to index 0 is first seen one batch later. A reimplementation that
-wants the same alerts at the same sizes MUST compute `level` as in RUN-125
-and add the constant 0.10 in float64; one that does not need that MAY use
-any arithmetic that alerts within one batch of these sizes. *Source:
+the drop to index 0 is first seen one batch later. A reimplementation MUST
+compute `level` as in RUN-125 and add the constant 0.10 in float64; other
+arithmetic moves these alerts by one batch. *Source:
 `DbQueue.drain()`, `queueLevel()`, `indexOfLevel()`.*
 
 > **Porting note.** The alert bookkeeping is shared, unsynchronized, between
@@ -1256,6 +1257,16 @@ transaction, insert, commit; always close the session. On a database error:
   limit;
 - otherwise (constraint violation such as a duplicate key, invalid data, SQL
   syntax error) the record is **dropped** and the writer moves on.
+
+> **Quirk (Java defect; do not copy).** In Java the "keep trying" state
+> belongs to the record and is cleared only by a successful write. Once one
+> attempt for a record has failed with a connection-class error, every later
+> failure of that record is retried: a connection-class one after the
+> 1-second sleep, any other one immediately, each logged with
+> `Will keep trying. `. A record that first meets a connection error and then
+> keeps failing for another reason blocks its queue's writer in a tight loop.
+> A reimplementation MUST classify each attempt on its own, as the two rules
+> above say.
 
 In both cases the error
 `<ErrorClass> when individually writing object <record>. [Will keep trying. ]msg=<root cause message>`
@@ -1451,8 +1462,9 @@ What happens to them is a matter of logging configuration:
   the SMTP server `logback.smtpHost` port 465 with TLS and credentials
   `logback.smtpUsername` / `logback.smtpPassword`, from
   `errorLogger@transitclock.org`, with subject
-  `<LEVEL> <ComponentName> - <message>`, and including up to 3 preceding
-  events of that logger for context.
+  `<LEVEL> <ComponentName> - <message>`, and including up to 2 preceding
+  events sent to that appender for context (its buffer of 3 includes the
+  triggering event).
 
 *Source: `logging/Markers.java`; `logback.xml`; `logbackDefault.xml`.*
 
@@ -1641,7 +1653,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
 | `transitclock.arrivalsDepartures.allowableDifferenceBetweenAvlTimeSecs` | int | `86400` (`1 * Time.SEC_PER_DAY`) | s | `core/ArrivalDepartureGeneratorDefaultImpl` | An arrival/departure whose time differs from the AVL report time by this much or more is treated as an error and logged (ARRDEP-097). | Core |
-| `transitclock.arrivalsDepartures.maxStopsBetweenMatches` | int | `12` | stops | `core/ArrivalDepartureGeneratorDefaultImpl` | Upper limit on the number of stops for which arrivals/departures are generated between two consecutive matches. | Core |
+| `transitclock.arrivalsDepartures.maxStopsBetweenMatches` | int | `12` | stops | `core/ArrivalDepartureGeneratorDefaultImpl` | More stop paths than this between two consecutive matches suppresses arrival/departure generation for the pair (ARRDEP-024). | Core |
 | `transitclock.arrivalsDepartures.maxStopsWhenNoPreviousMatch` | int | `1` | stops | `core/ArrivalDepartureGeneratorDefaultImpl` | Back-fill on a first match happens only when the match is on the block's first trip at a stop path index strictly between 0 and this value; the default 1 disables it (ARRDEP-071). | Core |
 
 #### `transitclock.autoBlockAssigner.*` (6 rows)
@@ -1806,13 +1818,13 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.core.generateHoldingTimeWhenPredictionWithin` | long | `0` | ms | `core/PredictionGeneratorDefaultImpl` | A prediction closer to now than this triggers holding-time generation. | Extended |
 | `transitclock.core.headwayGeneratorClass` | string | `"org.transitclock.core.HeadwayGeneratorDefaultImpl"` | Java class name | `core/HeadwayGeneratorFactory` | Selects the headway generator implementation. | Extended |
 | `transitclock.core.holdingTimeGeneratorClass` | string | null | Java class name | `core/holdingmethod/HoldingTimeGeneratorFactory` | Selects the holding-time generator; unset disables holding times. | Extended |
-| `transitclock.core.ignoreInactiveBlocks` | boolean | `true` | — | `core/AvlProcessor` | A block assignment that is not currently active is ignored without examining its trips. | Extended |
+| `transitclock.core.ignoreInactiveBlocks` | boolean | `true` | — | `core/AvlProcessor` | When matching a route assignment, a block of that route that is not active at the report's time is skipped without examining its trips (MATCH-065). It has no effect on block or trip assignments. | Extended |
 | `transitclock.core.layoverDistance` | double | `2000.0` | m | `configData/CoreConfig` | Minimum radius within which a vehicle matches a layover that is not the first stop of the block (MATCH-105); also a limit in arrival/departure generation (ARRDEP-022). | Core |
 | `transitclock.core.longDistanceDeadheadingSpeed` | float | `10.0` | m/s | `configData/CoreConfig` | Assumed speed for long deadheads. | Core |
 | `transitclock.core.matchHistoryMaxSize` | int | `20` | matches | `configData/CoreConfig` | Number of matches kept per vehicle. | Core |
 | `transitclock.core.maxDistanceForAssignmentGrab` | double | `10000.0` | m | `core/AvlProcessor` | A vehicle must match its route within this distance to take an assignment from another vehicle. | Core |
 | `transitclock.core.maxDistanceFromSegment` | double | `60.0` | m | `configData/CoreConfig` | Maximum distance from a path segment for a spatial match; a route may override it. | Core |
-| `transitclock.core.maxDistanceFromSegmentForAutoAssigning` | double | `60.0` | m | `configData/CoreConfig` | Maximum distance from a path segment for a spatial match made by the auto-assigner. | Core |
+| `transitclock.core.maxDistanceFromSegmentForAutoAssigning` | double | `60.0` | m | `configData/CoreConfig` | Maximum distance from a path segment for a spatial match made by the auto-assigner or by route-assignment matching (MATCH-104). | Core |
 | `transitclock.core.maxDwellTime` | int | `600000` (`10 * Time.MS_PER_MIN`) | ms | `core/DwellTimeDetails` | Dwell times above this are ignored by caches and prediction calculations. | Extended |
 | `transitclock.core.maxHeadingOffsetFromSegment` | float | `360.0` | degrees | `configData/CoreConfig` | Maximum difference between vehicle heading and segment heading for a spatial match; 360 disables the check. | Core |
 | `transitclock.core.maxLateCutoffPredsForNextTripsSecs` | int | `2147483647` (`Integer.MAX_VALUE`) | s | `core/PredictionGeneratorDefaultImpl` | When a vehicle is later than this, predictions for its later trips are marked uncertain. | Core |
@@ -1946,7 +1958,7 @@ The production sample notes that the JDBC batch size should evenly divide
 
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
-| `transitclock.monitoring.allowableNoAvlSecs` | int | `300` (`5 * Time.SEC_PER_MIN`) | s | `monitoring/AvlFeedMonitor` | The AVL-feed monitor triggers when no valid AVL report has arrived for this long. | Extended |
+| `transitclock.monitoring.allowableNoAvlSecs` | int | `300` (`5 * Time.SEC_PER_MIN`) | s | `monitoring/AvlFeedMonitor` | The AVL-feed monitor triggers when the last valid AVL report is more than this old (OPS-016). | Extended |
 | `transitclock.monitoring.availableFreePhysicalMemoryThreshold` | long | `10485760` (`10 * 1024 * 1024L`) | bytes | `monitoring/SystemMemoryMonitor` | The memory monitor triggers below this much free physical memory. | Extended |
 | `transitclock.monitoring.availableFreePhysicalMemoryThresholdGap` | long | `157286400` (`150 * 1024 * 1024L`) | bytes | `monitoring/SystemMemoryMonitor` | Hysteresis: the memory monitor clears at or above threshold + gap. | Extended |
 | `transitclock.monitoring.avlFeedEmailRecipients` | string | `"monitoring@transitclock.org"` | comma-separated e-mail addresses | `monitoring/AvlFeedMonitor` | Recipients of AVL-feed monitor state changes. | Extended |
@@ -1986,13 +1998,13 @@ The production sample notes that the JDBC batch size should evenly divide
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
 | `transitclock.prediction.closestvehiclestopsahead` | int | `2` (`new Integer(2)`) | stops | `core/PredictionGenerator` | Registered; read only by code that nothing calls (PRED-270). | Legacy |
-| `transitclock.prediction.data.average.mindays` | int | `1` (`new Integer(1)`) | days | `core/predictiongenerator/frequency/traveltime/average/HistoricalAveragePredictionGeneratorImpl`; `core/predictiongenerator/scheduled/average/HistoricalAveragePredictionGeneratorImpl` | Minimum days of history before the historical-average generators replace the default prediction. Declared by the frequency and schedule variants. | Extended |
+| `transitclock.prediction.data.average.mindays` | int | `1` (`new Integer(1)`) | observations | `core/predictiongenerator/frequency/traveltime/average/HistoricalAveragePredictionGeneratorImpl`; `core/predictiongenerator/scheduled/average/HistoricalAveragePredictionGeneratorImpl` | Minimum number of samples in a historical average (a count of observations, not of days, despite the name) before the historical-average generators use it in place of the default prediction (PRED-210). Declared by the frequency and schedule variants. | Extended |
 | `transitclock.prediction.data.kalman.initialerrorvalue` | double | `100.0` (`new Double(100)`) | — | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | Initial error covariance of the Kalman filter. Declared by the frequency and schedule variants. | Extended |
 | `transitclock.prediction.data.kalman.maxdays` | int | `3` (`new Integer(3)`) | days | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | Maximum days of history used in one Kalman prediction. Declared by the frequency and schedule variants. | Extended |
 | `transitclock.prediction.data.kalman.maxdaystoseach` | int | `30` (`new Integer(30)`) | days | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl` | How far back the frequency-based Kalman generator searches for history. | Extended |
 | `transitclock.prediction.data.kalman.maxdaystoseach` | int | `21` (`new Integer(21)`) | days | `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | Same property name, declared by the schedule-based Kalman generator with a different default. | Extended |
 | `transitclock.prediction.data.kalman.mindays` | int | `3` (`new Integer(3)`) | days | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | Minimum days of history before the Kalman generators replace the default prediction. Declared by the frequency and schedule variants. | Extended |
-| `transitclock.prediction.data.kalman.percentagePredictionMethodDifferencene` | int | `50` (`new Integer(50)`) | percent | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | A Kalman prediction differing from the default prediction by more than this creates a prediction event. Declared twice; the misspelling is part of the name. | Extended |
+| `transitclock.prediction.data.kalman.percentagePredictionMethodDifferencene` | int | `50` (`new Integer(50)`) | percent | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | A Kalman result differing from the fallback travel time by more than this percentage writes a `Prediction variation` record: a prediction event in the scheduled variant, and only if the millisecond threshold of the next row is also exceeded (PRED-233); a vehicle event in the frequency variant (PRED-235). Declared twice; the misspelling is part of the name. | Extended |
 | `transitclock.prediction.data.kalman.tresholdForDifferenceEventLog` | int | `60000` (`new Integer(60000)`) | ms | `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | The absolute difference must exceed this before the percentage test above is applied (schedule-based variant only; PRED-233). | Extended |
 | `transitclock.prediction.data.kalman.usekalmanforpartialstoppaths` | boolean | `true` (`new Boolean(true)`) | — | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | Use the Kalman estimate for the partly travelled stop path the vehicle is on. Declared by the frequency and schedule variants. | Extended |
 | `transitclock.prediction.dwell.average.fractionlimit` | double | `0.7` | fraction | `core/predictiongenerator/scheduled/dwell/DwellAverage` | Dwell samples below this fraction of the mean, or above its reciprocal, are discarded by the dwell-average model. | Extended |
@@ -2004,7 +2016,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.prediction.dwell.minDwellTimeAllowedInModel` | long | `0` (`(long) 0`) | ms | `core/predictiongenerator/datafilter/DwellTimeDataFilterImpl` | Same property name, declared by the dwell-time filter with a different default; the bound is exclusive there too, so a dwell of 0 ms is rejected. | Extended |
 | `transitclock.prediction.dwell.minHeadwayAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/dataCache/memcached/scheduled/DwellTimeModelCache` | Headway samples of this length or shorter are rejected. Declared by the Ehcache and memcached dwell caches. | Extended |
 | `transitclock.prediction.dwell.minSceheduleAdherence` | int | `600` (`(int) (10 * Time.SEC_PER_MIN)`) | s | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/predictiongenerator/datafilter/DwellTimeDataFilterImpl` | Samples from vehicles earlier than this are rejected by the dwell model. Declared twice. | Extended |
-| `transitclock.prediction.kalman.useaverage` | boolean | `true` (`new Boolean(true)`) | — | `core/predictiongenerator/kalman/KalmanPrediction` | Kalman uses the historical average travel time rather than the last vehicle's travel time as its prior. | Extended |
+| `transitclock.prediction.kalman.useaverage` | boolean | `true` (`new Boolean(true)`) | — | `core/predictiongenerator/kalman/KalmanPrediction` | When true, the historical term of the Kalman filter is the mean of the history; when false it is the last element of the history array (PRED-230; which day that is differs between the scheduled and frequency generators, PRED-235). | Extended |
 | `transitclock.prediction.returnArrivalPredictionForEndOfTrip` | boolean | `false` | — | `core/dataCache/PredictionDataCache` | When false, groups of predictions that are all end-of-trip arrivals are left out of a stop query that also has other predictions (PRED-120). | Core |
 | `transitclock.prediction.rls.lambda` | double | `0.75` | fraction 0–1 | `core/dataCache/jcs/scheduled/DwellTimeModelCache`; `core/predictiongenerator/scheduled/dwell/DwellRLS` | Forgetting factor of the RLS dwell model; 0 forgets fastest. Declared by the RLS model and the JCS dwell cache. | Extended |
 | `transitclock.prediction.rls.maxDwellTimeAllowedInModel` | long | `120000` (`(long) (2 * Time.MS_PER_MIN)`) | ms | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Dwell samples of this length or longer are rejected by the JCS scheduled dwell cache. | Legacy |
@@ -2632,7 +2644,7 @@ And the error `No agencyId specified for when creating Core.` is logged
 And `isCoreApplication()` is false.
 
 Given the Core executable is started with no agency ID, a reachable database and `transitclock.core.pidDirectory = /tmp/tc/`
-Then the Java system writes `/tmp/tc/null.pid`, logs the error above, logs `No optional modules to start up.`, and then logs a null error from the start of the first service interface; by then that interface (Predictions) has been exported and bound under the name `null-PredictionsInterface`, the other seven are not started, and the process is not terminated (quirk under RUN-041)
+Then the Java system writes `/tmp/tc/null.pid`, logs the error above, logs `No optional modules to start up.`, and then logs a null error from the start of the first service interface; by then that interface (Predictions) has been exported and its binding under the name `null-PredictionsInterface` is scheduled (it normally completes), the other seven are not started, and the process is not terminated (quirk under RUN-041)
 And a reimplementation SHOULD instead exit with a non-zero status before writing the process-ID file.
 
 #### AT-RUN-021 — Core boots against the fixture and is a singleton
@@ -3140,7 +3152,7 @@ Then exactly two marked alerts are logged while it does so:
 
 And if records are then added again, the next rising alert is the 50.0 % alert of AT-RUN-067 at size 250 000, because the remembered index is 0.
 
-A reimplementation that does not reproduce the floating-point expression of RUN-125 MAY raise the first alert one batch later (at 349 900) or the second one batch earlier (at 200 000); the texts then carry the sizes and percentages of those drains.
+These sizes depend on the floating-point expression of RUN-125: other arithmetic would raise the first alert one batch later (at 349 900) or the second one batch earlier (at 200 000), which RUN-125 and RUN-127 do not allow.
 
 #### AT-RUN-069 — Pause when filling
 

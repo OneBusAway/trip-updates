@@ -1964,7 +1964,7 @@ here replaces the whole ingestion filter, so AVL-037 and AVL-038 do not apply.
 - Source: derived from `avl/AvlExecutor.java` constructor and `rejectedHandler`
 
 Given `transitclock.avl.numThreads = 1` and `transitclock.avl.queueSize = 2`
-And a handler that blocks until released, which has begun processing (`a`, 1000)
+And a handler that blocks until released (as in AT-AVL-003 it replaces the whole ingestion filter), which has begun processing (`a`, 1000), in a process that has not yet rejected any report
 When (`b`, 1000), (`c`, 1000), (`d`, 1000) and (`e`, 1000) are submitted in that order
 Then every submission returns without blocking
 And an error naming queue capacity 2 is logged for (`d`, 1000) with the e-mail marker

@@ -1863,7 +1863,7 @@ stored heading itself is not altered.
 **[DATA-136]** (Core) `validateData()` checks a report and returns null when
 it is acceptable, otherwise one string made by concatenating a message for
 **every** failed check (each ending in ". "). The checks, in order, with `now`
-the system clock:
+the wall clock (not the engine clock; AVL-040):
 
 1. `vehicleId` is null → "VehicleId is null. "; is empty → "VehicleId is empty string. ".
 2. `time < now − 10 · 365 days` → "… is more than 10 years old. ".
@@ -3007,7 +3007,7 @@ of operations of DATA-021 (computed in IEEE doubles):
 
 Compare with a relative tolerance of 1e−12. `distance(a, a)` is exactly 0.
 (The two-operation conversion `v × π / 180` gives 11961.295676536458 for the
-third row: the difference this section warns about is in the 13th
+third row: the difference this section warns about is in the 14th
 significant digit, below this test's tolerance; it is caught by the recorded
 scenarios of `15-end-to-end-acceptance.md`, subsection 6.19.)
 

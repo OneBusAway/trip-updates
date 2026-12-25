@@ -253,8 +253,8 @@ deliberately change:
 > monitoring module logs it at error level every cycle, and a monitoring
 > event with `triggered = true` is written every cycle. For the AVL feed
 > monitor this happens all night for an agency with no overnight service. A
-> reimplementation MAY treat "acceptable" as not triggered for the return
-> value and the stored event.
+> reimplementation MAY instead return false and write the event with
+> `triggered = false` in that state; AT-OPS-019 states the Java result.
 
 > **Quirk (suppressed blip still leaves a record).** The monitoring event in
 > step 5 is written before the retry in step 6.1. A problem that disappears

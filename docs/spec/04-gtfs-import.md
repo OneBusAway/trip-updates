@@ -2194,8 +2194,9 @@ likely use. It runs against the snapshot.
    there). If the best is farther than `maxDistance`, the pattern has no
    candidate.
 3. For the direction: if every pattern's candidate is the same stop, use it.
-   Otherwise use the nearest candidate that currently has at least one
-   prediction for the route and stop (see `08-prediction-generation.md`).
+   Otherwise use the nearest candidate (IPC-031 in
+   `10-service-interfaces.md`; Java first tests that the candidate's
+   prediction result is not empty, which is always true, Quirk under IPC-031).
 4. Each result carries the trip pattern, the route short name, the stop ID and
    the distance to the stop.
 
@@ -3412,7 +3413,7 @@ Throughout: default wait 10 000 ms, maximum speed 97 km/h (`maxSpeed` =
 #### AT-GTFS-073 — Configuration-revision record
 - Covers: [GTFS-297], [GTFS-004]
 - Source: derived from [GTFS-297].
-- Given an import from `-gtfsZipFileName feed.zip` whose modification time is
+- Given an import from `-gtfsZipFileName /d/feed.zip` whose modification time is
   `M`, with `-n "spring service"`, targeting revision 4.
 - Then one configuration-revision record exists for revision 4 with notes
   `spring service`, zip-file time `M`, and a processing time between the start
@@ -3442,7 +3443,7 @@ Throughout: default wait 10 000 ms, maximum speed 97 km/h (`maxSpeed` =
 | `-gtfsUrl` and `-gtfsZipFileName` | the same failure; nothing is downloaded |
 | all three | the same failure |
 | `-gtfsDirectoryName d` | files are read from `d`; no file in `d` is deleted afterwards |
-| `-gtfsZipFileName z.zip -unzipSubdirectory u` (relative) | files are extracted to `<directory of z.zip>/u` and the `.txt` files there are deleted afterwards |
+| `-gtfsZipFileName /d/z.zip -unzipSubdirectory u` (relative) | files are extracted to `/d/u` and the `.txt` files there are deleted afterwards |
 | `-gtfsZipFileName /d/z.zip -unzipSubdirectory /abs` | files are extracted to `/abs` |
 | `-gtfsUrl http://example.test/f/gtfs.zip -unzipSubdirectory rel` | the zip file is saved as `rel/gtfs.zip` and its entries are extracted to `rel/rel` |
 | `-gtfsUrl http://example.test/f/gtfs.zip -unzipSubdirectory /abs` | the zip file is saved as `/abs/gtfs.zip` and its entries are extracted to `/abs` |

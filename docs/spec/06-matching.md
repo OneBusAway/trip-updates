@@ -1577,7 +1577,9 @@ null or has no assignment ID. Otherwise, by assignment type:
   or none if no trip is found or it has no block.
 - **`TRIP_SHORT_NAME`**: look up the trip by short name among trips of the
   currently active service IDs (see `04-gtfs-import.md`, "The
-  configuration snapshot (`DbConfig`)"); return its block, or none.
+  configuration snapshot (`DbConfig`)"); return its block, or none if no trip
+  is found or it has no block. (For a trip without a block Java fails with a
+  null-pointer error in a log statement of this branch; return none.)
 - **Any other type** (`ROUTE_ID`, `UNSET`, `PREVIOUS`): none.
 
 *Source: `core/BlockAssigner.java` `getBlockAssignment()`.*
@@ -3442,6 +3444,8 @@ Given a report at AVL time `T` = 1 700 000 000 000
 | not at a stop, and no later stop in the trip has a schedule time | — | none |
 | at a stop that has no schedule time, and no later stop has one | — | none |
 
+The last two rows are the required result (MATCH-260) and what the Java unit tests, which replace the lookup, assert. With a trip loaded from the database the Java fails there with a null-pointer error (Quirk under MATCH-260; AT-MATCH-187).
+
 #### AT-MATCH-111 — Adherence between stops is projected to the next timed stop
 
 - Covers: MATCH-260
@@ -3869,7 +3873,7 @@ And `isForSchedBasedPreds()` is true exactly when the current report's assignmen
 
 #### AT-MATCH-165 — Block index follows the vehicle's match
 
-- Covers: MATCH-381, MATCH-385, MATCH-386
+- Covers: MATCH-381, MATCH-385, MATCH-386, MATCH-387
 - Source: derived
 
 Given an empty cache
@@ -4081,7 +4085,7 @@ And no vehicle event is created.
 - Source: recorded (`golden/wmata-5a-golden.txt`, sequence `golden-D` steps 1–3; compare `golden-F` step 2)
 
 Given vehicle `golden-D`, matched by a report at 1 466 438 100 000 at the terminal stop 14253 (trip index 1, stop path 0, a layover and wait stop), with temporal difference 0
-When a report at 1 466 438 340 000 at (39.05, −77.4), about 10 to 11 km from the route, is processed
+When a report at 1 466 438 340 000 at (39.05, −77.4), about 10 km from the route, is processed
 Then the matcher returns no match (MATCH-030 step 3); `numberOfBadMatches` becomes 1, which is not over the limit of 2
 And the vehicle is still predictable on block `SE-08`; its current match is still the terminal match (AVL time 1 466 438 100 000, temporal difference 0)
 And no vehicle event is created, and no predictions, arrivals or departures are generated for this report

@@ -369,7 +369,8 @@ pattern of that direction:
 Then, for the direction: if all yielded tuples name the same stop, the first
 tuple is selected; otherwise, among the tuples whose stop currently has a
 non-empty result from the route/stop procedure (run with that route short name,
-no direction filter, no limit), the one with the smallest distance is selected;
+no direction filter, no limit), the one with the smallest distance is selected
+(the first of those at an equal distance);
 if there is none, the direction contributes nothing.
 *Source: `gtfs/StopsByLoc.java` `getStops()`, `determineClosestStop()`, `determineBestStopBasedOnPredictions()`.*
 
@@ -378,7 +379,7 @@ about equally far away, so a rider between two stops is sent to the one that
 gives more time to walk and a shorter ride.
 
 **Quirk** — in step 1 the comparison is repeated for every stop, so a *later*
-stop up to 40 m farther than the current best replaces it, and the recorded
+stop less than 40 m farther than the current best replaces it, and the recorded
 best distance can therefore increase along the walk. The "last stop" test is
 applied whenever the last stop passes that comparison, even if an earlier stop
 is nearer by less than 40 m. Copy the walk exactly; the selected stop depends
