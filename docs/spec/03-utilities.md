@@ -1596,9 +1596,10 @@ Fixed values that are not configurable, collected for reference:
 - **Threads.** A module becomes a goroutine with a deferred `recover` that
   performs UTIL-204. Go has no catchable out-of-memory error; the runtime
   aborts the process itself, which satisfies the intent of UTIL-205. A
-  bounded executor becomes a buffered channel of capacity N used as a
-  semaphore: send before starting the task, receive in a deferred call when
-  it finishes. Thread names become a field on the logger.
+  bounded executor becomes a fixed pool of worker goroutines (UTIL-200) plus
+  a buffered channel of capacity N used as a semaphore that bounds the tasks
+  running or waiting: send before handing the task to the pool, receive in a
+  deferred call when it finishes. Thread names become a field on the logger.
 - **Composite keys.** Each `MapKey` subclass becomes a small struct of
   comparable fields used directly as a Go map key. Distinct struct types
   give the "same key type" rule of UTIL-150 for free.

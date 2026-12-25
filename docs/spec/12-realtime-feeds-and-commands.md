@@ -1693,9 +1693,10 @@ is the time zone of the first agency in the GTFS configuration.
   Keep the two-step shape anyway — take a consistent copy of the stores, then
   build the message without holding engine locks — because a build touches
   every prediction.
-- **Two clocks.** Decide deliberately which clock stamps the header. Using
-  the engine's clock for the header as well makes playback output
-  self-consistent; it differs from Java only in playback mode.
+- **Two clocks.** FEED-027 stamps the header with the API clock, and the
+  acceptance tests expect that. Using the engine's clock for the header as
+  well would make playback output self-consistent, but it is a deviation
+  from Java in playback mode; record it if you choose it.
 - **Time zone handling.** Load the agency zone with `time.LoadLocation` and
   use it for `start_date`, `start_time` and SIRI. Java's `yyyyMMdd` and
   `HH:mm:ss` are Go layouts `20060102` and `15:04:05`; the SIRI pattern

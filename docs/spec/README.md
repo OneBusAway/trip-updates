@@ -228,7 +228,7 @@ These are non-normative. Each section's "Porting notes" goes into detail.
 | The asynchronous batched database writer | Keep database latency off the matching path | A bounded channel per record type drained by a batching goroutine, with the same drop and back-pressure rules (02). |
 | `Module` threads named in configuration | Pluggable long-running tasks | Goroutines started from a registry keyed by the configured name. |
 | Class names in configuration selecting prediction, headway and holding generators | Pluggable algorithms | A registry of named implementations behind interfaces. Accepting the Java class names as aliases keeps existing configuration files working. |
-| `synchronized` on the vehicle state | Serialize processing per vehicle | A per-vehicle mutex or a per-vehicle worker. Reports for one vehicle SHOULD be processed in time order. The Java system guarantees that only with its default of one worker thread; with more, its only protection is to discard a report that reaches the filter after a newer one for the same vehicle was accepted (05, 06). |
+| `synchronized` on the vehicle state | Serialize processing per vehicle | A per-vehicle mutex or a per-vehicle worker. Reports for one vehicle SHOULD be processed in time order. The Java system guarantees that only with its default of one worker thread; with more, its only protection is to discard a report that is older than one already taken for the same vehicle, at the queue and again at the filter (05, 06). |
 | Settable system time | Playback and tests | A clock interface injected everywhere that reads the time. |
 | Ehcache, JCS and memcached history caches | Keep recent arrival/departure history for the alternative generators | In-memory maps with the retention rules of section 08. |
 | JSP pages | Server-rendered UI | Any server-side templates or a static front end over the REST API (13). |
@@ -239,7 +239,7 @@ These are non-normative. Each section's "Porting notes" goes into detail.
 The specification describes what the Java system does, including where it
 does something wrong. Such behavior is tagged **Quirk** at the requirement
 it belongs to, with what the code does and whether a reimplementation has to
-copy it. There are about 500 Quirk tags. To list them:
+copy it. There are about 550 Quirk tags. To list them:
 
 ```bash
 grep -n 'Quirk' docs/spec/*.md

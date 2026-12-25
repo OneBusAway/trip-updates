@@ -1639,7 +1639,7 @@ The production sample notes that the JDBC batch size should evenly divide
 
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
-| `transitclock.arrivalsDepartures.allowableDifferenceBetweenAvlTimeSecs` | int | `86400` (`1 * Time.SEC_PER_DAY`) | s | `core/ArrivalDepartureGeneratorDefaultImpl` | An arrival/departure whose time differs from the AVL report time by more than this is treated as an error and logged. | Core |
+| `transitclock.arrivalsDepartures.allowableDifferenceBetweenAvlTimeSecs` | int | `86400` (`1 * Time.SEC_PER_DAY`) | s | `core/ArrivalDepartureGeneratorDefaultImpl` | An arrival/departure whose time differs from the AVL report time by this much or more is treated as an error and logged (ARRDEP-097). | Core |
 | `transitclock.arrivalsDepartures.maxStopsBetweenMatches` | int | `12` | stops | `core/ArrivalDepartureGeneratorDefaultImpl` | Upper limit on the number of stops for which arrivals/departures are generated between two consecutive matches. | Core |
 | `transitclock.arrivalsDepartures.maxStopsWhenNoPreviousMatch` | int | `1` | stops | `core/ArrivalDepartureGeneratorDefaultImpl` | When a vehicle has just become predictable, how many earlier stops still get arrival/departure times. | Core |
 
@@ -1658,7 +1658,7 @@ The production sample notes that the JDBC batch size should evenly divide
 
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
-| `transitclock.avl.alternativemaxspeed` | double | `15.0` | m/s | `configData/AvlConfig` | Alternative speed limit between consecutive AVL reports; see 05-avl-ingestion.md for when it replaces `transitclock.avl.maxSpeed`. | Core |
+| `transitclock.avl.alternativemaxspeed` | double | `15.0` | m/s | `configData/AvlConfig` | Registered, but nothing in the Java reads it (see `05-avl-ingestion.md` section 4). | Extended |
 | `transitclock.avl.amigocloud.apiToken` | string | *(omitted)* | — | `avl/AmigoCloudAvlModule` | AmigoCloud API token. | Legacy |
 | `transitclock.avl.amigocloud.datasetId` | long | `12556` | — | `avl/AmigoCloudAvlModule` | AmigoCloud dataset identifier of the AVL feed. | Legacy |
 | `transitclock.avl.amigocloud.projectId` | long | `661` | — | `avl/AmigoCloudAvlModule` | AmigoCloud project identifier of the AVL feed. | Legacy |
@@ -1691,7 +1691,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.avl.jmsQueueSize` | int | `350` | reports | `avl/AvlJmsClientModule`; `custom/DbAvlReader`; `custom/aws/AvlSqsClientModule` | Capacity of the in-memory queue between the JMS (or SQS / database) reader and the AVL-processing threads. | Extended |
 | `transitclock.avl.maxLatitude` | float | `55.0` | degrees | `configData/AvlConfig` | AVL reports north of this latitude are rejected. | Core |
 | `transitclock.avl.maxLongitude` | float | `-60.0` | degrees | `configData/AvlConfig` | AVL reports east of this longitude are rejected. | Core |
-| `transitclock.avl.maxSpeed` | double | `31.3` | m/s | `configData/AvlConfig` | AVL reports implying a speed above this since the previous report are rejected (31.3 m/s is 70 mph). | Core |
+| `transitclock.avl.maxSpeed` | double | `31.3` | m/s | `configData/AvlConfig` | An AVL report whose own speed field is above this is rejected (AVL-040; 31.3 m/s is 70 mph). The matcher also uses it (`06-matching.md`). | Core |
 | `transitclock.avl.maxStopPathsAhead` | int | `999` | stop paths | `configData/AvlConfig` | How many stop paths ahead of the previous match the spatial matcher may look. | Core |
 | `transitclock.avl.mbtaBusLocFeedUrl` | string | `"https://s3.amazonaws.com/mbta-busloc-s3/VehiclePositions_enhanced.json"` | URL | `custom/mbta/BusLocAvlModule` | URL of the MBTA BusLoc JSON feed. | Legacy |
 | `transitclock.avl.mbtaCommuterRailFeedUrl` | string | *none* | URL | `custom/mbta/KeolisAvlModule`; `custom/mbta/MbtaCommuterRailAvlModule` | URL of the MBTA commuter-rail (Keolis) feed. Declared by two modules. | Legacy |
@@ -1708,14 +1708,14 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.avl.offsetForMapOfChina` | boolean | `false` | — | `applications/ConvertGtfsRtToCsvFile` | Apply the China map coordinate offset to positions written by the CSV conversion tool. | Legacy |
 | `transitclock.avl.playbackEndTime` | string | `""` | date-time `MM-dd-yyyy HH:mm:ss` | `avl/PlaybackModule` | End of the database AVL playback window; empty means continue up to the present. | Core |
 | `transitclock.avl.playbackRealtime` | boolean | `false` | — | `avl/PlaybackModule` | Replay AVL at the original pace instead of as fast as possible. | Core |
-| `transitclock.avl.playbackSkipIntervalMinutes` | int | `120` | min | `avl/PlaybackModule` | During real-time playback, a gap in the data longer than this is skipped. | Core |
+| `transitclock.avl.playbackSkipIntervalMinutes` | int | `120` | min | `avl/PlaybackModule` | During real-time playback, a gap in the data of this length or longer is skipped; a shorter one is waited out (`05-avl-ingestion.md`). | Core |
 | `transitclock.avl.playbackStartDelayMinutes` | int | `3` | min | `avl/PlaybackModule` | Delay before playback starts (time to attach a debugger). | Core |
 | `transitclock.avl.playbackStartTime` | string | `""` | date-time `MM-dd-yyyy HH:mm:ss` | `avl/PlaybackModule` | Start of the database AVL playback window. | Core |
 | `transitclock.avl.playbackVehicleId` | string | `""` | — | `avl/PlaybackModule` | Restrict playback to one vehicle; empty means all vehicles. | Core |
 | `transitclock.avl.pollingRateMsec` | int | `30000` | ms | `custom/DbAvlReader` | Polling interval of the database AVL reader. | Legacy |
 | `transitclock.avl.processInRealTime` | boolean | `false` | — | `avl/BatchCsvAvlFeedModule`; `avl/via/BatchCsvAvlFeedModule`; `custom/gtt/GTTCsvAvlModule` | Batch CSV AVL modules sleep between reports to reproduce the original timing instead of running flat out. | Core |
 | `transitclock.avl.queueSize` | int | `2000` | reports | `avl/AvlExecutor` | Capacity of the queue between AVL feed modules and the AVL-processing threads. | Core |
-| `transitclock.avl.shouldLogToStdOut` | boolean | `false` | — | `configData/AvlConfig` | Print every AVL report to standard output (debugging). | Extended |
+| `transitclock.avl.shouldLogToStdOut` | boolean | `false` | — | `configData/AvlConfig` | Print every AVL report to standard error (debugging). | Extended |
 | `transitclock.avl.shouldProcessAvl` | boolean | `true` | — | `avl/PollUrlAvlModule` | When false, polled AVL reports are read and logged but not processed. | Core |
 | `transitclock.avl.shouldUseJms` | boolean | `false` | — | `configData/AvlConfig` | Route AVL reports through a JMS queue instead of processing them in the reading process. | Core |
 | `transitclock.avl.snsArn` | string | null | — | `custom/aws/AvlSqsClientModule` | AWS SNS topic the SQS AVL client republishes to. | Legacy |
@@ -2147,7 +2147,7 @@ the class that declares it is first loaded, from the global system-property
 table. In Go, build one configuration object at startup: seed a
 `map[string]string` from command-line `-D`-style definitions (or an
 equivalent flag), apply the files with the "set only if absent" rule
-(RUN-004), then resolve every known parameter into a typed struct and pass
+(RUN-004; within one properties file the last duplicate wins, RUN-007), then resolve every known parameter into a typed struct and pass
 that struct to the components. This gives the same values as Java for every
 case in section 3.2 and allows two improvements the Java design cannot make:
 warn about unknown `transitclock.*` names (RUN-009), and report the
@@ -2190,8 +2190,10 @@ A reimplementation needs only these facts from the database configuration
 file: driver, optional full URL, user, password, pool size limits and idle
 timeout (section 4.3). It SHOULD keep `transitclock.hibernate.configFile`
 readable for existing deployments, or document the replacement settings. The
-long-lived session of RUN-057 and the never-closed sessions of RUN-052 exist
-only for Hibernate lazy loading and MUST NOT be reproduced; load the transit
+long-lived session of RUN-057 exists only for Hibernate lazy loading, and
+nothing depends on the sessions of RUN-052 staying open; neither is to be
+reproduced as a long-lived session (the start-up connectivity check and the
+cache-reload queries of RUN-052 still are needed). Load the transit
 configuration eagerly or query on demand.
 
 **Write pipeline.** A queue is a buffered channel of capacity 500 000 with a

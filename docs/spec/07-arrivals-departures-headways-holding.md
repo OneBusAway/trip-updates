@@ -168,7 +168,7 @@ only on the stop path's length and number of travel-time segments, so it is
 the same every time for a given stop path. The result is used as it is: the
 Java does not clamp a negative `ETT` to 0, and a reimplementation MUST NOT
 either, or its times differ by 1 ms from the Java system's on such stop paths
-(AT-ARRDEP-073). On a stop path of length 0 (stop path 0 usually is) `segLen`
+(AT-ARRDEP-073). On a stop path of length 0 (stop path 0 can be; GTFS-226) `segLen`
 is 0 and the divisions give NaN; `idx` and both partial terms are then 0 (see
 the Porting note under MATCH-238), so `toEnd` is the path travel time less
 its first segment's time and `ETT` between two positions on it is minus the

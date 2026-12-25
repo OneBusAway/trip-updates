@@ -1000,7 +1000,11 @@ log, postProcessor)` MUST, in order:
    processed;
 4. if `addPredictionAccuracy` is true, compute prediction accuracy for the
    wall-clock interval spanned by step 3 and run the travel-time update (see
-   `09-travel-times-and-prediction-accuracy.md`).
+   `09-travel-times-and-prediction-accuracy.md`). **Quirk:** the predictions
+   are selected by creation time, which in a replay is the report's time, not
+   the wall clock (PRED-070), so for a recorded trace the interval selects
+   none. A reimplementation SHOULD use the interval of the replayed report
+   times.
 
 *Source: `transitclockIntegration/src/main/java/org/transitclock/playback/PlaybackModule.java` `runTrace()`, `setupGtfs()`.*
 

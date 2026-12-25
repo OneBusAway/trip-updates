@@ -82,8 +82,8 @@ it needs. The other endpoints are Extended. XML output is Extended.
   `{agency}` URL segment). It is not the GTFS `agency_id`; one TransitClock
   agency can contain several GTFS agencies.
 - **Web agency** — a row of the `WebAgencies` table in the web database. It
-  registers an agency ID with the API server and records where its Core can
-  be reached.
+  records where an agency's Core can be reached and what the web pages show
+  for it; API-046 says when the API server needs the row.
 - **Web database** — the database (conventionally named `web`) that holds the
   `ApiKeys` and `WebAgencies` tables, selected by `transitclock.db.dbName`.
 - **Application key (API key)** — the `{key}` URL segment. A request is

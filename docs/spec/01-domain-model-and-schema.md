@@ -59,7 +59,8 @@ Left to other sections:
 - **Stop path** — the piece of route geometry leading *to* a stop from the
   previous stop of a trip pattern: an ordered list of locations whose last
   point is at (or near) the stop. The first stop path of a trip pattern leads
-  to the first stop and normally has a negligible length.
+  to the first stop; GTFS-224 and GTFS-226 say when it has zero length and
+  when it runs from the start of the shape.
 - **Segment** — the straight line between two consecutive locations of a stop
   path.
 - **Trip pattern** — an ordered list of stop paths shared by all trips that
@@ -1014,8 +1015,9 @@ that ID, the import appends `_loop` until the ID is unique in the trip (GTFS-170
 `pathLength` to the sum of `distance` (DATA-021) between consecutive locations
 (0 for a single location). The number of segments is `locations − 1`. The
 "stop location" / "end of path location" is the last location of the list
-(which is the point of the shape matched to the stop, not necessarily the
-stop's own coordinates; GTFS-224). `length()` recomputes the same sum on demand and returns `NaN`
+(which GTFS-224 sets: the point of the shape matched to the stop, or the
+stop's own coordinates when the stop is too far from the shape or there is
+no shape). `length()` recomputes the same sum on demand and returns `NaN`
 (after logging an error) when the locations were never set.
 *Source: `StopPath.java` `setLocations()`, `getNumberSegments()`, `getStopLocation()`, `getEndOfPathLocation()`, `length()`.*
 
@@ -1051,7 +1053,8 @@ means "use the route-level or global value" (see `06-matching.md`).
   `pathLength` (bit-wise), the locations list and the segment-vector list.
   `maxDistance` and `maxSpeed` are not compared. In Java the segment vectors
   define no equality of their own and are compared by identity, so two
-  separately loaded stop paths are never fully equal; nothing in this
+  separately loaded stop paths with at least one segment are never fully
+  equal; nothing in this
   specification depends on that.
 
 *Source: `StopPath.java` `basicEquals()`, `basicHashCode()`, `equals()`, `hashCode()`.*

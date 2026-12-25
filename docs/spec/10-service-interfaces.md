@@ -2038,7 +2038,8 @@ or explicit optional fields for every field marked "yes" under Null in section
 3.10, and for the operations that return an absent result (`Config.getRoute`,
 `getStops`, `getBlock`, `getTrip`, `getTripPatterns`, `getSchedules`;
 `Vehicles.get(vehicleId)`; `HoldingTime.getHoldTime`;
-`CacheQuery.getStopArrivalDepartures`). Use `math.NaN()` or an optional for the
+`CacheQuery.getStopArrivalDepartures`; and the others that section 3 says can
+return nothing, such as IPC-150, IPC-153 and IPC-211). Use `math.NaN()` or an optional for the
 float fields marked NaN; JSON cannot carry NaN, so an optional is safer across
 a process boundary.
 

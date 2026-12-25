@@ -46,8 +46,8 @@ Left to other sections:
 **Block, trip, stop path, segment.** A *block* is the ordered list of trips one
 vehicle performs in a service day. A *trip* follows a *trip pattern*, which is
 an ordered list of *stop paths*. Stop path *i* is the piece of route geometry
-that ends at stop *i*; stop path 0 is the (usually very short) path that ends
-at the first stop of the trip. Each stop path is a list of straight *segments*
+that ends at stop *i*; stop path 0 is the path that ends at the first stop of
+the trip (its length can be zero or substantial; GTFS-226). Each stop path is a list of straight *segments*
 (vectors with a heading).
 
 **Indices.** A position in a block is addressed by a triple

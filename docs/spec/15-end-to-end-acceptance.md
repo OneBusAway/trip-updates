@@ -52,8 +52,8 @@ the REST API (`11-rest-api.md`) and the GTFS-realtime feeds
   heading, and optionally an *assignment*.
 - **Assignment** — the identifier that tells the system what the vehicle is
   supposed to be doing, with a type that says how to interpret it: `BLOCK_ID`,
-  `TRIP_ID`, `TRIP_SHORT_NAME`, `ROUTE_ID`, `BLOCK_FOR_SCHED_BASED_PREDS`, or
-  `UNSET` for none. See `05-avl-ingestion.md`.
+  `TRIP_ID`, `TRIP_SHORT_NAME`, `ROUTE_ID`, `BLOCK_FOR_SCHED_BASED_PREDS`,
+  `PREVIOUS`, or `UNSET` for none. See `05-avl-ingestion.md`.
 - **Block** — the sequence of trips one vehicle operates in one day. In
   TransitClock a block is identified by the pair (GTFS `block_id`, GTFS
   `service_id`), so the same `block_id` is a different block on a weekday and
@@ -526,9 +526,11 @@ rewrite nothing would be imported. Rewriting `end_date` to 2050 makes every
 service pass.
 
 Why the tests then set the engine clock to 2016. At run time the set of
-services running "today" is computed from the *engine* clock. Setting the
-engine clock to 2016-06-20 11:50 makes Monday service `8` the running service
-and puts the clock five minutes before trip `868588900` departs.
+services running is computed from the report's time (MATCH-280), and the
+clock-based rules of E2E-016 must see that report as current, so the tests
+set the engine clock and the report times to the same moment. 2016-06-20
+11:50 makes Monday service `8` the running service and is five minutes before
+trip `868588900` departs.
 
 **Quirk.** The Java harness's own comments say that `calendar_dates.txt` is
 left alone so that run-time lookups can use the original exceptions. That is
@@ -652,12 +654,16 @@ interface is started only by scenarios that ask for it (E2E-031).
 `CoreHarness.java` `before()` calls `Core.getInstance()` and never
 `Core.main()`.*
 
-**[E2E-016]** (Core) Every run-time lookup of "now" in the engine (running
-services, schedule comparison, prediction horizon, timeouts, the day key of
-the arrival/departure cache) MUST read the engine clock, and the harness MUST
-be able to set the engine clock to an arbitrary epoch-millisecond value.
-After it is set, the engine clock MUST return exactly that value until it is
-set again; it does not advance.
+**[E2E-016]** (Core) Every run-time lookup of "now" that the owning sections
+describe as the system time (for example the time a report is stamped as
+processed, time-outs, expiry of predictions and of vehicle snapshots, and the
+services running now for the block lists) MUST read the engine clock, and the
+harness MUST be able to set the engine clock to an arbitrary
+epoch-millisecond value. After it is set, the engine clock MUST return exactly that value until it is
+set again; it does not advance. Rules that the owning sections tie to another
+time keep that time: the services used to resolve a block assignment are those
+active at the report's time (MATCH-280), and the day key of the
+arrival/departure cache is the day of the event (PRED-146).
 *Source: `applications/Core.java` `setSystemTime()`, `getSystemTime()`;
 `CoreHarness.java` `setNow()`.*
 
@@ -745,7 +751,7 @@ for a vehicle ID, a snapshot with at least these fields:
 | Match: distance from the AVL location to the matched segment | `getDistanceToSegment()` | Metres. |
 | Match: projected location | `getLocation()` | The point on the path the vehicle was snapped to. |
 | Match: at-stop indicator and stop ID | `isAtStop()`, `getAtStop().getStopId()` | |
-| Previous match | `VehicleState.getPreviousMatch()` | The match before the current one; absent until the vehicle has matched twice. |
+| Previous match | `VehicleState.getPreviousMatch()` | The entry behind the current one in the match history (MATCH-347). Absent until two entries exist; an entry can itself be "no match". |
 | Real-time schedule adherence | `VehicleState.getRealTimeSchedAdh().getTemporalDifference()` | Milliseconds; positive is early. Absent when not predictable. |
 | Effective schedule difference | `RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(state)` | Milliseconds. See `06-matching.md`, schedule adherence. |
 | Predictions | `VehicleState.getPredictions()` | The list last generated for the vehicle, in the order generated. Absent for a vehicle that has never been predictable. It is not cleared when the vehicle becomes unpredictable, and it is not regenerated when a report produces no new match, so it can be older than the latest report (AT-E2E-154 step 4, AT-E2E-156 step 2). |
@@ -960,9 +966,10 @@ failure is attributed to its tier. The Java workflow runs, in order: the unit
 tier; the pipeline tier; the integration tier; then a smoke test that builds
 the deployable web image, starts it with no engine behind it, waits up to 60
 seconds for both web applications to deploy, and requests
-`/api/v1/key/ci-smoke/agency/1/command/routes`, failing only if the server
-does not respond or the response shows that the API application failed to
-initialise. A Go port MUST keep an equivalent last step: build the release
+`/api/v1/key/ci-smoke/agency/1/command/routes`, failing only if a web
+application does not deploy in time, the server does not respond, or the
+response or the container log shows that the API application failed to
+initialise or to load its classes. A Go port MUST keep an equivalent last step: build the release
 artefact, start it, and make one HTTP request.
 *Source: `.github/workflows/ci.yml`.*
 
@@ -1023,7 +1030,9 @@ registers:
 
 - `transitclock.core.integrationTest` is read as a raw system property by the
   batch CSV feed and by the GTFS import command: when it is present, each of
-  them skips the `System.exit` it would otherwise perform when it finishes.
+  them skips the `System.exit` it would otherwise perform when it finishes
+  and sets a system property instead (`transitclock.core.csvImported` or
+  `transitclock.core.gtfsImported`), which nothing in the repository reads.
   It has no other effect. A Go port needs no equivalent, because a library
   call that returns does not need a flag to stop it exiting the process.
 - `transitclock.schedBasedPreds.beforeStartTimeMins` is a misspelling. The
@@ -1155,9 +1164,11 @@ be seen in the code:
    waits for the writer's queue to drain, so the row counts depend on thread
    timing. This alone could explain varying counts.
 2. *Wall-clock inputs.* The import filters calendars against the real clock
-   (E2E-013). Each stored prediction's creation time is the real time. The
-   replayer's optional prediction-accuracy step selects predictions by
-   creation time between the real start and end of the replay.
+   (E2E-013). A stored prediction's creation time is not such an input: it is
+   the engine clock, which the replayer sets to each report's time
+   (PRED-070). The replayer's optional prediction-accuracy step, however,
+   selects predictions whose creation time lies between the real start and
+   end of the replay, so for a recorded trace it selects none.
 3. *The timeout handler thread* sweeps on a 30-second real-time timer using
    the engine clock (E2E-020 quirk). Two of the traces contain gaps of more
    than two hours, during which a sweep may or may not run before the next
@@ -1207,7 +1218,7 @@ Tooling in the repository today:
 | Capture | `tools/wmata_capture/capture.py` | Downloads WMATA's static GTFS once, then polls the GTFS-realtime VehiclePositions feed (default every 30 s). Writes one trace per vehicle, `avl/<route>_<vehicle>.csv`, in the layout of E2E-005. The assignment is the trip's `block_id` from `trips.txt` with type `BLOCK_ID`, or the trip ID with type `TRIP_ID` when the trip has no block. Vehicles with no trip are skipped. Observations are de-duplicated on (vehicle ID, feed timestamp) within one run. Timestamps are written in `America/New_York`. Needs a WMATA API key in the environment variable `WMATA_API_KEY`. |
 | Subset | `tools/wmata_capture/subset_gtfs.py` | Cuts a full feed down to one route chosen by `route_short_name`: that route, its trips, their stop times, the stops those reference (and parent stations), the shapes and the calendar rows those trips reference; `agency.txt` and `feed_info.txt` are copied whole. Refuses to overwrite an existing output directory. |
 | Detour finder | `tools/wmata_capture/find_detour_candidates.py` | Ranks traces by how detour-like they are: for each point, the smallest great-circle distance to any shape point of the route; a point is off-route beyond 150 m (configurable); a trace is a candidate if it has an off-route run with on-route points before and after it and ends on-route. |
-| Replayer | `transitclockIntegration/.../PlaybackModule.java` | E2E-021. Its `main` also prints prediction-accuracy statistics. |
+| Replayer | `transitclockIntegration/.../PlaybackModule.java` | E2E-021. Its `main` also prints prediction-accuracy statistics; see candidate 2 in 5.2 for why its accuracy step selects nothing for a recorded trace. |
 | Accuracy post-processing | `PlaybackModule.runTrace(..., addPredictionAccuracy = true, ...)` with `named_queries.hbm.xml` | After a replay, joins stored predictions to stored arrivals/departures into the prediction-accuracy table and runs the offline travel-time update over all time (`09-travel-times-and-prediction-accuracy.md`). No test enables it. |
 | AVL export | `applications/AvlReportsFromDbToCsv.java` | Writes AVL reports from a database to a trace CSV (`14-operations-and-tooling.md`). |
 | Feed golden files | `transitclockApi/src/test/java/.../gtfsRealtime/GoldenFixtureTest.java` | Builds feeds from canned inputs and compares bytes; regenerates the files when run with `-Dgtfsrt.regen=true`. |
@@ -1939,8 +1950,9 @@ injected for the scenario's vehicle, both with assignment `SE-08` of type
 | 1 | T1 | 38.953562, -77.447485 | `14253` |
 | 2 | T2 | 38.951704, -77.383009 | `13056` |
 
-The first report alone produces no arrival or departure: there is no earlier
-match to compare with. The second report makes the engine compare the two
+The first report alone produces no arrival or departure: with no earlier
+match, the rule for a first match (`07-arrivals-departures-headways-holding.md`)
+applies, and its conditions are not met here. The second report makes the engine compare the two
 matches and record a departure from `14253` and an arrival at `13056`.
 
 The offset k. The Java helper takes T1 from a counter shared by the class
@@ -2982,14 +2994,14 @@ are mentioned only where they are the sole coverage.
 
 | Behaviour area | Section file | System-level scenarios | Gaps at system level |
 |---|---|---|---|
-| GTFS import | `04-gtfs-import.md` | AT-E2E-001, 002, 007; AT-E2E-150, 151 (recorded); implicitly every scenario | Existing Java tests assert only "routes and blocks are not empty". The recorded scenarios add, for the 1000 m import only: the trip patterns of the route, the number of blocks, the trips of one block, and the stop paths, path geometry and schedule-based travel times of one trip. Nothing checks the 6000 m import, calendar handling, the supplement directory, a second revision, or an invalid feed. The A40, D20 and D40 imports are checked only by the replay not failing. |
+| GTFS import | `04-gtfs-import.md` | AT-E2E-001, 002, 007; AT-E2E-150, 151 (recorded); implicitly every scenario | Existing Java tests assert only "routes and blocks are not empty". The recorded scenarios add, for the 1000 m import only: the trip patterns of the route, the number of blocks, the trips of one block, and the stop paths, path geometry and schedule-based travel times of one trip. Nothing checks the 6000 m import, calendar handling, the supplement directory, a second revision, or an invalid feed. The A40 import is checked only by the replay not failing; D40 is imported only by the disabled AT-E2E-133 and D20 by no test. |
 | Calendar and service days | `04-gtfs-import.md`, `06-matching.md` | AT-E2E-004 to 006 (harness rewrite only) | No test with calendar exceptions in force (the import drops them, E2E-013). No test across midnight or of a service day longer than 24 hours, although two traces cross midnight. No weekend service. |
 | Block assignment | `06-matching.md` | AT-E2E-010 to 017, 024, 025; AT-E2E-158, 159 (recorded) | No existing Java test asserts exclusive assignment (one vehicle taking a block from another); AT-E2E-159 records the event it writes, three times. No assignment change for a vehicle (the D40 and D20 traces change block, but nothing asserts on it). No route assignment that leads to a match. No automatic assignment. |
 | Spatial matching | `06-matching.md` | AT-E2E-021, 030, 031, 033, 035, 130; AT-E2E-152 to 157 (recorded) | In the existing Java tests only a point exactly on a stop is injected, apart from the traces. The recorded scenarios add matches at three positions in the middle of a stop path with their distances along it (each position lies on the path itself), a first report in the middle of a stop path that is not matched, and one report far from the route. No match near the 60 m limit, no ambiguity between the two directions of the route, no loop. |
 | Temporal matching | `06-matching.md` | AT-E2E-024, 040 to 042, 050 to 052; AT-E2E-152 to 158 (recorded temporal differences) | No vehicle that is too early or too late to be matched. No comparison of candidate trips. No layover or wait-stop case with an asserted outcome other than AT-E2E-132 and the terminal layover of the recorded scenarios. |
 | Schedule adherence | `06-matching.md` | AT-E2E-034, 040 to 042, 130 to 132; AT-E2E-153 to 155 (recorded) | No existing Java test asserts a value for an early vehicle or a value in the middle of a trip; the recorded scenarios have both (AT-E2E-154 step 3; AT-E2E-153 steps 3, 5 and 7). No value after a trip change. |
 | Loss of match and recovery | `06-matching.md` | AT-E2E-021, 022, 027, 130; AT-E2E-153, 154, 156 (recorded) | Only the end state of the detour trace is asserted, not when the vehicle lost and regained its match. The recorded scenarios add one "no progress" case, one end-of-block case, and one report far from the route during a terminal layover, after which the vehicle keeps its match. No "delayed" case. No vehicle that loses its match in the middle of a trip and regains it with asserted values. |
-| Arrivals and departures | `07-arrivals-departures-headways-holding.md` | AT-E2E-053, 060 to 063, 091 to 093; AT-E2E-159 (recorded) | No existing Java test asserts an arrival or departure *time*; AT-E2E-159 records 19. No assertion on stops passed between two reports: the three-stop progression skips stops but only counts records, and no recorded scenario passes a stop between two reports. No trip change within a block. |
+| Arrivals and departures | `07-arrivals-departures-headways-holding.md` | AT-E2E-053, 060 to 063, 091 to 093; AT-E2E-159 (recorded) | No existing Java test asserts an arrival or departure *time*; AT-E2E-159 records 19. No assertion on stops passed between two reports: the three-stop progression visits consecutive stops and only counts records, and no recorded scenario passes a stop between two reports. No trip change within a block. |
 | Headways | `07-arrivals-departures-headways-holding.md` | AT-E2E-077 (absence), AT-E2E-095 (row round trip) | Headway generation is never exercised: it needs two vehicles on one route. |
 | Holding | `07-arrivals-departures-headways-holding.md` | AT-E2E-080 to 082, 096 | Only the early returns. No scenario configures a control stop, so no holding time is ever computed. |
 | Predictions | `08-prediction-generation.md` | AT-E2E-054, 070 to 075, 078, 079; AT-E2E-152 to 158 (recorded) | No existing Java test asserts a prediction *time* beyond "not before the report", or the ordering along the trip (AT-E2E-140 adds one, derived). The recorded scenarios give every prediction of the default generator for the vehicles of one trip, including those made while the vehicle waits at the terminal. No prediction across a trip boundary, no horizon boundary, no schedule-based predictions, no frequency-based trip, no alternative generator (Kalman, historical average, dwell models). |
@@ -3055,7 +3067,7 @@ the WMATA 5A fixture, pushed scripted AVL reports through
   and 14078 and f = 0.5 between stops 14078 and 15241, which is why those
   positions have more than six decimals. `golden-A` step 3 (38.95364,
   -77.444283) is the second vertex of stop path 1. `golden-D` step 2 (39.05,
-  -77.4) is a literal position about 10 km from the route.
+  -77.4) is a literal position about 11 km from the route.
 - The raw output is checked in as
   [`golden/wmata-5a-golden.txt`](golden/wmata-5a-golden.txt), one `key=value`
   line per fact, so a Go test can parse it instead of transcribing the tables
@@ -3384,7 +3396,7 @@ And every one of those predictions has trip `868588900`, is not schedule-based, 
 
 Given the engine state left by the preceding scenarios of this subsection
 And vehicle `golden-D`, which the engine has not seen before
-And the second report is about 10 km north of the route.
+And the second report is about 11 km north of the route.
 When these reports are processed in order, each with assignment ID `SE-08` and assignment type `BLOCK_ID`:
 
 | Step | Epoch time (ms) | Local time | Latitude | Longitude |
