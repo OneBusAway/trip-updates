@@ -989,7 +989,7 @@ to pass (PRED-035 owns the rule).
 MUST be a bound parameter, or be parsed to a number or a date first and then
 bound. This covers `r`, `v`, `s`, `beginDate`, `endDate`, `dateRange`, `numDays`,
 `beginTime`, `endTime`, `allowableEarly`, `allowableLate`, the `limit` of
-WEB-240 (an integer clamped to 1–1000), and any parameter added later. No part of
+WEB-066 (an integer clamped to 1–1000), and any parameter added later. No part of
 a request may become SQL text.
 *Source: derived; the report requirements of this section.*
 
@@ -2024,7 +2024,8 @@ of `schedule[]` show a heading
 
 **[WEB-171]** (Extended) `reports/scheduleVertStopsReport.jsp?a=<id>&r=<route>`
 MUST call `GET {api}/command/scheduleVertStops` and show the same data
-transposed: one header cell per element of `trip[]` (named as in WEB-170),
+transposed: one header cell per element of `trip[]` (named as in WEB-170,
+except that the word and the name are separated by a line break, not a space),
 and one row per element of `timesForStop[]` with `stopName` followed by
 `time[].timeStr`. The title is `Schedule for <routeName>` and each heading is
 `Direction: <directionId>, Service: <serviceName>`.
@@ -3576,6 +3577,8 @@ and (`R1`, 2/3) instead.
 
 - Covers: WEB-170, WEB-171
 - Source: derived from `scheduleHorizStopsReport.jsp`, `scheduleVertStopsReport.jsp`
+
+The header text is shown for the horizontal page; the vertical page puts a line break where the space is (WEB-171).
 
 | tripShortName | tripId | blockId | Header text |
 |---|---|---|---|

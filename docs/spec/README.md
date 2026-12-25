@@ -228,7 +228,7 @@ These are non-normative. Each section's "Porting notes" goes into detail.
 | The asynchronous batched database writer | Keep database latency off the matching path | A bounded channel per record type drained by a batching goroutine, with the same drop and back-pressure rules (02). |
 | `Module` threads named in configuration | Pluggable long-running tasks | Goroutines started from a registry keyed by the configured name. |
 | Class names in configuration selecting prediction, headway and holding generators | Pluggable algorithms | A registry of named implementations behind interfaces. Accepting the Java class names as aliases keeps existing configuration files working. |
-| `synchronized` on the vehicle state | Serialize processing per vehicle | A per-vehicle mutex or a per-vehicle worker. Reports for one vehicle SHOULD be processed in time order. The Java system guarantees that only with its default of one worker thread; with more, its only protection is to discard a report that is older than a later one already submitted for the same vehicle (at the queue, AVL-024) or not newer than the one last accepted for it (at the filter, AVL-037). |
+| `synchronized` on the vehicle state | Serialize processing per vehicle | A per-vehicle mutex or a per-vehicle worker. Reports for one vehicle SHOULD be processed in time order. The Java system guarantees that only with its default of one worker thread; with more, its only protection is to discard a report that is older than the one most recently submitted for the same vehicle (at the queue, AVL-024) or not newer than the one last accepted for it (at the filter, AVL-037). |
 | Settable system time | Playback and tests | A clock interface injected everywhere that reads the time. |
 | Ehcache, JCS and memcached history caches | Keep recent arrival/departure history for the alternative generators | In-memory maps with the retention rules of section 08. |
 | JSP pages | Server-rendered UI | Any server-side templates or a static front end over the REST API (13). |
@@ -312,9 +312,10 @@ the specification applies:
    floating-point arithmetic and on the order in which reports are processed.
    Section 15 proposes comparing a reimplementation with the Java system within
    stated tolerances, not for identical output.
-6. **One writer or two.** Whether the Java system and the Go system will ever
-   write to the same database, at the same time or one after the other, for
-   example during a gradual cut-over or a roll-back. If they will, the Go system has to allocate generated
+6. **One writer or two.** Whether a Java process will ever insert into a
+   database after the Go system has inserted into it, as happens when the two
+   run side by side during a gradual cut-over or when a cut-over is rolled
+   back. If it will, the Go system has to allocate generated
    row IDs exactly as the Java persistence layer does, in blocks taken from
    the same sequences (DATA-006 in section 01), or the two will collide. If
    the Java system never writes again once the Go system has started, that convention does not

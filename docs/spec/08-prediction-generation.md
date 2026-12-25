@@ -2326,7 +2326,7 @@ The walk ends because the block has no further trip.
   adds the stop time *and* the holding: 40000 + 15000 + 30000 + 40000 =
   125000; 125000 + 20000 + 100000 = 245000.
 - And: if the holding time is `A + 50000` (10000 ms, not greater than the stop time 15000), the times are those of AT-PRED-011.
-- And: with `transitclock.core.generateHoldingTimeWhenPredictionWithin = 60000` and system time `A + 1000`, the generator is also consulted once per prediction whose time is within 60000 ms of the system time (only `S1`, at 39000 ms), and a returned record is put in the holding-time cache and on the vehicle state; with the default 0 this never happens.
+- And: with `transitclock.core.generateHoldingTimeWhenPredictionWithin = 60000` and system time `A + 1000`, the generator is also consulted once per prediction whose time is within 60000 ms of the system time (only `S1`, at 39000 ms), and a returned record is put in the holding-time cache and on the vehicle state (the required result; a running Java Core fails at that step, Quirk under ARRDEP-154 in `07-arrivals-departures-headways-holding.md`); with the default 0 this never happens.
 
 #### AT-PRED-085 — Returned predictions are logged
 - Covers: PRED-081

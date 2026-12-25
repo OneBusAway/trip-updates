@@ -663,8 +663,9 @@ harness MUST be able to set the engine clock to an arbitrary
 epoch-millisecond value. After it is set, the engine clock MUST return exactly that value until it is
 set again; it does not advance. Rules that the owning sections tie to another
 time keep that time: a block-type assignment is resolved with the services
-active at the report's time (MATCH-280), while a trip short name is looked up
-among the services active at the engine clock (GTFS-329); the day key of the
+active at the report's time (MATCH-280), while a trip short name (also the
+fallback for a trip ID that no trip has) is looked up among the services
+active at the engine clock (GTFS-329); the day key of the
 arrival/departure cache is the day of the event (PRED-146).
 *Source: `applications/Core.java` `setSystemTime()`, `getSystemTime()`;
 `CoreHarness.java` `setNow()`.*
@@ -746,7 +747,7 @@ for a vehicle ID, a snapshot with at least these fields:
 |---|---|---|
 | Predictable | `VehicleState.isPredictable()` | |
 | Latest AVL report | `VehicleState.getAvlReport()` | Vehicle ID, time, location. Present for every vehicle that has reported, predictable or not. |
-| Assignment ID | `VehicleState.getAssignmentId()` | The block ID once the report's assignment has been resolved to a block, whatever its assignment type was. For a route assignment it is the route ID (MATCH-060). |
+| Assignment ID | `VehicleState.getAssignmentId()` | The block ID once the report's assignment has been resolved to a block, whatever its assignment type was. For a route assignment it is the route ID (MATCH-065). |
 | Match | `VehicleState.getMatch()` | Absent when the vehicle is not predictable. |
 | Match: trip ID, block ID, route ID, route short name | `getTrip().getId()`, `getBlock().getId()`, `getRoute().getId()`, `getRoute().getShortName()` | |
 | Match: stop path index | `getStopPathIndex()` | 0 for the first stop of the trip. |
@@ -1745,7 +1746,7 @@ work.
 Given the happy-path report for vehicle `v-match-dist`
 When the test reads the vehicle's match
 Then the match exists
-And the match's distance from the AVL location to the matched segment is less than the effective value of `transitclock.core.maxDistanceFromSegment` (60.0 m by default).
+And the match's distance from the AVL location to the matched segment is less than or equal to the effective value of `transitclock.core.maxDistanceFromSegment` (60.0 m by default; the Java test asserts ≤, while the matcher itself accepts only a distance strictly below the limit, `06-matching.md`).
 
 #### AT-E2E-034 — A matched vehicle has a schedule adherence value
 
@@ -1768,7 +1769,7 @@ Given the happy-path report for vehicle `v-match-proj`
 When the test reads the vehicle's match and latest AVL report
 Then the match exists
 And the match has a projected location
-And the distance between the projected location and the reported location, computed with the engine's own distance function (`03-utilities.md`, geometry), is less than the effective value of `transitclock.core.maxDistanceFromSegment`.
+And the distance between the projected location and the reported location, computed with the engine's own distance function (`03-utilities.md`, geometry), is less than or equal to the effective value of `transitclock.core.maxDistanceFromSegment` (as above).
 
 ### 6.5 Schedule adherence
 
@@ -2945,12 +2946,13 @@ No AVL: timeout
     general rule times a vehicle out when now is later than the last report
     plus `transitclock.timeout.allowableNoAvlSecs` (360 s): 1466438280000 +
     360 000 = 1466438640000 (12:04:00). If the engine treats the vehicle's
-    current stop as a wait stop, it additionally requires now to be later
+    current stop as a wait stop, the rule is instead that now is not earlier
+    than that instant and is also later
     than the scheduled departure there plus
     `transitclock.timeout.allowableNoAvlAfterSchedDepartSecs` (360 s); the
     latest scheduled departure that could apply is 12:03:00 at stop `13056`,
     giving 1466438580000 + 360 000 = 1466438940000 (12:09:00). 12:13:00 is
-    later than both (`06-matching.md`, timeouts).
+    later than both (MATCH-404 and MATCH-405 in `06-matching.md`).
     - Then the vehicle is not predictable and has no match
       `[derived: 06-matching.md; same end state as AT-E2E-027]`.
     - And the per-stop lookup for route `5A` at stops `14253`, `13056` and
@@ -3069,7 +3071,7 @@ the WMATA 5A fixture, pushed scripted AVL reports through
   and 14078 and f = 0.5 between stops 14078 and 15241, which is why those
   positions have more than six decimals. `golden-A` step 3 (38.95364,
   -77.444283) is the second vertex of stop path 1. `golden-D` step 2 (39.05,
-  -77.4) is a literal position about 10 km from the route.
+  -77.4) is a literal position about 10 to 11 km from the route.
 - The raw output is checked in as
   [`golden/wmata-5a-golden.txt`](golden/wmata-5a-golden.txt), one `key=value`
   line per fact, so a Go test can parse it instead of transcribing the tables
@@ -3398,7 +3400,7 @@ And every one of those predictions has trip `868588900`, is not schedule-based, 
 
 Given the engine state left by the preceding scenarios of this subsection
 And vehicle `golden-D`, which the engine has not seen before
-And the second report is about 10 km north of the route.
+And the second report is about 10 to 11 km north of the route.
 When these reports are processed in order, each with assignment ID `SE-08` and assignment type `BLOCK_ID`:
 
 | Step | Epoch time (ms) | Local time | Latitude | Longitude |

@@ -645,14 +645,27 @@ when it is older than the caller's freshness limit:
   by the agency's display name ascending (Java `String.compareTo`, null as
   empty string);
 - looking up one web agency for response building (`vehiclesDetails`, the
-  active-block endpoints, all-agency `predictionsByLoc`): never reload on age,
-  but if the agency ID is missing and the copy is older than 1 minute, reload
-  once and look again;
+  active-block endpoints, all-agency `predictionsByLoc`): in practice never
+  reload on age (the Java limit is 2 147 483 647 ms, about 24.9 days), but if
+  the agency ID is missing and the copy is older than 1 minute, reload once
+  and look again;
 - looking up an agency's host name for a service connection (API-046): reload
   when older than 30 seconds (`10-service-interfaces.md`, IPC-305).
 
 All three use the same copy and the same read time, so a reload triggered by
 one resets the age seen by the others.
+
+> **Quirk.** The ordered list returned by the first look-up is a separate
+> snapshot. Java rebuilds it from the copy only when the listing call itself
+> performs the reload (the copy is older than 5 minutes at that call) or when
+> no list has been built yet. A reload triggered by either of the other two
+> look-ups replaces the copy and resets the read time but leaves the list as
+> it was. `agencies` and all-agency `predictionsByLoc` then keep using the old
+> list, and the old web-agency objects with their cached display names and
+> agency records, until a listing call next finds the copy more than 5 minutes
+> old; while host-name look-ups keep reloading the copy more often than that,
+> the list is never rebuilt. A reimplementation SHOULD rebuild the ordered
+> list on every reload of the copy.
 
 A web agency's display name and its first GTFS agency record are fetched from
 the agency's Core with `ConfigInterface.getAgencies()` on first use and then
@@ -961,8 +974,8 @@ against the built classes.*
 
 **Quirk** — Neither interpretation uses the agency time zone: for the two
 endpoints `18:02` means 18:02 in the Core process's default zone, and for the
-unused epoch accessor it means 18:02 UTC. Both classes declare an unused
-`SimpleDateFormat` field.
+unused epoch accessor it means 18:02 UTC. Both classes declare a
+`SimpleDateFormat` field that no endpoint uses.
 
 ### 3.9 Number, time and location formatting
 
@@ -1074,7 +1087,10 @@ sorted "numerically": each ID is mapped to a sort key by locating its first
 run of decimal digits and left-padding that run with zeros to 8 digits (IDs
 without digits, and runs of 8 or more digits, are unchanged), and the IDs are
 ordered by comparing the sort keys as strings by UTF-16 code unit. Only the
-first digit run is padded. The IDs themselves are output unchanged.
+first digit run is padded. The IDs themselves are output unchanged. The sort
+is stable, so IDs with equal sort keys (`7` and `00000007`) keep the order in
+which the service returned them. (Java tests digits with `Character.isDigit`,
+which also accepts non-ASCII decimal digits.)
 *Source: `ApiIds.java` constructor; `utils/StringUtils.java`
 `sortIdsNumerically()`, `paddedName()`.*
 
@@ -2175,8 +2191,15 @@ discarding trailing empty pieces:
 
 With one piece, the piece is the stop specifier and there is no route (meaning
 "all routes at this stop"). With two or more, the first is the route specifier
-and the second the stop specifier. The `|` may arrive literally or
-percent-encoded as `%7C`.
+and the second the stop specifier. The value is split after URL decoding, so
+`%7C` and a literal `|` are equivalent once the value reaches the endpoint.
+
+> **Quirk.** In the packaged Java system a literal `|` does not reach the
+> endpoint: the servlet container rejects a request line that contains one
+> with its own status 400 page before any application code runs (observed
+> with Tomcat 10.1; nothing in the repository relaxes it). Clients therefore
+> send `%7C`. A reimplementation MAY accept a literal `|`.
+
 *Source: `TransitimeApi.java` `getPredictions()`
 (`routeStopStr.split("\\|")`).*
 
@@ -2664,7 +2687,10 @@ otherwise: nearby
 never records the refresh time, so the extents are re-collected on every
 request (cheap, because each web agency caches its agency record). Extents of
 agencies removed from `WebAgencies` are never dropped from the map until the
-process restarts.
+process restarts; once the web-agency copy has been reloaded without such an
+agency, an all-agency request for a location within range of its old extent
+fails as a whole with status 400. A reimplementation SHOULD drop the extent
+of an agency that is no longer in the table.
 
 ### 3.12 OpenAPI description
 
@@ -2747,7 +2773,7 @@ catalogued in `02-configuration-and-runtime.md`.
 
 There are no parameters for: the base path, the default format, the
 `maxDistance` ceiling (2000.0 m, a constant), the default `numPreds` values,
-the web-agency cache ages (5 min, 1 min), or CORS.
+the web-agency cache ages (5 min, 1 min, 30 s; API-047), or CORS.
 
 ## 5. Porting notes
 
@@ -2883,6 +2909,8 @@ Given the set-up of AT-API-003
 When `GET K/routes` is sent with `Accept: application/xml`
 Then the status is 200, the content type is `application/xml`, and the body
 starts with `<?xml` and contains `5A`.
+(This passes in the Java unit test and fails with status 500 in the packaged
+Java build; see the Quirk in "XML serialization".)
 
 #### AT-API-005 — agencies as JSON with no registered agencies
 - Covers: API-162
@@ -2902,6 +2930,8 @@ Given the set-up of AT-API-005
 When the same request is sent with `Accept: application/xml`
 Then the status is 200, the content type is `application/xml`, and the body
 starts with `<?xml`.
+(This passes in the Java unit test and fails with status 500 in the packaged
+Java build; see the Quirk in "XML serialization".)
 
 ### 6.2 Format, headers and serialization
 
@@ -3170,7 +3200,7 @@ Then the status is 400 and the body is exactly
 `Agency ID nosuch is not valid`.
 
 #### AT-API-027 — Error bodies for failures inside the guarded block
-- Covers: API-061, API-126, API-128, API-130, API-142
+- Covers: API-061, API-100, API-123, API-126, API-128, API-130, API-131, API-142
 - Source: derived
 
 Given the standard set-up and the stub behaviour in the second column
@@ -3608,7 +3638,9 @@ Given the standard set-up with `PredictionsInterface.get(pairs, n)` returning
 an empty list
 When each request is sent
 Then the operation is called with the listed pairs (route, stop; `—` = no
-route) and count.
+route) and count. The table writes `|` for readability; send it as `%7C`,
+because the Java system in its servlet container answers a literal `|` with
+the container's own 400 page (Quirk under API-111).
 
 | Query string | Pairs | Count |
 |---|---|---|

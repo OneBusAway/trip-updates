@@ -211,9 +211,10 @@ and of how the database was created. Three generations exist:
 | an older mapper version, PostgreSQL or Oracle (and the checked-in DDL, 3.30) | as above, but from one sequence `hibernate_sequence` with increment 1 shared by all tables |
 | the checked-in MySQL DDL | the eight `id` columns are `auto_increment`; the database assigns the ID |
 
-**This requirement matters only when a Java process and the port both insert
-rows into the same database** (at the same time or one after the other). A
-port that is the only program that ever inserts into these eight tables may use
+**This requirement matters only when a Java process may insert rows into a
+database after the port has inserted rows into it** (the two run side by side,
+or a cut-over is rolled back). A port that takes over for good, after which
+no Java process ever inserts into these eight tables, may use
 any unique-ID scheme, including identity columns, and can skip the rest of
 this requirement.
 

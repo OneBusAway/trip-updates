@@ -2141,7 +2141,7 @@ Then exactly these four records are created and stored, in this order, each with
 | arrival | 2 | `T0+240001` |
 | departure | 2 | `T0+255001` |
 
-And exactly the same four records are produced when `S1` and `S2` are hidden stops, when they are not schedule-adherence stops, and when the schedule has no times for them (only the scheduled time on the records can differ, per ARRDEP-091).
+And exactly the same four records are produced when `S1` and `S2` are hidden stops, when they are not schedule-adherence stops, and when the schedule has no times for them (only the scheduled time on the records can differ, per ARRDEP-091). For stops without schedule times this is the required result; the Java system fails for such a stop once the trip has been read back from the database (ARRDEP-091 and the Quirk on untimed stops under MATCH-260).
 
 Arithmetic: `beginTime = 0`, `endTime = 330002`; `b = 1`, `e = 330001`; `zeros = 0`; `total = ETT((1,500),(3,500)) = 50000 + 10000 + 110000 + 50000 = 220000`; `elapsed = 330001 − 1 − 0 = 330000`; `speedRatio = 1.5`. `cur` = stop path 1, `end` = stop path 3. `t = ETT((1,500),(1,1000)) = 50000` → arrival `1 + round(75000)`. `t = 60000` → departure `1 + 90000`. `t = 160000` → arrival `1 + 240000`. `t = 170000` → departure `1 + 255000`. Then `cur` = stop path 3, which is not earlier than `end`.
 
@@ -2316,7 +2316,7 @@ Each row is applied to a vehicle whose trip counter is 5.
 | arrival, stop path 1 | 20 | 6 |
 | departure, stop path 1 | 20 | 6 |
 
-And a record created while the trip counter is 6, when the vehicle's trip start-time map has an entry `6 → T0+120000`, has frequency start time `T0+120000`; when the map has no entry for 6 it has a null frequency start time.
+And a record created while the trip counter is 6, when the vehicle's trip start-time map has an entry `6 → T0+120000`, has frequency start time `T0+120000`; when the map has no entry for 6 it has a null frequency start time. (With the default trip-history class the Java system fails on a record that has a frequency start time, Quirk under ARRDEP-094; the record described is the required result, and is what Java produces with the scheduled trip-history class.)
 
 #### AT-ARRDEP-041 — Terminal departure events
 
@@ -2673,6 +2673,8 @@ When a departure of `V1` from `S2` is created
 Then `V1` has no current holding time
 And the holding-time cache still returns `H` for stop `S2` and vehicle `V1`.
 
+Note: the cache contents and the vehicle's current holding time are the required results. In a running Java Core the holding-time cache cannot be created, so the step that would store `H` fails and the vehicle never receives a holding time (Quirk under ARRDEP-154).
+
 #### AT-ARRDEP-068 — Simple generator
 
 - Covers: ARRDEP-152, ARRDEP-175
@@ -2697,6 +2699,8 @@ Then a record with `holdingTime = T0+600000` and `hasD1 = false` is returned, pu
 And it is not queued for the database.
 
 And for any prediction the simple generator produces nothing; and a departure of `V1` from `S4` leaves `V1`'s current holding time in place.
+
+Note: as in AT-ARRDEP-067, putting the record in the holding-time cache and on the vehicle state is the required result; a running Java Core fails at that step (Quirk under ARRDEP-154).
 
 #### AT-ARRDEP-069 — Control stop entries
 
@@ -2756,7 +2760,7 @@ And a departure from stop 14253 (stop path 0) is stored with time **1 466 438 11
 And an arrival at stop 13056 (stop path 1) is stored with time 1 466 438 580 000 and no scheduled time.
 
 Given vehicle `golden-D`, matched at the same terminal stop by a report at 1 466 438 100 000
-And a second report at 1 466 438 340 000, about 10 km from the route, which produces no match and leaves the terminal match as the vehicle's current match
+And a second report at 1 466 438 340 000, about 10 to 11 km from the route, which produces no match and leaves the terminal match as the vehicle's current match
 When its third report, at `T` = 1 466 438 580 000 and located at stop 13056, is matched at the end of stop path 1
 Then `P` = 1 466 438 340 000, the time of the unmatched report
 And a departure from stop 14253 (stop path 0) is stored with time **1 466 438 340 000**, scheduled time 1 466 438 100 000 and schedule adherence −240 000

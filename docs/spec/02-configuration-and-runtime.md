@@ -452,7 +452,8 @@ created. Cannot create another one.` and leaves the first in place. *Source:
 > has been written (step 3); step 8 constructs every optional module with a
 > null agency ID; step 9 then fails in the first service interface with a
 > null-dereference (the agency ID of the new interface object is compared
-> with the null argument), which is the "abort" of RUN-050. The module
+> with the null argument), which is the "abort" of RUN-050; the interface
+> object has already been exported and bound as `null-PredictionsInterface`. The module
 > threads started in step 8 keep running in a process that has no Core
 > object. A reimplementation SHOULD treat a missing agency ID as fatal
 > before step 3 and exit with a non-zero status.
@@ -2631,7 +2632,7 @@ And the error `No agencyId specified for when creating Core.` is logged
 And `isCoreApplication()` is false.
 
 Given the Core executable is started with no agency ID, a reachable database and `transitclock.core.pidDirectory = /tmp/tc/`
-Then the Java system writes `/tmp/tc/null.pid`, logs the error above, logs `No optional modules to start up.`, and then logs a null error from the start of the first service interface; no service interface is registered and the process is not terminated (quirk under RUN-041)
+Then the Java system writes `/tmp/tc/null.pid`, logs the error above, logs `No optional modules to start up.`, and then logs a null error from the start of the first service interface; by then that interface (Predictions) has been exported and bound under the name `null-PredictionsInterface`, the other seven are not started, and the process is not terminated (quirk under RUN-041)
 And a reimplementation SHOULD instead exit with a non-zero status before writing the process-ID file.
 
 #### AT-RUN-021 — Core boots against the fixture and is a singleton

@@ -2670,6 +2670,7 @@ Then the status is 200, the `Content-Type` is `application/xml`, and the body st
 
 Given the vehicle record: id `4012`; position (38.9012, −77.0369); heading 95; last AVL time 1699999990000; block `B5`; route short name `5A`; route name `5A - Dulles`; direction `0`; trip `T100` with headsign `L'Enfant Plaza`, first stop `S1`, last stop `S9`; `tripStartEpochTime` 1699999200000; not at a layover; next stop `S3`; distance of next stop along the trip 1234.56 m; distance to next stop 78.04 m
 When `GET …/command/siri/vehicleMonitoring?v=4012` is requested as XML at API clock 1700000000000
+(This test describes the specified XML contract; the packaged Java build answers an XML request with status 500 — Quirk "XML serialization" in `11-rest-api.md`.)
 Then the document has these values at these element paths below `Siri/ServiceDelivery`:
 
 | Path | Value |

@@ -2019,6 +2019,8 @@ Given the default zone UTC and a process started during 2026:
 | `httpDate` | 784111777000 | any | `Sun, 06 Nov 1994 08:49:37 GMT` |
 | `httpDate` | 0 | any | `Thu, 01 Jan 1970 00:00:00 GMT` |
 
+Note: "zone in effect" is the zone the formatter uses. Against the Java classes each zone needs its own process whose default zone was set before the `Time` class was first used, and no text naming a zone may have been parsed earlier in that process (the two Quirks under UTIL-061).
+
 ### Clocks
 
 #### AT-UTIL-025 — Settable system time and the playback interval timer

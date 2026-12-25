@@ -1046,6 +1046,9 @@ the previously kept stop time of the trip:
 logged when its departure is earlier than its arrival, or when its arrival or
 departure is earlier than the previous time. The stop time is kept unchanged:
 the importer does **not** repair, interpolate or reject out-of-order times.
+For a merged stop time ([GTFS-140]) these checks, and the update of
+[GTFS-142], use the arrival and departure of the current input row (after
+[GTFS-139]), not the arrival taken over from the previous row.
 *Source: `gtfs/GtfsData.java` `processStopTimesForTrip()`.*
 
 **[GTFS-142]** (Core) The *previous time* is 0 before the first stop time of a
@@ -1883,8 +1886,8 @@ problems through the log at three levels and keeps going wherever it can:
 
 | Level | Meaning | Examples |
 |---|---|---|
-| error | Data is wrong and something was dropped or left wrong | missing required column or value; unparseable row; stop time before the previous one; first stop without departure; stop more than 250 m from its shape; supplemental row with no target |
-| warning | Data is suspicious and was adjusted | trip on an unknown route; trip on an expired service; same stop twice in a row; stop between the allowed distance and 250 m from its shape; route with no trips; headsign changed |
+| error | Data is wrong and something was dropped or left wrong | missing required column or value; unparseable row; stop time before the previous one; first stop without departure; stop 250 m or more from its shape; supplemental row with no target |
+| warning | Data is suspicious and was adjusted | trip on an unknown route; trip on an expired service; same stop twice in a row; stop farther than the allowed distance but less than 250 m from its shape; route with no trips; headsign changed |
 | info | Progress and statistics | one line per phase with elapsed time |
 
 There is no summary count and no "strict" mode. *Source: throughout
@@ -2186,7 +2189,7 @@ likely use. It runs against the snapshot.
    find the pattern's candidate stop: walk the pattern's stop paths in order,
    and take a stop as the new best when its distance to `loc` is less than the
    best so far **plus 40 m** (so a later stop wins over an earlier one unless it
-   is more than 40 m farther). If the pattern's **last** stop qualifies as the
+   is 40 m or more farther). If the pattern's **last** stop qualifies as the
    new best under that rule, the pattern has no candidate (riders cannot board
    there). If the best is farther than `maxDistance`, the pattern has no
    candidate.
@@ -3375,7 +3378,7 @@ Throughout: default wait 10 000 ms, maximum speed 97 km/h (`maxSpeed` =
 |---|---|---|---|---|
 | no row (created as −1, −1) | yes | none | config 0, travel times 0 | 0, 0 |
 | 0, 0 | yes | none | config 1, travel times 1 | 1, 1 |
-| 3, 5 | no | none | config 0, travel times 6 | 3, 5 |
+| 3, 5 | no | none | config 0, travel times 6 (Java fails instead if revision 0 already holds trips, Quirk under [GTFS-076]) | 3, 5 |
 | no row | yes | 1 | config 1, travel times 0 | 1, 0 |
 | 3, 5 | no | 7 | config 7, travel times 6 | 3, 5 |
 

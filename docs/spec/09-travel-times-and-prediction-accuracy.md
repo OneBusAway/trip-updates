@@ -444,7 +444,9 @@ when outputs are compared.
 > differ, a `speed` of 0. The first-crossing quotient is then +infinity, which
 > Java converts to the largest 64-bit integer, and adding it to `p1.time`
 > wraps around to a large negative vertex time. The result can still have the
-> expected number of elements, with meaningless values. A reimplementation
+> expected number of elements, and the values can look plausible (the wrap
+> cancels when differences are narrowed to 32 bits), so such a sample is not
+> caught by the checks of TT-025 and TT-061. A reimplementation
 > SHOULD drop a sample in which any pair of match points has `seg2 < seg1`.
 
 **[TT-045]** (Extended) Multi-segment stop path: segment times and speed
@@ -565,7 +567,8 @@ from the list filed under (`T`'s trip pattern ID, `i`):
 
 > **Quirk.** For start times more than 24 hours apart (possible when one of
 > them is past 24:00:00) the result is negative, which beats every other
-> candidate and is labelled `TRIP`.
+> candidate and is labelled `TRIP` (or `SERVC` when it is chosen by step 3 of
+> TT-070).
 
 **[TT-072]** (Extended) When a record was chosen, the new
 `TravelTimesForStopPath` for (`T`, `i`) MUST be built field by field:
@@ -1355,8 +1358,8 @@ offered to TT-174 with:
 *Source: `core/predAccuracy/NextBusPredictionAccuracyModule.java` `processExternalPredictionsForRoute()`.*
 
 > **Quirk.** A pending prediction without a trip ID makes the trip comparison
-> of TT-176 fail with a null dereference if an event with the same key ever
-> arrives.
+> of TT-176 fail with a null dereference if an event with the same key and
+> the same arrival/departure kind ever arrives.
 
 ## 4. Configuration
 
@@ -1813,6 +1816,8 @@ Given the active configuration has trip `T1` with stop paths to stops `A`, `B`, 
 | (`T1`, 3, `D`) — index beyond the trip | no |
 | (`T1`, 1, `X`) — stop at index 1 is now `B` | no |
 
+Note: for the last two rows the Java job can hang while it logs the error (Quirk under TT-060); "not used" is the required result.
+
 #### AT-TT-023 — Choosing the donor trip and the HowSet
 
 - Covers: TT-070, TT-074
@@ -1933,7 +1938,7 @@ Then the rows written are the same as with the default page size of 50000.
 | `OK -allowableFromMean ten` | message on standard error, exit status −1 |
 | `OK` with `-f NaN` instead | error, non-zero exit status, no output file (Java runs and exits with status 0) |
 | `OK -e 06-19-2016` | error, non-zero exit status, no output file (Java runs and exits with status 0) |
-| `OK`, with `agency.txt` or `stop_times.txt` missing from `/gtfs` or holding only a header | error, non-zero exit status, no output file |
+| `OK`, with `agency.txt` or `stop_times.txt` missing from `/gtfs` or holding only a header | error, non-zero exit status, no output file (Java ends with an uncaught error and status 1; for `stop_times.txt` it does so after writing output files that hold only a header) |
 
 #### AT-TT-041 — Detecting that `stop_times.txt` needs sorting
 

@@ -526,7 +526,7 @@ immediate scalars), and `PredictablePercentageOfBlocks` = `fraction`
 ### 3.7 Active blocks monitor
 
 **[OPS-022]** (Extended) The active blocks monitor never triggers and never
-sets a message or stats. At most once per 60 seconds (measured from the
+sets a message or stats. When more than 60 seconds have passed (measured from the
 monitor's creation and then from its last report) it reports the metric
 `PercentageActiveBlockCount` = (number of currently active blocks) /
 (number of blocks in the loaded configuration), or 0 when there are no active
@@ -1654,7 +1654,10 @@ In Java, two Cores on one host share the registry on
 `10-service-interfaces.md`) and must be given different
 `transitclock.rmi.secondaryRmiPort` values. Their log directories and PID
 files differ without configuration, because both paths contain the agency ID
-(RUN-161, RUN-051).
+(RUN-161, RUN-051). The bundled `ehcache.xml` gives every Core the same
+cache persistence directory, which one process locks, so each Core on a
+shared file system also needs its own copy of that file with a different
+directory.
 The web agency record carries only a host name, so the API tier reaches every
 Core through the single registry port configured in the API tier's own
 `transitclock.rmi.rmiPort`; Cores given different registry ports cannot all
@@ -1895,7 +1898,8 @@ Invariant afterwards: the agency database holds a complete new configuration
 revision and an initial travel-times revision derived from the schedule, and
 the single active-revisions record names that pair. Without `-storeNewRevs`
 the data is stored but the active-revisions record is unchanged, and Core
-keeps using the previous pair. A failed import MUST NOT change the
+keeps using the previous pair (which revision the data is stored under, and
+when the Java import then fails, is in GTFS-076 and its Quirk). A failed import MUST NOT change the
 active-revisions record. Details: `04-gtfs-import.md`.
 *Source: `docs/setup.md` §6; `quickstart.sh` step 6.*
 
@@ -2790,7 +2794,7 @@ follows its SHOULD gives `mbta-core` and `mbta` for the directories
 #### AT-OPS-045 — Which old files are compressed
 - Covers: OPS-053
 - Source: derived from OPS-053.
-- Given: each file is old.
+- Given: each file is old; each row is a separate case with its own directory.
 
 | File name | Size | Result |
 |---|---|---|
@@ -3047,7 +3051,8 @@ vehicleId,time,justTime,latitude,longitude,speed,heading,assignmentId,assignment
 - Covers: OPS-116
 - Source: derived from OPS-116 and `docker/postgres-init.sh`.
 - Given: a PostgreSQL server with superuser `postgres` and an existing empty
-  database `wmata`; `TRANSITCLOCK_DB_PASSWORD` = `pw1`.
+  database `wmata` (`POSTGRES_USER` = `postgres`, `POSTGRES_DB` = `wmata`);
+  `TRANSITCLOCK_DB_PASSWORD` = `pw1`.
 - When: the init script runs.
 - Then: exit status 0; role `transitclock` exists, can log in with password
   `pw1`, and owns database `wmata`; database `web` exists and is owned by
@@ -3236,8 +3241,8 @@ yields and are not asserted here.
   further 30 s `GET http://localhost:8080/api/v1/key/ci-smoke/agency/1/command/routes`
   returns a response with a non-empty body (the status may be an error,
   since there is no database); neither the response nor the container log
-  reports a class-version error or a failure to initialize the API
-  application.
+  reports a class-version error, and the response does not report a failure
+  to initialize the API application.
 
 ## 7. Open questions
 

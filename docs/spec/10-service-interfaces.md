@@ -1160,10 +1160,14 @@ report, each field is copied from the report with the stated conversion.
 
 A vehicle snapshot is built from the vehicle's state at the moment Core
 finishes processing one of its reports. "The match" below is the vehicle's
-current match (see `06-matching.md`); "the adjusted match" is the match moved
-back to the end of the previous stop path when the match lies exactly at the
-start of a stop path, so that a vehicle standing at a stop is described by the
-stop it is at rather than the one after it.
+current match (see `06-matching.md`); "the adjusted match" is the result of
+`getMatchBeforeStopIfAtStop()` there (MATCH-150, MATCH-151): the match moved
+back to the end of the previous stop path when the vehicle is at the stop at
+the beginning of its stop path, which means its at-stop record names the same
+trip and the previous stop path (the vehicle is less than
+`transitclock.core.afterStopDistance` past that stop). A vehicle standing at
+a stop, or just leaving it, is then described by that stop rather than the
+one after it.
 
 **[IPC-222]** (Core) `IpcVehicle` has these fields.
 *Source: `ipc/data/IpcVehicle.java` constructor `IpcVehicle(VehicleState)`.*
@@ -2934,6 +2938,11 @@ only: S3 is the requested stop, and S4 is no longer flagged.
   `getHoldTime("S2", absent)` and `getHoldTime("S2", absent, absent)` the Java
   system fails with an internal error (Quirk under IPC-190) and a
   reimplementation following the SHOULD returns absent.
+- Note: the results for the calls that reach the holding-time cache are the
+  required ones. In a running Java Core that cache cannot be created once a
+  history cache has been used, which happens during start-up, so those calls
+  fail with a transport error (second Quirk under IPC-190); the Java rows can
+  be reproduced only with the server object on its own.
 
 #### AT-IPC-073 — Cached stop-path predictions filter on algorithm and ignore dates
 - Covers: IPC-201, IPC-289
@@ -2948,15 +2957,19 @@ only: S3 is the requested stop, and S4 is no longer flagged.
   it is both; with `startdate` = `T0` and `enddate` = `T0` + 1 (an interval
   containing neither) it is still both; with (`t100`, 3, …) it is an empty
   list.
+- Note: these are the required results. The Java system cannot reach this
+  state: its stop-path prediction cache cannot be created, so every call
+  fails with a transport error (Quirk under IPC-201).
 
 #### AT-IPC-074 — Monitor summary string
 - Covers: IPC-210, IPC-211, IPC-212, IPC-290
 - Source: derived
 - Given `transitclock.enableSystemMonitoring` is unset, and of the four
-  monitors only the AVL feed monitor and the active blocks monitor currently
-  report a problem, with messages `M1` and `M4`
+  monitors only the AVL feed monitor and the database queue monitor currently
+  report a problem, with messages `M1` and `M3` (the active blocks monitor
+  never reports one, OPS-022)
 - When a client calls `ServerStatus.monitor()` and `ServerStatus.get()`
-- Then `monitor()` returns the string ` M1 M4` (each message preceded by one
+- Then `monitor()` returns the string ` M1 M3` (each message preceded by one
   space); `get()` returns four monitor results in the order AVL feed,
   predictability, database queue, active blocks, each with a non-absent
   `stats` map. When no monitor reports a problem `monitor()` returns absent.

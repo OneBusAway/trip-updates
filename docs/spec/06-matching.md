@@ -459,7 +459,8 @@ is schedule-based or unpredictable ends the test with "not problematic".
 **[MATCH-061]** (Legacy) When MATCH-060 rejects a match and
 `transitclock.core.emailMessagesWhenAssignmentGrabImproper` (boolean, default
 false) is true, an additional error is logged with the e-mail marker, at most
-once per vehicle per 30 minutes of AVL time.
+once per vehicle per 30 minutes of AVL time (only for a report strictly more
+than 30 minutes after the one that last caused it).
 *Source: `core/AvlProcessor.java` `shouldSendMessage()`.*
 
 **[MATCH-065]** (Extended) **Matching to a route.** Given a route ID:
@@ -1570,8 +1571,10 @@ null or has no assignment ID. Otherwise, by assignment type:
   (5400 s) of leeway before its start (MATCH-291 with
   `allowableBefore = 5400`, `allowableAfterStart = −1`). Return the kept block,
   or none (with an error logged) if no service ID has such a block.
-- **`TRIP_ID`**: look up the trip by ID; return its block, or none if the trip
-  does not exist or has no block.
+- **`TRIP_ID`**: look up the trip with the trip lookup of GTFS-329
+  (`04-gtfs-import.md`): by trip ID and, if no trip has that ID, by trip short
+  name among the trips of the currently active service IDs. Return its block,
+  or none if no trip is found or it has no block.
 - **`TRIP_SHORT_NAME`**: look up the trip by short name among trips of the
   currently active service IDs (see `04-gtfs-import.md`, "The
   configuration snapshot (`DbConfig`)"); return its block, or none.
@@ -2007,7 +2010,9 @@ unknown), first that is not NaN of:
 1. the heading of the matched segment, unless there is no match or the match's
    stop path ends at a layover stop;
 2. the heading of the newest AVL-history entry that has a heading (MATCH-103),
-   considering only entries newer than 2 minutes before the **wall clock**;
+   considering only entries not older than 2 minutes by the **wall clock**
+   (entry time ≥ wall clock − 120 000 ms; the scan stops at the first older
+   entry);
 3. if the current match is a layover and the AVL location is within 200.0 m of
    the layover stop and the trip has a next stop path: the heading of the
    first segment of the next stop path.
@@ -3524,7 +3529,7 @@ And the arrival and the departure recorded at S3 in the second run have no sched
 | `BLOCK_ID` `block-unknown` | active service IDs `[weekday]`; no such block | none |
 | `BLOCK_ID` `block-42` | active service IDs `[yesterday, today]`; both define the block; `yesterday`'s is not active with 5400 s leeway, `today`'s is | `today`'s block |
 | `TRIP_ID` `trip-1` | trip `trip-1` belongs to block `block-99` | block `block-99` |
-| `TRIP_ID` of an unknown trip | — | none |
+| `TRIP_ID` of an unknown trip | no trip has that ID, and none has it as its short name | none |
 | `TRIP_SHORT_NAME` `short-A` | the trip with that short name belongs to block `block-7` | block `block-7` |
 
 #### AT-MATCH-121 — An inactive block is still returned when it is the only one
@@ -4076,7 +4081,7 @@ And no vehicle event is created.
 - Source: recorded (`golden/wmata-5a-golden.txt`, sequence `golden-D` steps 1–3; compare `golden-F` step 2)
 
 Given vehicle `golden-D`, matched by a report at 1 466 438 100 000 at the terminal stop 14253 (trip index 1, stop path 0, a layover and wait stop), with temporal difference 0
-When a report at 1 466 438 340 000 at (39.05, −77.4), about 10 km from the route, is processed
+When a report at 1 466 438 340 000 at (39.05, −77.4), about 10 to 11 km from the route, is processed
 Then the matcher returns no match (MATCH-030 step 3); `numberOfBadMatches` becomes 1, which is not over the limit of 2
 And the vehicle is still predictable on block `SE-08`; its current match is still the terminal match (AVL time 1 466 438 100 000, temporal difference 0)
 And no vehicle event is created, and no predictions, arrivals or departures are generated for this report
