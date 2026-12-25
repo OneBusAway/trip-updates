@@ -138,8 +138,9 @@ milliseconds). `ref` is a date; only its time of day in seconds
    `m1`'s stop path is a wait stop: `tt = waitAdjust(tt, m1's path)`.
 5. Unless the block is no-schedule and both matches have the same stop path
    index and `m1` is nearer the start of the path than `m2`: step to the next
-   stop path; while that path is earlier than `m2`'s path (ARRDEP-064 defines
-   "earlier"): `tt += pathTravelTime + stopTime` of that path; if it is a wait
+   stop path (ARRDEP-065, stepping time `ref`); while that path is earlier
+   than `m2`'s path (ARRDEP-064 defines "earlier"):
+   `tt += pathTravelTime + stopTime` of that path; if it is a wait
    stop, `tt = waitAdjust(tt, path)`; step again.
 6. `tt += fromBegin(m2)`.
 
@@ -169,8 +170,9 @@ Java does not clamp a negative `ETT` to 0, and a reimplementation MUST NOT
 either, or its times differ by 1 ms from the Java system's on such stop paths
 (AT-ARRDEP-073). On a stop path of length 0 (stop path 0 usually is) `segLen`
 is 0 and the divisions give NaN; `idx` and both partial terms are then 0 (see
-the Porting note under MATCH-238), so `ETT` between two positions on it is
-`0 − pathTravelTime + 0`. That is 0 when the path's travel time is 0, as it is
+the Porting note under MATCH-238), so `toEnd` is the path travel time less
+its first segment's time and `ETT` between two positions on it is minus the
+first segment's time. That is 0 when that time is 0, as it is
 for the zero-length stop path 0 of the recorded fixture
 (`golden/wmata-5a-golden.txt`, `CONFIG`: one segment of 0 ms).
 

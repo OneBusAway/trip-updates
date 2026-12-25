@@ -1416,7 +1416,7 @@ a report:
 | attribute `id` | vehicle ID | |
 | `lat`, `long` | latitude, longitude | rounded to 5 places |
 | `heading` | heading | |
-| `speed` with attribute `unit` | speed | × 0.27777777777778 when `unit` is `Km/Hour`; any other unit is logged as an error and the value used unconverted |
+| `speed` with attribute `unit` | speed | parsed as a 32-bit float; when `unit` is `Km/Hour`, widened to 64 bits, multiplied by the 64-bit constant 0.27777777777778 and narrowed back to 32 bits (`float32(float64(speed) * 0.27777777777778)`); any other unit is logged as an error and the value used unconverted |
 | `time` | GPS time | epoch seconds × 1000 |
 
 `power` and `odometer` must be present but are unused. Source tag `Zonar`. No
@@ -1850,7 +1850,10 @@ do reliably, see AVL-117 and the quirk under AVL-122).
 
 **Porting note — HTTP.** `net/http` decodes gzip transparently when the caller
 does not set `Accept-Encoding` itself; that satisfies steps 3 and 6 of AVL-052
-without advertising `deflate`. Set `http.Client.Timeout` or a dialer and
+without advertising `deflate`. For a module that has turned compression off,
+disable the transparent decoding so that no `Accept-Encoding` is sent, and
+decompress a response marked `Content-Encoding: gzip` in the caller (step 6
+still applies). Set `http.Client.Timeout` or a dialer and
 response-header time-out for AVL-052 step 2, and apply the same client to the
 GTFS-realtime fetch (see the quirk under AVL-073). `file:` URIs need a
 separate code path.
@@ -1889,7 +1892,8 @@ required of `Time.parse`.
 **Porting note — 32-bit floats.** Speed and heading are 32-bit throughout, and
 unit conversions (km/h, mph, knots) are done in 32-bit arithmetic. Use
 `float32` for the multiplication if stored values must match the Java system
-digit for digit.
+digit for digit. The one exception is Zonar (AVL-192), which multiplies in
+64 bits and then narrows.
 
 **Porting note — JMS, Barefoot, AmigoCloud, SQS.** These need client libraries
 (JMS, ZeroMQ, socket.io 0.9, AWS) for services that are obsolete or

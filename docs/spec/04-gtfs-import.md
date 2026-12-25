@@ -71,7 +71,10 @@ complete set of travel times. An import always produces a new one.
 **Stop path.** The piece of a trip pattern that leads *to* one stop: the stop,
 its position in the pattern, and the polyline (a list of latitude/longitude
 points) from the previous stop to this stop. The first stop path of a pattern
-leads from nowhere to the first stop and has zero or near-zero length.
+leads to the first stop. By default it runs from the first point of the shape
+to that stop and can have substantial length; it has zero length when the
+shape starts at the stop, when the first stop is too far from the shape, or
+with `-trimPathBeforeFirstStopOfTrip` (GTFS-224, GTFS-226).
 
 **Trip pattern.** A distinct ordered list of stop paths on one shape. Many trips
 share one trip pattern. In GTFS terms: all trips with the same `shape_id`, the
@@ -3756,7 +3759,8 @@ the 64-bit value.
   (0 + 5554.174 + 27624.497 + 4391.075 + 151.304, before rounding). For the
   second pattern the six stop-path lengths are not in the recording; computed
   from 3.19 with the parameters above they are 0.000, 427.463, 5060.478,
-  35934.995, 68102.607 and 72732.079, which sum to the recorded total.
+  35934.995, 68102.607 and 72732.079, which sum, before rounding, to the
+  recorded total.
 
 #### AT-GTFS-094 — Recorded: trip 868588900, its schedule times and stop-path flags
 - Covers: [GTFS-135], [GTFS-145], [GTFS-146], [GTFS-147], [GTFS-148], [GTFS-149], [GTFS-155], [GTFS-156], [GTFS-157], [GTFS-158], [GTFS-162], [GTFS-170]

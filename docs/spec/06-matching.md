@@ -73,10 +73,11 @@ match. Only predictable vehicles get arrivals, departures and predictions.
 stop of a trip) where the vehicle may leave the route geometry while the
 driver takes a break. A *wait stop* is a stop the vehicle must not leave before
 its scheduled departure time. They are two separate flags on a stop path, set
-at import (`04-gtfs-import.md`). By default the first stop of every trip that
-has a schedule has both flags and no other stop has either, but each flag can
-be set or cleared on its own by supplemental data, so a stop can be a layover
-stop without being a wait stop and a wait stop without being a layover stop.
+at import; GTFS-146 and GTFS-147 in `04-gtfs-import.md` give the exact rules.
+Typically the first stop of a trip that has a schedule has both flags and
+other stops have neither, but each flag can be set or cleared on its own by
+supplemental data, so a stop can be a layover stop without being a wait stop
+and a wait stop without being a layover stop.
 Every rule in this section names the flag it tests; neither flag implies the
 other.
 
@@ -2526,7 +2527,7 @@ When schedule adherence is verified
 Then a `No match` event is created whose description starts with `Vehicle had schedule adherence of ` and ends with ` which is beyond acceptable limits. Therefore vehicle made unpredictable.`
 And MATCH-050 is run with the current report
 And with an adherence of −5 399 999 ms instead, no `No match` event is created and the vehicle stays predictable.
-If the match is at a wait stop, a `Not leaving terminal` event is created in both cases (AT-MATCH-013).
+If the match is at a wait stop with `atStop` set, a `Not leaving terminal` event is created in both cases (AT-MATCH-013).
 
 #### AT-MATCH-013 — Not leaving terminal
 

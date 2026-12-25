@@ -1713,11 +1713,15 @@ PRED-234, including both Quirks under PRED-231, with these differences: `alt` co
 (PRED-211); the trip start time passed to PRED-220 is the time bucket
 (PRED-150) of the AVL report's time; the look-back limit defaults to 30 days
 (same property name as step 3; see §4); `h` is *not* reversed, so it runs
-newest to oldest; and instead of PRED-233, when `|100 × (result − alt) / alt| >`
-the percentage threshold (no ms threshold) a *vehicle event* of type
-`Prediction variation` is written (`06-matching.md` owns vehicle events) with
-`predictable = true`, `becameUnpredictable = false` and a description ending
-`Kalman predicts : <result> Super predicts : <alt>`.
+newest to oldest; and instead of PRED-233, when `pct` (computed exactly as in
+PRED-233, division first) `>` the percentage threshold (no ms threshold) a
+*vehicle event* of type `Prediction variation` is written (`06-matching.md`
+owns vehicle events) with `predictable = true`, `becameUnpredictable = false`
+and the description
+`Predictions for <cursor> have more that a <threshold> difference. Kalman predicts : <result> Super predicts : <alt>`,
+where `<threshold>` is the percentage threshold and `<cursor>` is Java's
+debugging text for the cursor,
+`Indices [blockId=…, tripId=…, tripIndex=…, stopPathIndex=…, segmentIndex=…]`.
 *Source: `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl.java`.*
 
 **Quirk.** Because `h` is not reversed in the frequency variant, setting
@@ -1754,6 +1758,10 @@ Also, the frequency variant asks with a key that includes a time bucket while
 the reference cache (PRED-166) stores models under keys without one, so the
 frequency variant finds a model only with a cache backend that buckets by time
 (§5).
+Also, on every path except the one where the model returns a prediction, the
+frequency variant asks the fallback chain for `base` twice. When dwell
+records are stored (PRED-083) each call queues one, so Java writes two
+identical records. A reimplementation SHOULD ask once.
 
 ### 3.20 Bias adjusters
 

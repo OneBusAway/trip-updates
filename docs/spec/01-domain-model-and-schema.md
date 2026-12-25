@@ -462,7 +462,8 @@ contract. Two conversions are used:
   180/π).
 
 `cos` and `atan2` are Java's `Math.cos` and `Math.atan2`, whose results are
-within one unit in the last place of the exact value; `sqrt` is the exactly
+within one (`cos`) or two (`atan2`) units in the last place of the exact
+value; `sqrt` is the exactly
 rounded IEEE square root (`Math.sqrt`).
 
 > **Porting note** — In Go write `x * 0.017453292519943295` (or
@@ -732,8 +733,8 @@ empty string, `"0"`, `"true"`, `"yes"`, `"2"` are all false.
 *Source: `Calendar.java` `isSetToTrue()`.*
 
 **[DATA-041]** (Core) `startDate` and `endDate` are parsed with the date
-format supplied by the import (GTFS `yyyyMMdd`, interpreted in the JVM default
-zone, i.e. the agency zone). If a date cannot be parsed, an error is logged and
+format supplied by the import (GTFS `yyyyMMdd`, interpreted in the agency
+time zone; GTFS-106). If a date cannot be parsed, an error is logged and
 **the current time is used instead**; the row is still created. The same rule
 applies to `CalendarDates.date`.
 *Source: `Calendar.java` constructor; `CalendarDate.java` constructor.*
@@ -782,7 +783,7 @@ Table `Routes` — configuration; primary key `(configRev, id)`.
 | `id` | `string(60)` | no | PK; GTFS `route_id` |
 | `color` | `string(10)` | yes | GTFS `route_color` |
 | `textColor` | `string(10)` | yes | GTFS `route_text_color` |
-| `routeOrder` | `int` | yes | GTFS extension `route_order`; null when not configured |
+| `routeOrder` | `int` | yes | route order. The importer always stores a value (GTFS-097), so null occurs only in rows it did not write |
 | `hidden` | `bool` | no | GTFS extension; hide from public UI |
 | `type` | `string(2)` | yes | GTFS `route_type` as text |
 | `description` | `string(1024)` | yes | GTFS `route_desc` |
@@ -830,6 +831,12 @@ is null (callers then fall back to the global setting; see `06-matching.md`).
 The assigned route orders are not written back to the database.
 *Source: `Route.java` `getRoutes()`, `atBeginning()`, `atEnd()`.*
 
+Step 2 changes nothing for rows written by the importer, which stores an
+order for every route (GTFS-097). For that reason the Quirk under GTFS-325 in
+`04-gtfs-import.md` tells a reimplementation to leave the renumbering out; one
+that does so reads null orders as they are, and the in-memory orders of
+AT-DATA-020 do not apply to it.
+
 > **Quirk** — The code intends three bands: `routeOrder < 1000` "at the
 > beginning", `routeOrder >= 1 000 000` "at the end", everything else
 > renumbered from 1000. But `atEnd()` tests the *constant*
@@ -860,9 +867,12 @@ with `atBeginning(r)` = `routeOrder != null and routeOrder < 1000` and
 *Source: `Route.java` `routeComparator`.*
 
 > **Quirk** — The comparator never returns 0 for two distinct routes in steps
-> 1–2 (equal route orders give −1 one way and 1 or −1 the other), so it is not
-> a consistent total order when route orders tie. Sorting remains
-> deterministic for a given input order only with a stable sort.
+> 1–2 (equal route orders give −1 in both directions in step 1 and 1 in both
+> directions in step 2), so it is not a consistent total order when route
+> orders tie. Sorting remains deterministic for a given input order only with
+> a stable sort. The Quirk under GTFS-098 in `04-gtfs-import.md` requires a
+> reimplementation to break such ties by padded name instead (step 4); that
+> replaces the last row of AT-DATA-021.
 
 **[DATA-054]** (Core) The following derived views of a route are computed
 from the trip patterns of the route held in the in-memory configuration
@@ -1004,8 +1014,8 @@ that ID, the import appends `_loop` until the ID is unique in the trip (GTFS-170
 `pathLength` to the sum of `distance` (DATA-021) between consecutive locations
 (0 for a single location). The number of segments is `locations − 1`. The
 "stop location" / "end of path location" is the last location of the list
-(which is the shape point nearest the stop, not necessarily the stop's own
-coordinates). `length()` recomputes the same sum on demand and returns `NaN`
+(which is the point of the shape matched to the stop, not necessarily the
+stop's own coordinates; GTFS-224). `length()` recomputes the same sum on demand and returns `NaN`
 (after logging an error) when the locations were never set.
 *Source: `StopPath.java` `setLocations()`, `getNumberSegments()`, `getStopLocation()`, `getEndOfPathLocation()`, `length()`.*
 
@@ -1039,7 +1049,10 @@ means "use the route-level or global value" (see `06-matching.md`).
 - **Full equality** — additionally `layoverStop`, `waitStop`,
   `scheduleAdherenceStop`, `lastStopInTrip`, `breakTime`, `tripPatternId`,
   `pathLength` (bit-wise), the locations list and the segment-vector list.
-  `maxDistance` and `maxSpeed` are not compared.
+  `maxDistance` and `maxSpeed` are not compared. In Java the segment vectors
+  define no equality of their own and are compared by identity, so two
+  separately loaded stop paths are never fully equal; nothing in this
+  specification depends on that.
 
 *Source: `StopPath.java` `basicEquals()`, `basicHashCode()`, `equals()`, `hashCode()`.*
 
@@ -1189,7 +1202,7 @@ Table `Trips` — configuration; primary key `(configRev, tripId, startTime)`.
 | `tripId` | `string(60)` | no | PK; GTFS `trip_id` |
 | `startTime` | `int` | no | PK; seconds into day of the first departure. Part of the key because `frequencies.txt` can create several trips with one `trip_id` |
 | `endTime` | `int` | yes | seconds into day of the last arrival |
-| `tripShortName` | `string(60)` | yes | GTFS `trip_short_name` |
+| `tripShortName` | `string(60)` | yes | GTFS `trip_short_name`, or the value the importer derives when the column is empty (GTFS-121) |
 | `directionId` | `string(60)` | yes | |
 | `routeId` | `string(60)` | yes | the "proper" route ID (parent route when route merging is configured), else GTFS `route_id` |
 | `routeShortName` | `string(60)` | yes | |
@@ -1569,8 +1582,8 @@ Table `FareRules` — configuration; **every column is part of the primary key**
 | `destinationId` | `string(60)` | no | empty string when not specified |
 | `containsId` | `string(60)` | no | empty string when not specified |
 
-**[DATA-100]** (Core) `Frequency` rows are a verbatim copy of
-`frequencies.txt` and are read back with `getFrequencies(configRev)`
+**[DATA-100]** (Core) `Frequency` rows are a copy of the rows of
+`frequencies.txt` that the importer keeps (GTFS-130) and are read back with `getFrequencies(configRev)`
 (unordered). How they expand into trips is specified by DATA-084 and
 `04-gtfs-import.md`.
 *Source: `Frequency.java`. Tests: `FrequencyTest`.*
@@ -1689,8 +1702,9 @@ returns the i-th element (index error if out of range);
 
 **[DATA-124]** (Core) `clone(newTravelTimesRev)` of a `TravelTimesForStopPath`
 produces a new unsaved row equal in every field except `travelTimesRev` (and
-with no `id`). It is used to carry schedule-based times forward into a new
-travel-times revision.
+with no `id`). It is used to carry a trip's existing times forward into a new
+travel-times revision for a stop path without history (TT-073 in
+`09-travel-times-and-prediction-accuracy.md` owns that rule).
 *Source: `TravelTimesForStopPath.java` `clone()`.*
 
 **[DATA-125]** (Core) `isValid()` of a `TravelTimesForStopPath` is true when
@@ -1878,8 +1892,8 @@ arrivals, departures or predictions of its own.
 *Source: `AvlReport.java` `ignoreBecauseInConsist()`.*
 
 **[DATA-139]** (Core) Two derived-copy operations exist: copy with a new GPS
-time (all other fields, including `timeProcessed`, copied) — used to
-synthesise a report when a vehicle on layover times out; and copy with a new
+time (all other fields, including `timeProcessed`, copied), which nothing
+in the Java calls; and copy with a new
 `(assignmentId, assignmentType)`. Neither changes the original.
 *Source: `AvlReport.java` constructors `AvlReport(AvlReport, Date)`, `AvlReport(AvlReport, String, AssignmentType)`.*
 
@@ -2048,7 +2062,8 @@ unspecified and a database error is logged and yields "no value" (null).
 **[DATA-158]** (Extended) `getTripShortName()` resolves the trip by `tripId`
 in the in-memory configuration and returns its short name; null when the trip
 is unknown or when called outside the Core process (an error is logged).
-`getStop()` resolves `stopId` the same way.
+`getStop()` resolves `stopId` in the in-memory configuration without that
+guard; it is for use inside the Core process only.
 *Source: `ArrivalDeparture.java` `getTripShortName()`, `getStop()`.*
 
 **[DATA-159]** (Extended) The text form, written to the arrivals/departures
@@ -2432,7 +2447,7 @@ filter on it):
 | `PREDICTION_VARIATION` | `Prediction variation` | `08-prediction-generation.md` |
 | none | the literal text given in IPC-152 | `10-service-interfaces.md` (`setVehicleUnpredictable`) |
 
-*Source: `VehicleEvent.java` constants.*
+*Source: `VehicleEvent.java` constants; `ipc/servers/CommandsServer.java` `setVehicleUnpredictable()` for the last row.*
 
 **[DATA-216]** (Core) Creating a vehicle event MUST (1) truncate the
 description to its first 500 characters, (2) write the text form to the log
@@ -2532,9 +2547,8 @@ value never fails the insert. `blockId` and `routeId` are not truncated.
 Table `DbTest` — a single non-null `int` column `id` (primary key). It
 holds no data of value.
 
-**[DATA-230]** (Extended) The database connectivity check
-(`14-operations-and-tooling.md`, "DbTest") uses three operations on this
-table: write a row with a given `id` in its own transaction (rolled back and
+**[DATA-230]** (Extended) The database monitor (OPS-026 in
+`14-operations-and-tooling.md`) uses three operations on this table: write a row with a given `id` in its own transaction (rolled back and
 re-raised on failure), read all rows, and delete all rows returning the
 count. Each opens and closes its own connection, logs failures and re-raises
 them.
@@ -2858,14 +2872,15 @@ choices pull in opposite directions.
    same tables.
 8. The revision discipline: configuration rows are never updated in place,
    except `Trips.travelTimes_id`, which a travel-time update repoints (TT-084 in
-   `09-travel-times-and-prediction-accuracy.md`); a new `configRev` or `travelTimesRev` is written in full and then
+   `09-travel-times-and-prediction-accuracy.md`), and the `ConfigRevision`
+   record, which a re-import of the same revision overwrites (GTFS-297); a new `configRev` or `travelTimesRev` is written in full and then
    `ActiveRevisions` is switched (3.2).
 9. The two Java-serialized columns (DATA-007), **if** any Java process reads
    the configuration tables. The Java Core, GTFS importer and travel-time
-   updater do. A search of the web UI and REST API modules found no direct
-   use of the `Block` or travel-time entities: they obtain configuration
-   through the Core's remote interface, and report SQL touches only scalar
-   columns. On that evidence `Blocks.routeIds` and
+   updater do. A search of the web UI and REST API modules found no read of
+   the `Block` or travel-time tables: they obtain configuration, including
+   travel-time objects, through the Core's remote interface, and report SQL
+   touches only scalar columns. On that evidence `Blocks.routeIds` and
    `TravelTimesForStopPaths.travelTimesMsec` are read only by Java Core-side
    programs.
    So a Go Core that replaces the Java Core for an agency can write those two
@@ -3656,9 +3671,9 @@ for the database with `time = n`, `avlTime = t`, `vehicleId = v1`,
 `supervisor` all null; and one info-level log line beginning `VehicleEvent [`
 is written.
 
-The thirteen vehicle event-type strings and the two prediction event-type
-strings stored by the system are exactly those tabulated in DATA-215 and
-DATA-190 (compare character for character, including the capital letters in
+The thirteen constant vehicle event-type strings, the literal event type of
+IPC-152 and the two prediction event-type strings stored by the system are
+exactly those tabulated in DATA-215 and DATA-190 (compare character for character, including the capital letters in
 `Assignment Grabbed`, `Assignment Changed` and `AVL Conflict`).
 
 #### AT-DATA-077 — Persisted vehicle state
@@ -4068,7 +4083,7 @@ has 2 segments:
 
 | Segment | Length (m, ±0.0005) | Heading (degrees, ±0.0001) |
 |---|---|---|
-| 0 | 251.288 | 90.2789 |
+| 0 | 251.2885 | 90.2789 |
 | 1 | 5302.885 | 92.3266 |
 
 and its length is 5554.1735019 m (± 0.000001; the exact double of the Java

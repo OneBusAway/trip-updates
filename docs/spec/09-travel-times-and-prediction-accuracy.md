@@ -85,8 +85,9 @@ one.
 its numbers came from. The values, from weakest to strongest, are `SPEED`
 (default speed, no schedule), `SCHED` (interpolated from the schedule), `SERVC`
 (history of a trip with a different service ID), `TRIP` (history of another
-trip with the same service ID) and `AVL` (history of the trip itself). The
-first two are assigned at GTFS import; this section assigns the last three.
+trip with the same service ID) and `AVL` (history of the trip itself). GTFS
+import assigns `SCHED` (GTFS-270) and this section assigns the last three;
+nothing in the Java assigns `SPEED`.
 
 **Pending prediction.** A sampled prediction held in memory by a prediction
 accuracy module until the predicted event happens or the prediction goes
@@ -1441,9 +1442,8 @@ Used by the prediction accuracy modules:
   lexically smallest trip ID.
 - **Porting note — numeric types.** Travel and stop times are 32-bit
   milliseconds; epoch times are 64-bit. `Statistics.mean` sums in 32 bits and
-  can wrap for long lists of large values; Go code that wants bit-identical
-  output must use `int32` arithmetic there, otherwise a 64-bit sum is the
-  safer choice. In TT-044 match-point distances are 32-bit floats and the
+  can wrap for long lists of large values; TT-100 and TT-101 require that
+  wrapping sum, so use `int32` arithmetic there. In TT-044 match-point distances are 32-bit floats and the
   Java speed is a 32-bit float quotient that is then used in 64-bit
   divisions. In Go that is
   `speed := float64(float32(p2.dist-p1.dist) / float32(p2.time-p1.time))`
@@ -1478,9 +1478,10 @@ Used by the prediction accuracy modules:
   the stops sampled differ from run to run. Tests should inject the random
   source.
 - **Porting note — output files.** The `ScheduleGenerator` writers pad fields
-  with spaces for human readability and do not quote. If the output is meant
-  to be fed back into a GTFS reader, a Go implementation may write standard
-  CSV instead, provided the values are the same.
+  with spaces for human readability and do not quote. TT-133 and TT-134 fix
+  that layout byte for byte (AT-TT-046), so a general CSV writer, which
+  neither pads nor leaves these fields unquoted in every case, cannot be used
+  for these two files.
 
 ## 6. Acceptance tests
 

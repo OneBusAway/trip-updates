@@ -286,8 +286,9 @@ when `v` is absent or empty, respond with the plain text body
 ### 3.4 Page frame and navigation
 
 **[WEB-020]** (Extended) Every page MUST be rendered inside a common frame. The
-data endpoints and plain-text responses are not pages and have none. The frame
-has:
+data endpoints and plain-text responses are not pages and have none, and
+neither do the three dead files `map/map.jsp`, `map/testMap.html` and
+`error/messageOnlyError.jsp` (WEB-030). The frame has:
 
 1. A header bar. Its brand link goes to the context root. When `a` equals
    the identifier of an active web agency the header shows that agency's
@@ -2248,12 +2249,13 @@ one route and stop, with parameters `a`, `r`, `d` (direction), `s` (stop),
 `GET {api}/command/routesDetails?r=<r>[&d=<d>][&s=<s>]`, poll
 `GET {api}/command/vehiclesDetails?r=<r>&s=<s>&numPreds=2` with the
 back-off of WEB-204 starting at 2000 ms, show predictions for the stop
-(`GET {api}/command/predictions?rs=<r>|<s>&numPreds=2`) and refresh them every
-20 000 ms. When `d` is given, it MUST leave out every destination (`dest`
+(`GET {api}/command/predictions?rs=<short name>|<s>&numPreds=2`, where
+`<short name>` is the route's short name in the `routesDetails` response) and
+refresh them every 20 000 ms. When `d` is given, it MUST leave out every destination (`dest`
 element) whose `dir` is not `d`, because one stop can serve both directions.
 When `userLat` and `userLon` are both given, it MUST show the user there;
 otherwise it MUST follow the device's position. 1200 ms
-after load it MUST zoom in around the stop, the following stop, the user and the
+after it has drawn the `routesDetails` response it MUST zoom in around the stop, the following stop, the user and the
 next predicted vehicle, by at most 4 zoom levels and not beyond level 18. The
 vehicle is left out when including it would need a zoom level below 15.
 No page links to it.
@@ -2907,6 +2909,8 @@ And the body shows the empty state `Choose a report`
 
 When `GET reports/apiCalls/index.jsp?a=1` is requested
 Then the response contains the 24 links of the table in WEB-024, in that order
+(the Java shows the label `Begin Date:` where the table has `Block Details`;
+Quirk under WEB-024)
 And every link except `Agencies` carries `?a=1`
 And the `Agencies` link carries no query string
 And the body shows the empty state `Choose an API call`

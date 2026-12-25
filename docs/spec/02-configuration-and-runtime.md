@@ -615,7 +615,8 @@ again), `Core.populateCaches()`, `HibernateUtils.getSession()`.*
 > **Quirk.** With `transitclock.db.dbName` unset and no connection URL in the
 > database configuration file, the name is null and the built URL ends in
 > `/null` (RUN-103). `DbTest` and `AvlReportsFromDbToCsv` use the same form of
-> session and have the same fault. `docs/setup.md` §8 launches Core exactly that way while
+> session and have the same fault, and `ScheduleGenerator` reads its history
+> without the fallback too (Quirk under TT-120). `docs/setup.md` §8 launches Core exactly that way while
 > stating that the name falls back to the agency ID; the shipped
 > `docker-compose.yml` does set `transitclock.db.dbName`.
 > A reimplementation MUST use one rule everywhere: `transitclock.db.dbName`
@@ -805,9 +806,9 @@ Apart from an external signal, these code paths end a running Core process
 
 None of these paths flushes the write pipeline either; the shutdown action of
 RUN-075 does run, because all of them go through the normal JVM exit.
-*Source: `Core.main()` (the shutdown hook is the only shutdown code); every
-`System.exit(` call under `transitclock/src/main/java/org/transitclock/`
-outside `applications/` other than `Core`: `gtfs/DbConfig.java`,
+*Source: `Core.main()` (the shutdown hook is the only shutdown code); the
+`System.exit(` calls under `transitclock/src/main/java/org/transitclock/`
+in classes that run inside a Core process: `gtfs/DbConfig.java`,
 `utils/threading/NamedThread.java`, `utils/threading/BoundedExecutor.java`,
 `avl/PlaybackModule.java`, `avl/BatchCsvAvlFeedModule.java`,
 `avl/BatchGtfsRealtimeModule.java`, `avl/BarefootPlaybackModule.java`,
