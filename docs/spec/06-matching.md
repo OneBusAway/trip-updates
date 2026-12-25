@@ -1819,7 +1819,7 @@ initially as shown.
 | `arrivalToStoreToDb`, `lastArrivalTime` (0) | | none | owned by `07-arrivals-departures-headways-holding.md` |
 | `headway`, `holdingTime` | | none | owned by `07-arrivals-departures-headways-holding.md` |
 | `tripCounter` (0), trip-start-time map (empty) | | | frequency-based trips; MATCH-355 |
-| `isCanceled` | bool | false | set by the schedule-based predictions module; cleared by MATCH-343 |
+| `isCanceled` | bool | false | set by the schedule-based predictions module (PRED-096) and by the cancel-trip command, cleared by the re-enable command (IPC-153) and by MATCH-343 |
 
 *Source: `core/VehicleState.java`.*
 
@@ -4074,7 +4074,7 @@ And no vehicle event is created.
 - Source: recorded (`golden/wmata-5a-golden.txt`, sequence `golden-D` steps 1–3; compare `golden-F` step 2)
 
 Given vehicle `golden-D`, matched by a report at 1 466 438 100 000 at the terminal stop 14253 (trip index 1, stop path 0, a layover and wait stop), with temporal difference 0
-When a report at 1 466 438 340 000 at (39.05, −77.4), about 10 km from the route, is processed
+When a report at 1 466 438 340 000 at (39.05, −77.4), about 11 km from the route, is processed
 Then the matcher returns no match (MATCH-030 step 3); `numberOfBadMatches` becomes 1, which is not over the limit of 2
 And the vehicle is still predictable on block `SE-08`; its current match is still the terminal match (AVL time 1 466 438 100 000, temporal difference 0)
 And no vehicle event is created, and no predictions, arrivals or departures are generated for this report

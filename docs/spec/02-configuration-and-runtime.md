@@ -800,7 +800,7 @@ Apart from an external signal, these code paths end a running Core process
 | Out of memory in a named thread | −1 | RUN-083 |
 | Out of memory in a task of the bounded AVL executor | −1 | `03-utilities.md` |
 | A batch or playback AVL module reaches the end of its input (`BatchCsvAvlFeedModule`, `BatchGtfsRealtimeModule`, `PlaybackModule`, `BarefootPlaybackModule`, `via.BatchCsvAvlFeedModule`) | 0 | `05-avl-ingestion.md` |
-| `PlaybackModule` given a start or end time that is empty where one is required or cannot be parsed | −1 | `05-avl-ingestion.md` |
+| `PlaybackModule` given a start or end time that cannot be parsed (an empty value where one is required included) or that is later than the wall clock (AVL-121) | −1 | `05-avl-ingestion.md` |
 | `custom.bullrunner.BullrunnerPlaybackModule` given a start time that is in the future or cannot be parsed (Legacy) | −1 | this row |
 | `calAmp.CalAmpAvlModule` cannot open its socket (Extended) | −1 | `05-avl-ingestion.md` |
 
@@ -1092,7 +1092,7 @@ type as known at the call site:
 | `Prediction` | predictions selected for storage | `08-prediction-generation.md` |
 | `Match` | matches not at a stop | `06-matching.md` |
 | `PredictionAccuracy` | prediction accuracy samples | `09-travel-times-and-prediction-accuracy.md` |
-| `MonitoringEvent` | evaluations of a triggered monitor | `14-operations-and-tooling.md` |
+| `MonitoringEvent` | evaluations of a monitor that is triggered or has just cleared (OPS-007) | `14-operations-and-tooling.md` |
 | `VehicleEvent` | vehicle events | `06-matching.md` |
 | `VehicleState` | per-report vehicle state snapshot | `06-matching.md` |
 | `Object` (generic) | everything else: headways, holding times, per-stop-path predictions, prediction events | `07-…`, `08-…` |
@@ -1481,7 +1481,7 @@ component:
 | Write pipeline | queue level rises or falls across a threshold; database connection lost | RUN-126, RUN-127, RUN-133 |
 | Named threads / modules | a worker thread ends with an unexpected error | RUN-083 |
 | Timeout handler | error in the timeout scan | `06-matching.md` |
-| AVL executor, AVL client, polling AVL modules, JMS client | queue rejection or unexpected processing/feed errors | `05-avl-ingestion.md` |
+| AVL executor, AVL client, polling AVL modules, JMS client, AmigoCloud module | queue rejection or unexpected processing/feed errors | `05-avl-ingestion.md` |
 | AVL processor | improper assignment grab (when `transitclock.core.emailMessagesWhenAssignmentGrabImproper`) | `06-matching.md` |
 | Arrival/departure generation | an arrival/departure time too far from the AVL time (`transitclock.arrivalsDepartures.allowableDifferenceBetweenAvlTimeSecs`) | `07-arrivals-departures-headways-holding.md` |
 | Arrival/departure record | trip short name requested outside a Core process | `01-domain-model-and-schema.md` |
@@ -1641,7 +1641,7 @@ The production sample notes that the JDBC batch size should evenly divide
 |---|---|---|---|---|---|---|
 | `transitclock.arrivalsDepartures.allowableDifferenceBetweenAvlTimeSecs` | int | `86400` (`1 * Time.SEC_PER_DAY`) | s | `core/ArrivalDepartureGeneratorDefaultImpl` | An arrival/departure whose time differs from the AVL report time by this much or more is treated as an error and logged (ARRDEP-097). | Core |
 | `transitclock.arrivalsDepartures.maxStopsBetweenMatches` | int | `12` | stops | `core/ArrivalDepartureGeneratorDefaultImpl` | Upper limit on the number of stops for which arrivals/departures are generated between two consecutive matches. | Core |
-| `transitclock.arrivalsDepartures.maxStopsWhenNoPreviousMatch` | int | `1` | stops | `core/ArrivalDepartureGeneratorDefaultImpl` | When a vehicle has just become predictable, how many earlier stops still get arrival/departure times. | Core |
+| `transitclock.arrivalsDepartures.maxStopsWhenNoPreviousMatch` | int | `1` | stops | `core/ArrivalDepartureGeneratorDefaultImpl` | Back-fill on a first match happens only when the match is on the block's first trip at a stop path index strictly between 0 and this value; the default 1 disables it (ARRDEP-071). | Core |
 
 #### `transitclock.autoBlockAssigner.*` (6 rows)
 
@@ -1667,7 +1667,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.avl.authenticationUser` | string | *none* | — | `avl/PollUrlAvlModule` | HTTP basic-authentication user for polled AVL feeds; unset means no authentication. | Core |
 | `transitclock.avl.barefoot.port` | int | `1235` | TCP port | `custom/traccar/TraccarBarefootAVLModule` | Port of the Barefoot map-matching server that the Traccar-Barefoot module sends samples to. | Legacy |
 | `transitclock.avl.barefoot.server` | string | `"127.0.0.1"` | host | `custom/traccar/TraccarBarefootAVLModule` | Host of the Barefoot map-matching server that the Traccar-Barefoot module sends samples to. | Legacy |
-| `transitclock.avl.barefoot.subscribe.minprobability` | double | `0.1` | probability 0–1 | `custom/barefoot/BarefootAVLModule` | Barefoot map-match results with a lower probability are discarded. | Legacy |
+| `transitclock.avl.barefoot.subscribe.minprobability` | double | `0.1` | probability 0–1 | `custom/barefoot/BarefootAVLModule` | Barefoot map-match candidates are used only when their probability is strictly above this (AVL-188). | Legacy |
 | `transitclock.avl.barefoot.subscribe.port` | int | `1235` | TCP port | `custom/barefoot/BarefootAVLModule` | Port of the Barefoot server the Barefoot AVL module subscribes to. | Legacy |
 | `transitclock.avl.barefoot.subscribe.server` | string | `"127.0.0.1"` | host | `custom/barefoot/BarefootAVLModule` | Host of the Barefoot server the Barefoot AVL module subscribes to. | Legacy |
 | `transitclock.avl.bullrunner.playbackEndTime` | string | `"08-09-2018 23:00:00"` | date-time `MM-dd-yyyy HH:mm:ss` | `custom/bullrunner/BullrunnerPlaybackModule` | Registered but never read; no effect. The playback has no end. | Legacy |
@@ -1699,9 +1699,9 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.avl.minLatitude` | float | `15.0` | degrees | `configData/AvlConfig` | AVL reports south of this latitude are rejected. | Core |
 | `transitclock.avl.minLongitude` | float | `-135.0` | degrees | `configData/AvlConfig` | AVL reports west of this longitude are rejected. | Core |
 | `transitclock.avl.minSpeedForValidHeading` | double | `1.5` | m/s | `configData/AvlConfig` | Below this reported speed the heading of an AVL report is treated as unknown. | Core |
-| `transitclock.avl.minTimeBetweenAvlReportsSecs` | int | `5` | s | `configData/AvlConfig` | A report arriving sooner than this after the vehicle's previous report is dropped. | Core |
+| `transitclock.avl.minTimeBetweenAvlReportsSecs` | int | `5` | s | `configData/AvlConfig` | A report whose GPS time is less than this many whole seconds after the vehicle's last processed report is not processed; it only replaces the vehicle's current report and refreshes the vehicle cache (AVL-038). | Core |
 | `transitclock.avl.nextbus.agencyNameForFeed` | string | *none* | — | `avl/NextBusAvlModule` | Agency name used in NextBus feed requests; unset means use the agency ID. | Extended |
-| `transitclock.avl.nextbus.apiClockSkewMsecs` | int | `0` | ms | `avl/NextBusAvlModule` | Correction added when deriving GPS time from the NextBus `secsSinceReport` attribute. | Extended |
+| `transitclock.avl.nextbus.apiClockSkewMsecs` | int | `0` | ms | `avl/NextBusAvlModule` | Correction subtracted when deriving GPS time from the NextBus `secsSinceReport` attribute. | Extended |
 | `transitclock.avl.nextbus.url` | string | `"http://webservices.nextbus.com/service/publicXMLFeed"` | URL | `avl/NextBusAvlModule` | URL of the NextBus public XML feed. | Extended |
 | `transitclock.avl.nextbus.useTripShortNameForAssignment` | boolean | `false` | — | `avl/NextBusAvlModule` | Use the trip short name instead of the block from the NextBus feed as the vehicle assignment. | Extended |
 | `transitclock.avl.numThreads` | int | `1` | threads | `avl/AvlExecutor` | Number of worker threads that process AVL reports. | Core |
@@ -1764,17 +1764,17 @@ The production sample notes that the JDBC batch size should evenly divide
 |---|---|---|---|---|---|---|
 | `transitclock.core.afterStopDistance` | double | `50.0` | m | `configData/CoreConfig` | How far past a stop a vehicle may be and still be considered at the stop. | Core |
 | `transitclock.core.agencyId` | string | null | — | `configData/AgencyConfig` | Identifier of the agency this process serves; default database name, log directory component and service-registry name (RUN-040). | Core |
-| `transitclock.core.allowableBadAssignments` | int | `0` | count | `core/AvlProcessor` | Number of consecutive reports with a missing or bad assignment for which the vehicle keeps its previous assignment. | Core |
+| `transitclock.core.allowableBadAssignments` | int | `0` | count | `core/AvlProcessor` | How many reports carrying an assignment that is not valid (AVL-042) a predictable vehicle may receive while keeping its current assignment; MATCH-081 gives the exact rule. | Core |
 | `transitclock.core.allowableEarlyDepartureTimeForLoggingEvent` | int | `60` | s | `configData/CoreConfig` | A terminal departure earlier than this creates a vehicle event. | Core |
-| `transitclock.core.allowableEarlyForLayoverSeconds` | int | `3600` (`60 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | How early a vehicle may be and still be matched to a layover. | Core |
-| `transitclock.core.allowableEarlySeconds` | int | `900` (`15 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | A predictable vehicle found to be earlier than this is made unpredictable. | Core |
+| `transitclock.core.allowableEarlyForLayoverSeconds` | int | `3600` (`60 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | How long before its start time a trip counts as currently active (MATCH-290). The name is historical; nothing layover-specific reads it. | Core |
+| `transitclock.core.allowableEarlySeconds` | int | `900` (`15 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Early bound on the temporal match of a predictable vehicle; a match outside it is rejected (MATCH-204), and repeated failures make the vehicle unpredictable (MATCH-030). | Core |
 | `transitclock.core.allowableEarlySecondsForInitialMatching` | int | `600` (`10 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | How early a vehicle may be when first matched to its block assignment. | Core |
 | `transitclock.core.allowableEarlyTimeForEarlyDepartureSecs` | int | `300` (`5*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Maximum earliness for a vehicle that has left a layover to be treated as an early departure rather than as moving within the layover. | Core |
 | `transitclock.core.allowableLateAtTerminalForLoggingEvent` | int | `60` (`1*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | A vehicle still at a terminal this long after its scheduled departure creates a vehicle event. | Core |
 | `transitclock.core.allowableLateDepartureTimeForLoggingEvent` | int | `240` (`4*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | A terminal departure later than this creates a vehicle event. | Core |
-| `transitclock.core.allowableLateSeconds` | int | `5400` (`90 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | A predictable vehicle found to be later than this is made unpredictable. | Core |
+| `transitclock.core.allowableLateSeconds` | int | `5400` (`90 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Late bound on the temporal match of a predictable vehicle; a match outside it is rejected (MATCH-204), and repeated failures make the vehicle unpredictable (MATCH-030). | Core |
 | `transitclock.core.allowableLateSecondsForInitialMatching` | int | `1200` (`20 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | How late a vehicle may be when first matched to its block assignment. | Core |
-| `transitclock.core.allowableNumberOfBadMatches` | int | `2` | count | `configData/CoreConfig` | Number of consecutive failed spatial/temporal matches after which a predictable vehicle is made unpredictable. | Core |
+| `transitclock.core.allowableNumberOfBadMatches` | int | `2` | count | `configData/CoreConfig` | Number of consecutive failed spatial/temporal matches a predictable vehicle is allowed; one more makes it unpredictable (with the default, the third; MATCH-030). | Core |
 | `transitclock.core.arrivalDepartureGeneratorClass` | string | `"org.transitclock.core.ArrivalDepartureGeneratorDefaultImpl"` | Java class name | `core/ArrivalDepartureGeneratorFactory` | Selects the arrival/departure generator implementation; the default names the Core implementation. | Extended |
 | `transitclock.core.avlHistoryMaxSize` | int | `20` | reports | `configData/CoreConfig` | Number of AVL reports kept per vehicle. | Core |
 | `transitclock.core.beforeStopDistance` | double | `50.0` | m | `configData/CoreConfig` | How far before a stop a vehicle may be and still be considered to have arrived. | Core |
@@ -1806,7 +1806,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.core.headwayGeneratorClass` | string | `"org.transitclock.core.HeadwayGeneratorDefaultImpl"` | Java class name | `core/HeadwayGeneratorFactory` | Selects the headway generator implementation. | Extended |
 | `transitclock.core.holdingTimeGeneratorClass` | string | null | Java class name | `core/holdingmethod/HoldingTimeGeneratorFactory` | Selects the holding-time generator; unset disables holding times. | Extended |
 | `transitclock.core.ignoreInactiveBlocks` | boolean | `true` | — | `core/AvlProcessor` | A block assignment that is not currently active is ignored without examining its trips. | Extended |
-| `transitclock.core.layoverDistance` | double | `2000.0` | m | `configData/CoreConfig` | How far from a layover stop a vehicle may be and still match to it. | Core |
+| `transitclock.core.layoverDistance` | double | `2000.0` | m | `configData/CoreConfig` | Minimum radius within which a vehicle matches a layover that is not the first stop of the block (MATCH-105); also a limit in arrival/departure generation (ARRDEP-022). | Core |
 | `transitclock.core.longDistanceDeadheadingSpeed` | float | `10.0` | m/s | `configData/CoreConfig` | Assumed speed for long deadheads. | Core |
 | `transitclock.core.matchHistoryMaxSize` | int | `20` | matches | `configData/CoreConfig` | Number of matches kept per vehicle. | Core |
 | `transitclock.core.maxDistanceForAssignmentGrab` | double | `10000.0` | m | `core/AvlProcessor` | A vehicle must match its route within this distance to take an assignment from another vehicle. | Core |
@@ -1821,7 +1821,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.core.maxTravelTime` | int | `1800000` (`30 * Time.MS_PER_MIN`) | ms | `core/TravelTimeDetails` | Registered but never read; no effect (`08-prediction-generation.md`, PRED-190). | Extended |
 | `transitclock.core.minDistanceForDelayed` | double | `60.0` | m | `configData/CoreConfig` | A vehicle that travels less than this in `timeForDeterminingDelayedSecs` is flagged delayed. | Core |
 | `transitclock.core.minDistanceForNoProgress` | double | `60.0` | m | `configData/CoreConfig` | A vehicle that travels less than this in `timeForDeterminingNoProgress` is made unpredictable. | Core |
-| `transitclock.core.onlyNeedArrivalDepartures` | boolean | `false` | — | `configData/CoreConfig` | Batch speed-up: skip generating and storing predictions, AVL reports and matches; keep only arrivals/departures. | Core |
+| `transitclock.core.onlyNeedArrivalDepartures` | boolean | `false` | — | `configData/CoreConfig` | Batch speed-up: skip generating and storing predictions, headways, AVL reports and matches; keep only arrivals/departures (MATCH-003, ARRDEP-003). | Core |
 | `transitclock.core.pauseIfDbQueueFilling` | boolean | `false` | — | `configData/CoreConfig` | Makes threads that enqueue database writes sleep while a write queue is more than 20 % full (RUN-128). | Extended |
 | `transitclock.core.pidDirectory` | string | `"/usr/local/transitclock/"` | directory | `configData/CoreConfig` | Directory of the process-ID file written at Core startup; concatenated without a separator (RUN-051). | Extended |
 | `transitclock.core.predictionGeneratorClass` | string | `"org.transitclock.core.PredictionGeneratorDefaultImpl"` | Java class name | `core/PredictionGeneratorFactory` | Selects the prediction generator implementation; the default names the Core implementation. | Extended |
@@ -1947,20 +1947,20 @@ The production sample notes that the JDBC batch size should evenly divide
 |---|---|---|---|---|---|---|
 | `transitclock.monitoring.allowableNoAvlSecs` | int | `300` (`5 * Time.SEC_PER_MIN`) | s | `monitoring/AvlFeedMonitor` | The AVL-feed monitor triggers when no valid AVL report has arrived for this long. | Extended |
 | `transitclock.monitoring.availableFreePhysicalMemoryThreshold` | long | `10485760` (`10 * 1024 * 1024L`) | bytes | `monitoring/SystemMemoryMonitor` | The memory monitor triggers below this much free physical memory. | Extended |
-| `transitclock.monitoring.availableFreePhysicalMemoryThresholdGap` | long | `157286400` (`150 * 1024 * 1024L`) | bytes | `monitoring/SystemMemoryMonitor` | Hysteresis: the memory monitor clears only above threshold + gap. | Extended |
+| `transitclock.monitoring.availableFreePhysicalMemoryThresholdGap` | long | `157286400` (`150 * 1024 * 1024L`) | bytes | `monitoring/SystemMemoryMonitor` | Hysteresis: the memory monitor clears at or above threshold + gap. | Extended |
 | `transitclock.monitoring.avlFeedEmailRecipients` | string | `"monitoring@transitclock.org"` | comma-separated e-mail addresses | `monitoring/AvlFeedMonitor` | Recipients of AVL-feed monitor state changes. | Extended |
-| `transitclock.monitoring.cpuThreshold` | double | `0.99` | fraction 0–1 | `monitoring/SystemCpuMonitor` | The CPU monitor triggers above this load. | Extended |
+| `transitclock.monitoring.cpuThreshold` | double | `0.99` | fraction 0–1 | `monitoring/SystemCpuMonitor` | The CPU monitor triggers at or above this load. | Extended |
 | `transitclock.monitoring.cpuThresholdGap` | double | `0.1` | fraction | `monitoring/SystemCpuMonitor` | Hysteresis: the CPU monitor clears only below threshold − gap. | Extended |
 | `transitclock.monitoring.emailRecipients` | string | *none* | comma-separated e-mail addresses | `monitoring/MonitorBase` | Recipients of monitor state changes. No default: unset is null and logs an e-mail-marked error at class load (RUN-025). | Extended |
 | `transitclock.monitoring.maxQueueFraction` | double | `0.4` | fraction 0–1 | `monitoring/DatabaseQueueMonitor` | The database-queue monitor triggers when the write queue is fuller than this (RUN-140). | Extended |
-| `transitclock.monitoring.maxQueueFractionGap` | double | `0.1` | fraction | `monitoring/DatabaseQueueMonitor` | Hysteresis: the database-queue monitor clears only below threshold − gap. | Extended |
+| `transitclock.monitoring.maxQueueFractionGap` | double | `0.1` | fraction | `monitoring/DatabaseQueueMonitor` | Hysteresis: the database-queue monitor clears at or below threshold − gap. | Extended |
 | `transitclock.monitoring.minPredictableBlocks` | double | `0.5` | fraction 0–1 | `monitoring/PredictabilityMonitor` | The predictability monitor triggers when fewer than this fraction of active blocks have a predictable vehicle. | Extended |
-| `transitclock.monitoring.minPredictableBlocksGap` | double | `0.25` | fraction | `monitoring/PredictabilityMonitor` | Hysteresis: the predictability monitor clears only above threshold + gap. | Extended |
+| `transitclock.monitoring.minPredictableBlocksGap` | double | `0.25` | fraction | `monitoring/PredictabilityMonitor` | Hysteresis: the predictability monitor clears at or above threshold + gap. | Extended |
 | `transitclock.monitoring.minimumPredictableVehicles` | int | `3` | vehicles | `monitoring/PredictabilityMonitor` | Floor applied to the predictable-vehicle count before the fraction is computed, so small fleets do not trigger. | Extended |
 | `transitclock.monitoring.retryTimeoutSecs` | int | `5` | s | `monitoring/MonitorBase` | A triggered monitor is re-checked after this delay before being reported; 0 disables the re-check. | Extended |
 | `transitclock.monitoring.secondsBetweenMonitorinPolling` | int | `120` | s | `monitoring/MonitoringModule` | Interval between monitoring passes. The misspelling is part of the name. | Extended |
 | `transitclock.monitoring.usableDiskSpaceThreshold` | long | `1073741824` (`1024 * 1024 * 1024L`) | bytes | `monitoring/SystemDiskSpaceMonitor` | The disk-space monitor triggers below this much usable space. | Extended |
-| `transitclock.monitoring.usableDiskSpaceThresholdGap` | long | `104857600` (`100 * 1024 * 1024L`) | bytes | `monitoring/SystemDiskSpaceMonitor` | Hysteresis: the disk-space monitor clears only above threshold + gap. | Extended |
+| `transitclock.monitoring.usableDiskSpaceThresholdGap` | long | `104857600` (`100 * 1024 * 1024L`) | bytes | `monitoring/SystemDiskSpaceMonitor` | Hysteresis: the disk-space monitor clears at or above threshold + gap. | Extended |
 
 #### `transitclock.predAccuracy.*` (13 rows)
 
@@ -1984,7 +1984,7 @@ The production sample notes that the JDBC batch size should evenly divide
 
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
-| `transitclock.prediction.closestvehiclestopsahead` | int | `2` (`new Integer(2)`) | stops | `core/PredictionGenerator` | How many stops ahead another vehicle must be to be used as the "closest vehicle ahead" by last-vehicle-based predictions. | Extended |
+| `transitclock.prediction.closestvehiclestopsahead` | int | `2` (`new Integer(2)`) | stops | `core/PredictionGenerator` | Registered; read only by code that nothing calls (PRED-270). | Legacy |
 | `transitclock.prediction.data.average.mindays` | int | `1` (`new Integer(1)`) | days | `core/predictiongenerator/frequency/traveltime/average/HistoricalAveragePredictionGeneratorImpl`; `core/predictiongenerator/scheduled/average/HistoricalAveragePredictionGeneratorImpl` | Minimum days of history before the historical-average generators replace the default prediction. Declared by the frequency and schedule variants. | Extended |
 | `transitclock.prediction.data.kalman.initialerrorvalue` | double | `100.0` (`new Double(100)`) | — | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | Initial error covariance of the Kalman filter. Declared by the frequency and schedule variants. | Extended |
 | `transitclock.prediction.data.kalman.maxdays` | int | `3` (`new Integer(3)`) | days | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | Maximum days of history used in one Kalman prediction. Declared by the frequency and schedule variants. | Extended |
@@ -1996,26 +1996,26 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.prediction.data.kalman.usekalmanforpartialstoppaths` | boolean | `true` (`new Boolean(true)`) | — | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | Use the Kalman estimate for the partly travelled stop path the vehicle is on. Declared by the frequency and schedule variants. | Extended |
 | `transitclock.prediction.dwell.average.fractionlimit` | double | `0.7` | fraction | `core/predictiongenerator/scheduled/dwell/DwellAverage` | Dwell samples below this fraction of the mean, or above its reciprocal, are discarded by the dwell-average model. | Extended |
 | `transitclock.prediction.dwell.average.samplesize` | int | `5` | samples | `core/predictiongenerator/scheduled/dwell/DwellAverage` | Number of samples the dwell-average model keeps. | Extended |
-| `transitclock.prediction.dwell.maxDwellTimeAllowedInModel` | long | `120000` (`(long) (2 * Time.MS_PER_MIN)`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/predictiongenerator/datafilter/DwellTimeDataFilterImpl` | Dwell samples longer than this are rejected. Declared by the Ehcache dwell cache and the dwell-time filter. | Extended |
-| `transitclock.prediction.dwell.maxHeadwayAllowedInModel` | long | `3600000` (`1*Time.MS_PER_HOUR`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/dataCache/memcached/scheduled/DwellTimeModelCache` | Headway samples longer than this are rejected. Declared by the Ehcache and memcached dwell caches. | Extended |
+| `transitclock.prediction.dwell.maxDwellTimeAllowedInModel` | long | `120000` (`(long) (2 * Time.MS_PER_MIN)`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/predictiongenerator/datafilter/DwellTimeDataFilterImpl` | Dwell samples of this length or longer are rejected. Declared by the Ehcache dwell cache and the dwell-time filter. | Extended |
+| `transitclock.prediction.dwell.maxHeadwayAllowedInModel` | long | `3600000` (`1*Time.MS_PER_HOUR`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/dataCache/memcached/scheduled/DwellTimeModelCache` | Headway samples of this length or longer are rejected. Declared by the Ehcache and memcached dwell caches. | Extended |
 | `transitclock.prediction.dwell.maxSceheduleAdherence` | int | `600` (`(int) (10 * Time.SEC_PER_MIN)`) | s | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/predictiongenerator/datafilter/DwellTimeDataFilterImpl` | Samples from vehicles later than this are rejected by the dwell model. Declared twice; the misspelling is part of the name. | Extended |
-| `transitclock.prediction.dwell.minDwellTimeAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache` | Dwell samples shorter than this are rejected by the Ehcache dwell cache. | Extended |
-| `transitclock.prediction.dwell.minDwellTimeAllowedInModel` | long | `0` (`(long) 0`) | ms | `core/predictiongenerator/datafilter/DwellTimeDataFilterImpl` | Same property name, declared by the dwell-time filter with a different default. | Extended |
-| `transitclock.prediction.dwell.minHeadwayAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/dataCache/memcached/scheduled/DwellTimeModelCache` | Headway samples shorter than this are rejected. Declared by the Ehcache and memcached dwell caches. | Extended |
+| `transitclock.prediction.dwell.minDwellTimeAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache` | Dwell samples of this length or shorter are rejected by the Ehcache dwell cache. | Extended |
+| `transitclock.prediction.dwell.minDwellTimeAllowedInModel` | long | `0` (`(long) 0`) | ms | `core/predictiongenerator/datafilter/DwellTimeDataFilterImpl` | Same property name, declared by the dwell-time filter with a different default; the bound is exclusive there too, so a dwell of 0 ms is rejected. | Extended |
+| `transitclock.prediction.dwell.minHeadwayAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/dataCache/memcached/scheduled/DwellTimeModelCache` | Headway samples of this length or shorter are rejected. Declared by the Ehcache and memcached dwell caches. | Extended |
 | `transitclock.prediction.dwell.minSceheduleAdherence` | int | `600` (`(int) (10 * Time.SEC_PER_MIN)`) | s | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/predictiongenerator/datafilter/DwellTimeDataFilterImpl` | Samples from vehicles earlier than this are rejected by the dwell model. Declared twice. | Extended |
 | `transitclock.prediction.kalman.useaverage` | boolean | `true` (`new Boolean(true)`) | — | `core/predictiongenerator/kalman/KalmanPrediction` | Kalman uses the historical average travel time rather than the last vehicle's travel time as its prior. | Extended |
-| `transitclock.prediction.returnArrivalPredictionForEndOfTrip` | boolean | `false` | — | `core/dataCache/PredictionDataCache` | When false, the arrival prediction for the last stop of a trip is not returned to clients. | Core |
+| `transitclock.prediction.returnArrivalPredictionForEndOfTrip` | boolean | `false` | — | `core/dataCache/PredictionDataCache` | When false, groups of predictions that are all end-of-trip arrivals are left out of a stop query that also has other predictions (PRED-120). | Core |
 | `transitclock.prediction.rls.lambda` | double | `0.75` | fraction 0–1 | `core/dataCache/jcs/scheduled/DwellTimeModelCache`; `core/predictiongenerator/scheduled/dwell/DwellRLS` | Forgetting factor of the RLS dwell model; 0 forgets fastest. Declared by the RLS model and the JCS dwell cache. | Extended |
-| `transitclock.prediction.rls.maxDwellTimeAllowedInModel` | long | `120000` (`(long) (2 * Time.MS_PER_MIN)`) | ms | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Dwell samples longer than this are rejected by the JCS scheduled dwell cache. | Legacy |
-| `transitclock.prediction.rls.maxHeadwayAllowedInModel` | long | `3600000` (`1*Time.MS_PER_HOUR`) | ms | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Headway samples longer than this are rejected by the JCS scheduled dwell cache. | Legacy |
+| `transitclock.prediction.rls.maxDwellTimeAllowedInModel` | long | `120000` (`(long) (2 * Time.MS_PER_MIN)`) | ms | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Dwell samples of this length or longer are rejected by the JCS scheduled dwell cache. | Legacy |
+| `transitclock.prediction.rls.maxHeadwayAllowedInModel` | long | `3600000` (`1*Time.MS_PER_HOUR`) | ms | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Headway samples of this length or longer are rejected by the JCS scheduled dwell cache. | Legacy |
 | `transitclock.prediction.rls.maxSceheduleAdherence` | int | `600` (`(int) (10 * Time.SEC_PER_MIN)`) | s | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Samples from vehicles later than this are rejected by the JCS scheduled dwell cache. | Legacy |
-| `transitclock.prediction.rls.minDwellTimeAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Dwell samples shorter than this are rejected by the JCS scheduled dwell cache. | Legacy |
-| `transitclock.prediction.rls.minHeadwayAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Headway samples shorter than this are rejected by the JCS scheduled dwell cache. | Legacy |
+| `transitclock.prediction.rls.minDwellTimeAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Dwell samples of this length or shorter are rejected by the JCS scheduled dwell cache. | Legacy |
+| `transitclock.prediction.rls.minHeadwayAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Headway samples of this length or shorter are rejected by the JCS scheduled dwell cache. | Legacy |
 | `transitclock.prediction.rls.minSceheduleAdherence` | int | `600` (`(int) (10 * Time.SEC_PER_MIN)`) | s | `core/dataCache/jcs/scheduled/DwellTimeModelCache` | Samples from vehicles earlier than this are rejected by the JCS scheduled dwell cache. | Legacy |
 | `transitclock.prediction.travel.maxSceheduleAdherence` | int | `600` (`(int) (10 * Time.SEC_PER_MIN)`) | s | `core/predictiongenerator/datafilter/TravelTimeDataFilterImpl` | Travel-time samples from vehicles later than this are rejected by the travel-time filter. | Extended |
-| `transitclock.prediction.travel.maxTravelTimeAllowedInModel` | long | `1200000` (`(long) (20 * Time.MS_PER_MIN)`) | ms | `core/predictiongenerator/datafilter/TravelTimeDataFilterImpl` | Travel-time samples longer than this are rejected by the travel-time filter. | Extended |
+| `transitclock.prediction.travel.maxTravelTimeAllowedInModel` | long | `1200000` (`(long) (20 * Time.MS_PER_MIN)`) | ms | `core/predictiongenerator/datafilter/TravelTimeDataFilterImpl` | Travel-time samples of this length or longer are rejected by the travel-time filter. | Extended |
 | `transitclock.prediction.travel.minSceheduleAdherence` | int | `600` (`(int) (10 * Time.SEC_PER_MIN)`) | s | `core/predictiongenerator/datafilter/TravelTimeDataFilterImpl` | Travel-time samples from vehicles earlier than this are rejected by the travel-time filter. | Extended |
-| `transitclock.prediction.travel.minTravelTimeAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/predictiongenerator/datafilter/TravelTimeDataFilterImpl` | Travel-time samples shorter than this are rejected by the travel-time filter. | Extended |
+| `transitclock.prediction.travel.minTravelTimeAllowedInModel` | long | `1000` (`(long) 1000`) | ms | `core/predictiongenerator/datafilter/TravelTimeDataFilterImpl` | Travel-time samples of this length or shorter are rejected by the travel-time filter. | Extended |
 
 #### `transitclock.reports.*` (1 rows)
 
@@ -2065,7 +2065,7 @@ The production sample notes that the JDBC batch size should evenly divide
 
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
-| `transitclock.timeout.allowableNoAvlAfterSchedDepartSecs` | int | `360` (`6 * Time.SEC_PER_MIN`) | s | `core/TimeoutHandlerModule` | A vehicle at a wait stop with no AVL report for this long after its scheduled departure is made unpredictable. | Core |
+| `transitclock.timeout.allowableNoAvlAfterSchedDepartSecs` | int | `360` (`6 * Time.SEC_PER_MIN`) | s | `core/TimeoutHandlerModule` | A vehicle at a wait stop is timed out once the time is later than its scheduled departure plus this value and it has also been silent for the ordinary no-report limit (MATCH-404). | Core |
 | `transitclock.timeout.allowableNoAvlSecs` | int | `360` (`6*Time.SEC_PER_MIN`) | s | `core/TimeoutHandlerModule` | A vehicle with no AVL report for this long is made unpredictable. | Core |
 | `transitclock.timeout.pollingRateSecs` | int | `30` | s | `core/TimeoutHandlerModule` | Interval between scans for timed-out vehicles. | Core |
 | `transitclock.timeout.removeTimedOutVehiclesFromVehicleDataCache` | boolean | `false` | — | `core/TimeoutHandlerModule` | Also remove a timed-out vehicle from the vehicle cache instead of only making it unpredictable. | Core |
@@ -2083,7 +2083,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.traveltimes.fractionLimitForStopTimes` | double | `0.7` | fraction | `core/travelTimes/TravelTimesProcessor` | Outlier limit for stop (dwell) times in travel-time processing. | Extended |
 | `transitclock.traveltimes.fractionLimitForTravelTimes` | double | `0.7` | fraction | `core/travelTimes/TravelTimesProcessor` | Outlier limit for travel times in travel-time processing. | Extended |
 | `transitclock.traveltimes.maxSegmentSpeedMps` | double | `27.0` | m/s | `core/travelTimes/TravelTimesProcessor` | Upper bound on the speed implied by a travel-time segment; out-of-range travel times are adjusted to this speed. | Extended |
-| `transitclock.traveltimes.maxTravelTimeSegmentLength` | double | `250.0` | m | `core/travelTimes/TravelTimesProcessor` | Stop paths longer than this are split into equal travel-time segments. | Extended |
+| `transitclock.traveltimes.maxTravelTimeSegmentLength` | double | `250.0` | m | `core/travelTimes/TravelTimesProcessor` | Maximum length of a travel-time segment: a stop path is split into `truncate(length / this + 1)` equal segments (TT-040). | Extended |
 | `transitclock.traveltimes.minSegmentSpeedMps` | double | `0.0` | m/s | `core/travelTimes/TravelTimesProcessor` | Lower bound on the speed implied by a travel-time segment; out-of-range travel times are adjusted to this speed. | Extended |
 
 #### `transitclock.tripdatacache.*` (1 rows)
@@ -2129,11 +2129,11 @@ The production sample notes that the JDBC batch size should evenly divide
 | `org.transitclock.core.dataCache.jcs.lambda` | double | `0.75` | fraction 0–1 | `core/dataCache/jcs/frequency/DwellTimeModelCache` | Forgetting factor of the recursive-least-squares (RLS) dwell model in the JCS frequency dwell cache; 0 forgets fastest. | Legacy |
 | `org.transitclock.core.dataCache.jcs.maxDwellTimeAllowedInModel` | int | `120000` (`2 * Time.MS_PER_MIN`) | ms | `core/dataCache/jcs/frequency/DwellTimeModelCache` | Dwell samples longer than this are not fed to the JCS frequency dwell model. | Legacy |
 | `org.transitclock.core.dataCache.jcs.maxHeadwayAllowedInModel` | long | `3600000` (`1*Time.MS_PER_HOUR`) | ms | `core/dataCache/jcs/frequency/DwellTimeModelCache` | Headway samples longer than this are not fed to the JCS frequency dwell model. | Legacy |
-| `org.transitclock.core.predictiongenerator.bias.exponential.a` | double | `0.5` | — | `core/predictiongenerator/bias/ExponentialBiasAdjuster` | Multiplier `a` in the exponential bias adjustment y = a·b^x + c (x = prediction horizon in minutes). | Extended |
-| `org.transitclock.core.predictiongenerator.bias.exponential.b` | double | `1.1` | — | `core/predictiongenerator/bias/ExponentialBiasAdjuster` | Base `b` in the exponential bias adjustment y = a·b^x + c. | Extended |
-| `org.transitclock.core.predictiongenerator.bias.exponential.c` | double | `-0.5` | — | `core/predictiongenerator/bias/ExponentialBiasAdjuster` | Constant `c` in the exponential bias adjustment y = a·b^x + c. | Extended |
+| `org.transitclock.core.predictiongenerator.bias.exponential.a` | double | `0.5` | — | `core/predictiongenerator/bias/ExponentialBiasAdjuster` | Multiplier `a` in the exponential bias adjustment y = a·b^x − c (x = prediction horizon in minutes). | Extended |
+| `org.transitclock.core.predictiongenerator.bias.exponential.b` | double | `1.1` | — | `core/predictiongenerator/bias/ExponentialBiasAdjuster` | Base `b` in the exponential bias adjustment y = a·b^x − c. | Extended |
+| `org.transitclock.core.predictiongenerator.bias.exponential.c` | double | `-0.5` | — | `core/predictiongenerator/bias/ExponentialBiasAdjuster` | Constant `c` in the exponential bias adjustment y = a·b^x − c. | Extended |
 | `org.transitclock.core.predictiongenerator.bias.exponential.updown` | int | `-1` | +1 or −1 | `core/predictiongenerator/bias/ExponentialBiasAdjuster` | Sign of the exponential bias adjustment (lengthen or shorten predictions). | Extended |
-| `org.transitclock.core.predictiongenerator.bias.linear.rate` | double | `0.0006` | fraction per second of horizon | `core/predictiongenerator/bias/LinearBiasAdjuster` | Rate at which the linear bias adjuster's percentage adjustment grows with prediction horizon. | Extended |
+| `org.transitclock.core.predictiongenerator.bias.linear.rate` | double | `0.0006` | percent per 100 ms of horizon | `core/predictiongenerator/bias/LinearBiasAdjuster` | Rate at which the linear bias adjuster's percentage adjustment grows with prediction horizon (formula in PRED-261). | Extended |
 | `org.transitclock.core.predictiongenerator.bias.linear.updown` | int | `-1` | +1 or −1 | `core/predictiongenerator/bias/LinearBiasAdjuster` | Sign of the linear bias adjustment. | Extended |
 | `transitime.tripdatacache.tripDataCacheMaxAgeSec` | int | `345600` (`4 * Time.SEC_PER_DAY`) | s | `core/dataCache/ehcache/StopArrivalDepartureCache` | Registered but never read, so it has no effect (its description says older arrivals/departures are dropped; they are not). The prefix `transitime` (not `transitclock`) is part of the name. | Extended |
 | `transitme.web.userPredictionLimits` | boolean | `false` (`Boolean.FALSE`) | — | `transitclockWebapp: reports/ScheduleAdherenceController` | Schedule-adherence report uses the request's early/late limits rather than the configured ones. The prefix `transitme` is part of the name. | Extended |

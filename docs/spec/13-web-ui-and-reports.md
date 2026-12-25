@@ -103,8 +103,8 @@ MUST return the welcome page (WEB-050).
 *Source: `transitclockWebapp/src/main/webapp/WEB-INF/web.xml` `<welcome-file-list>`; `transitclockWebapp/pom.xml` `maven-war-plugin`.*
 
 **[WEB-002]** (Extended) At start-up the web application MUST read the
-configuration files named by the JVM system property
-`transitclock.configFiles` (the servlet context parameter
+configuration file named by the JVM system property
+`transitclock.configFiles` (one file name, not a list; RUN-010) (the servlet context parameter
 `transitime_config_file_location` is set to `${transitclock.configFiles}`)
 and apply them through the configuration framework before serving requests.
 A failure to read the files is printed to standard error and does not stop
@@ -978,8 +978,9 @@ selector is hidden but still submitted with its default.
 **[WEB-099]** (Extended) The prediction-type selector MUST submit the field
 `predictionType` with one of: empty (all), `AffectedByWaitStop`,
 `NotAffectedByWaitStop`. A *wait stop* is a stop where vehicles hold for
-their scheduled departure time; a prediction is affected by one when a wait
-stop lies between the vehicle and the predicted stop.
+their scheduled departure time; a prediction is affected by one when the
+predicted stop is a wait stop or comes after one that the vehicle has still
+to pass (PRED-035 owns the rule).
 *Source: `params/predictionType.jsp`.*
 
 #### Request values in SQL
@@ -1346,8 +1347,8 @@ GROUP BY directionid, s.name, ad.stopOrder
 ORDER BY directionid, ad.stopOrder, s.name
 ```
 
-Rows are ordered by direction and then by the stop's position along the
-trip. A stop served at two different positions in the same direction
+Rows are ordered by direction and then by `stopOrder`, the stop's position
+in the route's merged stop list for that direction (DATA-055). A stop served at two different positions in the same direction
 appears twice. The response carries `Access-Control-Allow-Origin: *`; the
 by-route endpoint of WEB-121 does not.
 *Source: `webapp/reports/schAdhByStopData.jsp`; `webapp/reports/schAdhByRouteData.jsp`.*
@@ -2168,7 +2169,9 @@ the horizontal and vertical screen-pixel distances between them, at least 1
 and at most 10; otherwise `n` is 1. Markers of
 vehicles absent from the response are removed. The marker's icon is chosen
 by `vehicleType` (`0` streetcar, `1` subway, `2` rail, `4` ferry, anything
-else bus); its emphasis by `uiType` (`normal`, `secondary`, `minor`); a
+else bus); its emphasis by `uiType` (`secondary`, `minor`; absent or
+`normal` means normal, and the API omits the key for a normal vehicle,
+API-172); a
 vehicle with no `block` gets a distinct background; a heading arrow rotated
 to `loc.heading` is shown unless the heading is not a number.
 *Source: `maps/map.jsp` `createVehicleMarker()`, `updateVehicleMarker()`, `animateVehicle()`, `interpolateVehicle()`; `webapp/maps/javascript/mapUiOptions.js`.*

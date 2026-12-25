@@ -936,8 +936,9 @@ ID and `license_plate` = the vehicle's `licensePlate` when that is not null.
 `getLatitude()`, `getLongitude()`, `getSpeed()`, `getHeading()`.*
 
 > **Quirk.** `bearing` is normally the direction of the route geometry at the
-> matched point, not the GPS heading; the raw AVL heading is used only when
-> the vehicle is unmatched or at a layover. This makes vehicles point along
+> matched point, not the GPS heading; MATCH-357 gives the full order of
+> fallbacks, in which an AVL heading is used only when the vehicle is
+> unmatched or at a layover. This makes vehicles point along
 > the route on maps, and is intended.
 
 **[FEED-081]** (Core) `vehicle.timestamp` MUST be the time of the last AVL

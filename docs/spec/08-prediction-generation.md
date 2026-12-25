@@ -1397,7 +1397,7 @@ prediction generation for every generator, the default one included, and with it
 the arrivals and departures of the same report; observed) or an analysis query is
 made. A reimplementation MUST implement the
 cache as specified above, and MUST keep it independent of the other caches
-(IPC-190 in `10-service-interfaces.md`).
+(Security note under IPC-190 in `10-service-interfaces.md`).
 
 ### 3.15 Observed travel times, data filters and the last-vehicle generator
 

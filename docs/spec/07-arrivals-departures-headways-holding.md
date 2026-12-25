@@ -281,7 +281,9 @@ predictions for report *k+1* (of any vehicle).
 2. if `transitclock.core.maxPredictionTimeForDbSecs` is greater than 0, queue
    for database storage every new prediction for which
    `predictionTime - avlTime < maxPredictionTimeForDbSecs * 1000` (strictly
-   less; both in epoch milliseconds); predictions further ahead are not stored;
+   less; both in epoch milliseconds; the product is formed in 32 bits, so
+   values above 2 147 483 s are outside what this rule defines); predictions
+   further ahead are not stored;
    if the parameter is 0 or negative, no prediction is stored;
 3. replace the vehicle's old predictions with the new list in the shared
    prediction cache (see `08-prediction-generation.md`);
@@ -1153,7 +1155,9 @@ code catches every exception and prints a stack trace).
    as `m`, move to the stop path before it. Then go back
    one more stop path. If that is before the start of the block, return
    nothing. The reference stop `S` is the stop at the end of the resulting
-   stop path. In words: the last stop the vehicle has fully left behind, not
+   stop path (Java takes it from the at-stop information of a match placed at
+   the end of that path, ARRDEP-010, which is that stop whenever
+   `transitclock.core.beforeStopDistance` is greater than 0). In words: the last stop the vehicle has fully left behind, not
    counting a stop whose zone it is still in.
 2. **History.** Read the stop arrival/departure cache for stop `S` and the
    calendar day containing `T` (see `08-prediction-generation.md`). The result
@@ -2752,7 +2756,7 @@ And a departure from stop 14253 (stop path 0) is stored with time **1 466 438 11
 And an arrival at stop 13056 (stop path 1) is stored with time 1 466 438 580 000 and no scheduled time.
 
 Given vehicle `golden-D`, matched at the same terminal stop by a report at 1 466 438 100 000
-And a second report at 1 466 438 340 000, about 10 km from the route, which produces no match and leaves the terminal match as the vehicle's current match
+And a second report at 1 466 438 340 000, about 11 km from the route, which produces no match and leaves the terminal match as the vehicle's current match
 When its third report, at `T` = 1 466 438 580 000 and located at stop 13056, is matched at the end of stop path 1
 Then `P` = 1 466 438 340 000, the time of the unmatched report
 And a departure from stop 14253 (stop path 0) is stored with time **1 466 438 340 000**, scheduled time 1 466 438 100 000 and schedule adherence −240 000

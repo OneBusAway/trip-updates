@@ -1138,7 +1138,7 @@ CreateWebAgency <agencyId> <hostName> <dbName> <dbType> <dbHost> <dbUserName> <d
 | `dbName`, `dbType`, `dbHost`, `dbUserName`, `dbPassword` | How the web tier's report queries reach the agency's database. `dbType` is `postgresql` or `mysql`. |
 
 Behaviour: build a web agency record with `active` = true and the password
-stored encrypted (see `11-rest-api.md`, "Web agencies"); print
+stored encrypted (see `11-rest-api.md`, "Request validation, API keys and web agencies"); print
 `Storing WebAgency [agencyId=<…>, hostName=<…>, active=true, dbName=<…>,
 dbType=<…>, dbHost=<…>, dbUserName=<…>, dbEncryptedPassword=<…>]` to standard
 output; insert the record into the web database.
@@ -1216,8 +1216,8 @@ CreateAPIKey [-c <configFile>] -n <name> -u <url> -e <email> -p <phone> -d <desc
 | `-h`, `--help` | no | Declared; has no dedicated handling (see quirk). |
 
 Behaviour: generate and store a new key through the API key manager (key
-format, uniqueness and storage are specified in `11-rest-api.md`, "API
-keys"), then print this line to standard output, as the last line the
+format, uniqueness and storage are specified in `11-rest-api.md`, "Request
+validation, API keys and web agencies"), then print this line to standard output, as the last line the
 program writes there on success:
 
 ```
@@ -1227,7 +1227,7 @@ ApiKey [applicationName=<name>, key=<key>, applicationUrl=<url>, email=<email>, 
 When `-c` is given, the configuration loader writes its own lines to
 standard output first: `Processing configuration file <name>`, and for a
 properties file one `Setting property name <name> to value <value>` line per
-property (`02-configuration-and-runtime.md`, "Configuration sources and
+property that was not already set (RUN-007 in `02-configuration-and-runtime.md`, "Configuration sources and
 precedence"). Standard output is therefore not the key line alone, which is
 why OPS-075 takes the last matching line.
 
@@ -1485,7 +1485,7 @@ NextBus XML vehicle-locations feed, a discontinued commercial service.
 | `aws/SqsMessageUnmarshaller` | Interface: turn one SQS message into an AVL report wrapper; turn an AVL report into a message string. | Used by `AvlSqsClientModule`. | Legacy |
 | `aws/WmataAvlTypeUnmarshaller` | Unmarshaller for WMATA's JSON AVL messages (`vehicleid`, `latitude`, `longitude`, `avlDate`, `heading`, `averageSpeed` in feet per second converted to m/s, `blockAlpha` as block assignment, forwarder timestamps). | Default unmarshaller of `AvlSqsClientModule`. | Legacy |
 | `aws/AvlReportWrapper` | An AVL report plus the latencies measured along the SQS path. | Data holder. | Legacy |
-| `barefoot/BarefootAVLModule` | Subscribes over ZeroMQ to a Barefoot map-matching server (`transitclock.avl.barefoot.subscribe.server`, `.port`), takes the most probable matched road position above `…subscribe.minprobability` (0.1) for each update, and emits it as an AVL report with source `Barefoot`. | Polling AVL module (overrides the fetch loop). Uses the `transitclockBarefootClient` module's ZeroMQ dependency. | Legacy |
+| `barefoot/BarefootAVLModule` | Subscribes over ZeroMQ to a Barefoot map-matching server (`transitclock.avl.barefoot.subscribe.server`, `.port`), for each update takes the last candidate road position whose probability is above `…subscribe.minprobability` (0.1) and whose point differs from the one last taken for that vehicle (AVL-188; not the most probable), and emits it as an AVL report with source `Barefoot`. | Polling AVL module (overrides the fetch loop). Uses the `transitclockBarefootClient` module's ZeroMQ dependency. | Legacy |
 | `bullrunner/BullrunnerPlaybackModule` | "Throw away" module (its own description) that replays archived University of South Florida Bull Runner vehicle positions from a web archive from a configured start time on (the configured end time is never read), for developing Kalman predictions on frequency-based service. | Polling AVL module. | Legacy |
 | `georgiaTech/GeorgiaTechAvlModule` | Reads Georgia Tech shuttle GPS data from a TCP socket (`transitclock.avl.georgiaTechFeedDomainName`, `georgiaTechFeedPort`) instead of polling a URL; assigns vehicles by block id. | AVL module (socket reader). | Legacy |
 | `gtt/GTTAvlModule` | Polls a hard-coded Georgia Tech Trolley JSON position URL; keeps vehicles on the "red" route or in `transitclock.gtt.vehiclesonredroute`; builds the timestamp from today's date plus the feed's time of day; source `GTT`. Used for a holding-time trial. | Polling AVL module. | Legacy |
@@ -1496,7 +1496,7 @@ NextBus XML vehicle-locations feed, a discontinued commercial service.
 | `mbta/BusLocAvlModule` | Polls the MBTA "BusLoc" enhanced vehicle-positions JSON (`transitclock.avl.mbtaBusLocFeedUrl`), optionally only one test route (`transitclock.avl.testroute`, default `77`), assigning by block id. | Polling AVL module. | Legacy |
 | `mbta/HighFreqAvlModule` | Polls the MBTA v3 API vehicles endpoint for a fixed list of vehicle ids (`transitclock.avl.feedUrl`), assigning by trip id. | Polling AVL module. | Legacy |
 | `mbta/KeolisAvlModule` | Polls the Keolis JSON feed for MBTA commuter rail (`transitclock.avl.mbtaCommuterRailFeedUrl`), corrects the feed's GPS time by `transitclock.mbta.keolisFeedAvlTimeOffset` hours (5), assigns by trip short name. | Polling AVL module. | Legacy |
-| `mbta/MbtaCommuterRailAvlModule` | Polls the older MBTA commuter-rail feed, whose positions are in TAIP GPS sentence format; assigns by trip short name or block id. | Polling AVL module. | Legacy |
+| `mbta/MbtaCommuterRailAvlModule` | Polls the older MBTA commuter-rail feed, whose positions are in TAIP GPS sentence format; assigns by trip short name (AVL-207). | Polling AVL module. | Legacy |
 | `mbta/MbtaNextBusAvlModule` | NextBus AVL module that replaces `_` with `-` in block ids to match MBTA's GTFS. | NextBus AVL module (block-id hook). | Legacy |
 | `mbta/MbtaPredictionAccuracyModule` | Fetches MBTA's own predictions from the MBTA v2 API (`transitclock.predAccuracy.externalPredictionApiUrl`, `transitclock.predAccuracy.apiKey`) and stores them so they are scored against actual arrivals alongside TransitClock's. | Prediction-accuracy module (external predictions reader; see `09-travel-times-and-prediction-accuracy.md`). | Legacy |
 | `mbta/GenerateMbtaBlockInfo` | Offline tool: reads one or more days of stored AVL data to infer which block each trip belongs to and writes a supplemental `trips.txt` carrying block ids. Arguments: date, number of days, GTFS directory. | GTFS preparation tool (supplement file for the importer). | Legacy |
@@ -1649,12 +1649,14 @@ configuration. Adding an agency MUST NOT require restarting the engines of
 other agencies.
 *Source: `db/webstructs/WebAgency.java`; `docs/setup.md` §3, §7.*
 
-In Java, two Cores on one host must be given different RMI ports
-(`transitclock.rmi.rmiPort`, `transitclock.rmi.secondaryRmiPort`), log
-directories and PID files; the web agency record carries only a host name, so
-the API tier reaches every Core on the single port configured in the API
-tier's own `transitclock.rmi.rmiPort`. Running several agencies on one host
-with different ports is therefore **Unverified** (section 7).
+In Java, two Cores on one host share the registry on
+`transitclock.rmi.rmiPort` (IPC-301 and IPC-302 in
+`10-service-interfaces.md`) and must be given different
+`transitclock.rmi.secondaryRmiPort` values, log directories and PID files.
+The web agency record carries only a host name, so the API tier reaches every
+Core through the single registry port configured in the API tier's own
+`transitclock.rmi.rmiPort`; Cores given different registry ports cannot all
+be reached by one API tier.
 
 **[OPS-112]** (Extended) The remote-interface ports are for the deployment's
 own processes. They MUST NOT be reachable from outside its private network, and
@@ -1724,11 +1726,13 @@ deployment:
 > from `-D` properties, which the runbooks spell out on each command line.
 
 > **Quirk.** `-Djava.rmi.server.hostname=core` is required so that the Core
-> advertises a name the API tier can resolve. The API tier caches the remote
-> stub; if the Core container is recreated with a new address, every API call
-> fails with "Connection refused to host: core" until Tomcat is restarted
-> (`docs/setup.md` "Troubleshooting"). A reimplementation MUST reconnect
-> without a restart of the API tier.
+> advertises a name the API tier can resolve. `docs/setup.md`
+> ("Troubleshooting") reports that if the Core container is recreated with a
+> new address, every API call fails with "Connection refused to host: core"
+> until Tomcat is restarted. That was not reproduced here, and the client
+> code does look the stub up again after a failed call (IPC-309), so the
+> cause is **Unverified**. A reimplementation MUST reconnect without a
+> restart of the API tier.
 
 **[OPS-116]** (Extended) The database init script (`docker/postgres-init.sh`),
 run once by the database image when its data volume is first created, MUST
@@ -1751,7 +1755,7 @@ directory `.deploy/` and a git-ignored `.env`:
 | `.deploy/conf/postgres_hibernate.cfg.xml` | Persistence configuration (copy of `docs/examples/postgres_hibernate.cfg.xml`): no URL, user or password — those come from the `-D` properties — connection pool 2–20, JDBC batch size 100, schema mode `update` | `/etc/transitclock/` |
 | `.deploy/ddl/` | Output of `SchemaGenerator` | `/deploy/ddl` in `tools` |
 | `.deploy/gtfs.zip` | The GTFS feed to import | `/deploy/gtfs.zip` in `tools` |
-| `.deploy/logs/` | Core logs, `<agencyId>/core/<yyyy>/<MM>/<dd>/*.log.gz` | `/var/log/transitclock` in `core` |
+| `.deploy/logs/` | Core logs, `<agencyId>/core/<yyyy>/<MM>/<dd>/` (`*.log` for the current day, `*.log.gz` once rolled; RUN-161) | `/var/log/transitclock` in `core` |
 | `.deploy/.state/` | Sentinel files of `quickstart.sh` | — |
 
 On a Linux host `.deploy/logs` must be writable by UID 10001.
@@ -2020,8 +2024,9 @@ from the previous revision without interruption; after the restart Core uses
 the new revision. The cost of the restart is that all in-memory state
 (vehicle matches, predictions, learned caches) is rebuilt from the next
 vehicle reports and from history, so there is a gap of at least one polling
-cycle with no predictions. In the Java system the API tier must also be
-restarted if the Core's network address changed (OPS-115 quirk).
+cycle with no predictions. For the Java system `docs/setup.md` says the API
+tier must also be restarted if the Core's network address changed (OPS-115
+quirk).
 
 The optional `GtfsUpdatedModule` only downloads a changed feed file and
 e-mails the recipients of OPS-014; it does not import or activate anything
@@ -3164,8 +3169,8 @@ yields and are not asserted here.
   `java.text.SimpleDateFormat` on JDK 21: `not-a-date` matches neither
   layout; `2016-06-20` matches `MM-dd-yy` leniently as 6 December 2187.
 - Given: an agency database whose active-revisions record is
-  (configuration revision C, travel-times revision T), with arrivals and
-  departures stored for 06-20-2016.
+  (configuration revision C, travel-times revision T), with arrivals,
+  departures and matches (the history TT-005 needs) stored for 06-20-2016.
 - When: the travel-time update runs with the argument `06-20-2016` and
   exits 0.
 - Then: the active-revisions record is (C, T + 1); travel-time records exist
@@ -3247,9 +3252,6 @@ Each item is marked **Unverified** where it appears above.
    submitted by the GTFS import and the travel-time update are ever published
    before the process exits (publishing runs once a minute on a background
    executor). Resolve by running an import with CloudWatch configured.
-3. **Several agencies on one host (OPS-111).** The web agency record has a
-   host name but no port, and the client side takes the port from its own
-   `transitclock.rmi.rmiPort`. It appears that two Cores on one host cannot
-   both be reached by one API tier unless they are given distinct host names
-   (or containers). Resolve by reading the client factory in scope of
-   `10-service-interfaces.md` or by trial.
+3. **Several agencies on one host (OPS-111).** Read from the code, not run:
+   two Cores on one host share one registry port and differ in their
+   secondary port (IPC-301, IPC-302; AT-IPC-099). Resolve by trial.

@@ -867,10 +867,13 @@ time of each AVL report they replay (see `05-avl-ingestion.md`).
 `setSystemTime()`.*
 
 **Quirk:** Once `setSystemTime` has been called there is no way back to the
-real clock. Everything inside the Core process, including the prediction
-cache (`core/dataCache/PredictionDataCache`; `08-prediction-generation.md`,
-prediction cache), reads the Core system time and therefore follows playback
-time. The only components that create a real clock of their own are in the
+real clock. Every component that reads the Core system time, including the
+prediction cache (`core/dataCache/PredictionDataCache`;
+`08-prediction-generation.md`, prediction cache), therefore follows playback
+time. Some places inside Core read the host clock directly instead; each is
+stated where it is specified (for example AVL-040, MATCH-357 and the
+monitors of `14-operations-and-tooling.md`), and E2E-016 gives the general
+rule. The only components that create a clock object of their own are in the
 REST API process, where there is no `Core`: the GTFS-realtime feed cache
 (`api/gtfsRealtime/DataCache`) and the two feed builders (`GtfsRtTripFeed`,
 `GtfsRtVehicleFeed`); see `12-realtime-feeds-and-commands.md`.

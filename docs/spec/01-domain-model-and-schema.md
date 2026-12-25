@@ -2022,7 +2022,9 @@ subtract 24 hours, or if more than 20 hours earlier, add 24 hours (see
 **[DATA-154]** (Core) Schedule adherence of an arrival/departure is **not
 stored**; it is derived as `scheduledTime − time` in milliseconds (positive =
 the vehicle was early, negative = late) and is absent when `scheduledTime` is
-null. Reports compute it in SQL the same way.
+null. The SQL reports of section 3.10 of `13-web-ui-and-reports.md` compute it
+the same way; the endpoints of section 3.11 there use the opposite sign,
+`time − scheduledTime` (positive = late).
 *Source: `ArrivalDeparture.java` `getScheduleAdherence()`; `core/TemporalDifference.java`.*
 
 **[DATA-155]** (Core) An event's time can be revised only by creating a

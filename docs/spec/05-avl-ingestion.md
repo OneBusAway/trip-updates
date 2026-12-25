@@ -777,7 +777,8 @@ and time and MUST be parsed with the general date parser (`Time.parse`, see
 `03-utilities.md`), which tries these patterns in order and uses the first that
 parses: `MM-dd-yyyy HH:mm:ss.SSS z`, `MM-dd-yyyy HH:mm:ss.SSS`,
 `MM-dd-yyyy HH:mm:ss z`, `MM-dd-yyyy HH:mm:ss`, `MM-dd-yyyy HH:mm`,
-`MM-dd-yyyy`, then the platform's default short date-time pattern. Patterns
+`MM-dd-yyyy`, then the platform's default short date-time pattern (which
+UTIL-075 lets a reimplementation leave out). Patterns
 without a zone are interpreted in the default time zone. If the value contains
 no colon it MUST be parsed as a decimal integer of epoch milliseconds.
 *Source: `avl/AvlCsvRecord.java` `getAvlReport()`; `utils/Time.java` `parse()`.*
@@ -1774,7 +1775,8 @@ complete catalogue, and the rules for how values are supplied, are in
 `configData/AvlConfig.java` also defines `transitclock.avl.alternativemaxspeed`
 (double, 15.0), `transitclock.avl.maxStopPathsAhead` (integer, 999) and
 `transitclock.avl.shouldLogToStdOut` (boolean, `false`). None is read by the
-code in this section; see `06-matching.md`.
+code in this section; the catalogue in `02-configuration-and-runtime.md` says
+what each does.
 
 ### Polling and GTFS-realtime
 

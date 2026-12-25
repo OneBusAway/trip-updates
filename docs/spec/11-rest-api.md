@@ -1497,7 +1497,7 @@ Shape:
 | `minor` | attr | bool | only when true | `true` when the service marks the shape as *not* a UI shape |
 | `length` | attr | number | always | length in metres of the shape's whole trip pattern (IPC-249), not rounded; not recomputed when the shape is cut down to part of the pattern |
 | `directionId` | attr | string | if set | |
-| `patternType` | attr | string | always | `circular` when the shape has at least one point and the great-circle distance between its first and last points is < 200 m; otherwise `linear` |
+| `patternType` | attr | string | always | `circular` when the shape has at least one point and the distance (UTIL-011) between its first and last points is < 200 m; otherwise `linear` |
 | `loc` | elem* | [Location] | always | the shape's points in order |
 
 ```json
@@ -2736,7 +2736,7 @@ api." and `agency` — "Specify the agency the request is intended to."
 | `transitclock.db.dbName` | string | none | — | name of the web database holding `ApiKeys` and `WebAgencies`, used by the API server, `CreateAPIKey` and `CreateWebAgency`. Conventionally `web`. When unset, `CreateWebAgency` falls back to `web` (API-048) and the others build a connection URL with the name `null`, which fails; when the Hibernate configuration defines `hibernate.connection.url`, that URL is used and this name is ignored |
 | `transitclock.usage.maxRequests` | int | 2000 | requests | declared, **not used** (API-055) |
 | `transitclock.usage.maxRequestsTimeMsec` | int | 1000 | milliseconds | declared, **not used** (API-055) |
-| `transitclock.configFiles` | string | none | — | JVM system property substituted into the `web.xml` context parameter `transitime_config_file_location`; the configuration file(s) named are loaded when the web application starts (`web/ReadConfigListener.java`). If the context parameter is missing, a message is printed to standard error and start-up continues |
+| `transitclock.configFiles` | string | none | — | JVM system property substituted into the `web.xml` context parameter `transitime_config_file_location`; the one configuration file named (RUN-010) is loaded when the web application starts (`web/ReadConfigListener.java`). If the context parameter is missing, a message is printed to standard error and start-up continues |
 | `transitclock.rmi.timeoutSec` | int | 4 | seconds | connect/read time-out of a service call; a call is tried twice, so an unreachable Core delays an error response by up to twice this (see `10-service-interfaces.md`) |
 | `transitclock.usage.maxRmiCalls` | int | 100000 | calls | maximum concurrent service calls per agency from this API server; beyond it calls fail immediately and the endpoint returns 400 (see `10-service-interfaces.md`) |
 | `transitclock.apikey` | string | none | — | not read by the API server; it is the web UI's key (`13-web-ui-and-reports.md`). It must name a row of `ApiKeys` |

@@ -18,6 +18,17 @@ bug.
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in
 RFC 2119. Text that is not inside a numbered requirement is explanatory.
 
+Each rule has one *owning requirement*: the numbered requirement, in the
+section whose scope covers the behavior, that states the rule in full. Many
+other places repeat a rule in short form so that the reader can find it: the
+Concepts, Configuration and Porting notes parts of every section, the
+parameter catalogue in `02-configuration-and-runtime.md`, the tables of
+programs and modules in `14-operations-and-tooling.md`, the `README.md`, and
+any sentence in one section about what another section's component does.
+These are summaries. Build from the owning requirement. If a summary differs
+from it, the owning requirement governs, and the difference is a defect in
+this specification, not a second rule.
+
 ## Requirement identifiers
 
 Every normative statement is a numbered requirement:
