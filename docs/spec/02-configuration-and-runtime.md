@@ -1171,8 +1171,8 @@ fires are not symmetric: at size 350 000 the level is 0.7 and `0.7 + 0.10` is
 0.7999999999999999, which is below 0.8 (index 1); at size 200 000 the level
 is 0.4 and `0.4 + 0.10` is exactly 0.5, which is not below 0.5 (index 1), so
 the drop to index 0 is first seen one batch later. A reimplementation MUST
-compute `level` as in RUN-125 and add the constant 0.10 in float64; other
-arithmetic moves these alerts by one batch. *Source:
+compute `level` as in RUN-125 and add the constant 0.10 in float64; exact
+arithmetic would move the first of these alerts by one batch. *Source:
 `DbQueue.drain()`, `queueLevel()`, `indexOfLevel()`.*
 
 > **Porting note.** The alert bookkeeping is shared, unsynchronized, between
@@ -1308,6 +1308,7 @@ the jar: `SQLStateConversionDelegate` (the category tables),
 
 > **Quirk (bug).** When the connection fails exactly at the begin or the
 > commit of an individual record, Java drops the record whatever the SQLSTATE
+> unless the keep-trying state of the Quirk above is already set for it
 > (the commit case was observed with an injected error; for the begin only the
 > exception class was). A reimplementation SHOULD treat such an error by its
 > SQLSTATE, as in the table.
@@ -1464,7 +1465,8 @@ What happens to them is a matter of logging configuration:
   `errorLogger@transitclock.org`, with subject
   `<LEVEL> <ComponentName> - <message>`, and including up to 2 preceding
   events sent to that appender for context (its buffer of 3 includes the
-  triggering event).
+  triggering event; in `logbackDebugMatching.xml` the buffer is 1, so there is
+  no preceding event).
 
 *Source: `logging/Markers.java`; `logback.xml`; `logbackDefault.xml`.*
 
@@ -2007,7 +2009,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.prediction.data.kalman.percentagePredictionMethodDifferencene` | int | `50` (`new Integer(50)`) | percent | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | A Kalman result differing from the fallback travel time by more than this percentage writes a `Prediction variation` record: a prediction event in the scheduled variant, and only if the millisecond threshold of the next row is also exceeded (PRED-233); a vehicle event in the frequency variant (PRED-235). Declared twice; the misspelling is part of the name. | Extended |
 | `transitclock.prediction.data.kalman.tresholdForDifferenceEventLog` | int | `60000` (`new Integer(60000)`) | ms | `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | The absolute difference must exceed this before the percentage test above is applied (schedule-based variant only; PRED-233). | Extended |
 | `transitclock.prediction.data.kalman.usekalmanforpartialstoppaths` | boolean | `true` (`new Boolean(true)`) | — | `core/predictiongenerator/frequency/traveltime/kalman/KalmanPredictionGeneratorImpl`; `core/predictiongenerator/scheduled/traveltime/kalman/KalmanPredictionGeneratorImpl` | Use the Kalman estimate for the partly travelled stop path the vehicle is on. Declared by the frequency and schedule variants. | Extended |
-| `transitclock.prediction.dwell.average.fractionlimit` | double | `0.7` | fraction | `core/predictiongenerator/scheduled/dwell/DwellAverage` | Dwell samples below this fraction of the mean, or above its reciprocal, are discarded by the dwell-average model. | Extended |
+| `transitclock.prediction.dwell.average.fractionlimit` | double | `0.7` | fraction | `core/predictiongenerator/scheduled/dwell/DwellAverage` | Outlier limit of the filtered mean used by the dwell-average model (PRED-170). | Extended |
 | `transitclock.prediction.dwell.average.samplesize` | int | `5` | samples | `core/predictiongenerator/scheduled/dwell/DwellAverage` | Number of samples the dwell-average model keeps. | Extended |
 | `transitclock.prediction.dwell.maxDwellTimeAllowedInModel` | long | `120000` (`(long) (2 * Time.MS_PER_MIN)`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/predictiongenerator/datafilter/DwellTimeDataFilterImpl` | Dwell samples of this length or longer are rejected. Declared by the Ehcache dwell cache and the dwell-time filter. | Extended |
 | `transitclock.prediction.dwell.maxHeadwayAllowedInModel` | long | `3600000` (`1*Time.MS_PER_HOUR`) | ms | `core/dataCache/ehcache/scheduled/DwellTimeModelCache`; `core/dataCache/memcached/scheduled/DwellTimeModelCache` | Headway samples of this length or longer are rejected. Declared by the Ehcache and memcached dwell caches. | Extended |
@@ -3152,7 +3154,7 @@ Then exactly two marked alerts are logged while it does so:
 
 And if records are then added again, the next rising alert is the 50.0 % alert of AT-RUN-067 at size 250 000, because the remembered index is 0.
 
-These sizes depend on the floating-point expression of RUN-125: other arithmetic would raise the first alert one batch later (at 349 900) or the second one batch earlier (at 200 000), which RUN-125 and RUN-127 do not allow.
+These sizes depend on the floating-point expression of RUN-125: exact arithmetic would raise the first alert one batch later (at 349 900), which RUN-125 and RUN-127 do not allow.
 
 #### AT-RUN-069 — Pause when filling
 

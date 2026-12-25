@@ -2009,12 +2009,11 @@ following hold, and is null otherwise:
   event is a **departure**, the stop path is **not** the last of the trip, and
   the schedule time has a departure time.
 
-The value is the epoch time of that seconds-into-day value on the service day
-nearest to the event `time`: take the event's local calendar date, set the
-wall-clock time to `secondsIntoDay mod 86 400` (hours = `(s / 3600) mod 24`),
-and then, if the result is more than 20 hours later than the event time,
-subtract 24 hours, or if more than 20 hours earlier, add 24 hours (see
-`03-utilities.md`, "Time of day to epoch time").
+The value is the epoch time of that seconds-into-day value, converted by
+UTIL-067 (`03-utilities.md`, "Time of day to epoch time") with the event `time`
+as the reference: the time of day is placed on the event's local calendar date,
+and then, if the result is more than 20 hours later than the event time, 24
+hours are subtracted, or if more than 20 hours earlier, 24 hours are added.
 *Source: `ArrivalDeparture.java` constructor; `utils/Time.java` `getEpochTime(int, Date)`.*
 
 > **Quirk** — So arrivals at intermediate stops and departures from the last
@@ -3268,8 +3267,9 @@ a key with a null stop-path list raises an error whose message contains
 | null | `s1`, `s2`, `s3` | hash(`s1s2s3`) = −953884771 → unsigned 0xc724df9d | `s1_to_s3_c724df9d` |
 | `7` | `A` (one stop path) | fewer than two | `shape_7_` |
 
-Property: for any input the result is at most 108 characters before a
-`_variationN` suffix is added, and when truncation occurs it is the
+Property: for any pattern with two or more stop paths the result is at most
+108 characters before a `_variationN` suffix is added (the ID of a shorter
+pattern, as in the last row, is returned before the length check), and when truncation occurs it is the
 **leading** characters that are removed. If two different patterns of one
 import that each have two or more stop paths generate the same ID, the second
 gets `<id>_variation1`, a third `<id>_variation2`. Two patterns with fewer

@@ -1824,7 +1824,8 @@ absent (no data) when no samples were selected.
 > **Quirk.** A bucket with too few samples gets three null cells whether
 > the source has three or five columns, so rows can be shorter than the
 > column list. `BOTH` passes `0.68` to functions that expect a percentage,
-> giving the two middle samples rather than a 68 % band. A port MUST pad
+> giving one or a few samples around the middle (WEB-152) rather than a 68 %
+> band. A port MUST pad
 > rows to the column count and SHOULD use 68 for `BOTH`.
 
 **[WEB-152]** (Extended) For a sorted list of `n` samples and a percentage
@@ -1965,8 +1966,10 @@ Parameters: `a`; `beginDate` and `beginTime` (the start instant is
 parsed with the pattern `yyyy-MM-dd HH:mm:ss`); `numDays`
 (`endDate = startDate + numDays` calendar days); `allowableEarly` and
 `allowableLate` in minutes, both required
-(`msecLo = trunc(-allowableEarly × 60000)`,
-`msecHi = trunc(allowableLate × 60000)`); `source`; `predictionType`;
+(`msecLo = trunc(((allowableEarly × 60) × 1000) × −1)`,
+`msecHi = trunc((allowableLate × 60) × 1000)`, in 64-bit floating point and in
+this order: 8.7 minutes gives 522000, where a single multiplication by 60000
+gives 521999); `source`; `predictionType`;
 `endTime` is read and ignored.
 *Source: `webapp/reports/routePerformanceData.jsp`; `reports/RoutePerformanceQuery.java` `query()`.*
 
@@ -2015,9 +2018,9 @@ of `schedule[]` show a heading
 1. A header row of the stop names (`stop[].stopName`), after an empty
    corner cell.
 2. One row per element of `timesForTrip[]`. Its header cell is
-   `Trip <tripShortName>` (or `Trip <tripId>` when there is no short name; the
-   space is a non-breaking space in the HTML),
-   or `Block <blockId>` when that trip name is longer than 6 characters.
+   `Trip <tripShortName>` (or `Trip <tripId>` when there is no short name),
+   or `Block <blockId>` when that trip name is longer than 6 characters; the
+   space after `Trip` or `Block` is a non-breaking space in the HTML.
    Its cells are `time[].timeStr`, one per stop; a missing time is an empty
    cell.
 

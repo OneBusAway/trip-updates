@@ -1288,7 +1288,8 @@ assignment. *Source: `avl/calAmp/MiniEventReport.java`.*
 **[AVL-181]** (Extended) *Vehicle ID mapping.* The vehicle ID is the ID of the
 vehicle configuration whose tracker ID equals the mobile ID (see
 `01-domain-model-and-schema.md`, vehicle configuration; the lookup re-reads the
-table if the tracker is unknown and it was last read more than 5 minutes ago). If there is none,
+table if the tracker is unknown and it was last read more than 5 minutes ago; while the
+table is empty Java re-reads it on every such lookup). If there is none,
 the mobile ID itself is the vehicle ID.
 *Source: `avl/calAmp/MiniEventReport.java` `process()`; `core/dataCache/VehicleDataCache.java` `getVehicleConfigByTrackerId()`.*
 
@@ -2605,7 +2606,7 @@ And `transitclock.avl.gtfsRealtimeFeedURI = file:///tmp/vp.pb`
 When one poll runs
 Then exactly one report is handed off and it equals the report of AT-AVL-013
 
-And a valid `FeedMessage` whose serialized size is 70 000 000 bytes (more than the 64 MiB default limit of the protocol-buffer library, less than 200 000 000) is converted without a size error.
+And a valid `FeedMessage` whose serialized size is 70 000 000 bytes (more than the 64 MiB default limit of older versions of the protocol-buffer library, less than 200 000 000) is converted without a size error.
 
 #### AT-AVL-039 — The trace harness replays a CSV file through the batch module
 

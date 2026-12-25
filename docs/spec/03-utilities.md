@@ -626,7 +626,8 @@ Consequences that callers rely on:
 - The date information in a time of day above 24:00:00 is discarded: 25:00:00
   and 01:00:00 give the same result. Which day the result falls on is decided
   only by closeness to the reference time.
-- The result is always within 20 hours of the reference time. When step 3
+- For a time of day that is not negative the result is always within 20 hours
+  of the reference time. When step 3
   moves the result across a daylight-saving transition, its wall-clock reading
   is one hour away from the requested time of day, because exactly 24 hours
   were added or subtracted.

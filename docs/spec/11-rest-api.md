@@ -793,7 +793,7 @@ whether the message is raised inside the handler's guarded block:
 | `resetVehicle`, `cancelTrip`, `reenableTrip` (`12-realtime-feeds-and-commands.md`) | transport failures only | all: `Agency ID … is not valid`, the format/`Accept` messages, the command's own messages | none; any other failure is a 500 |
 | `POST pushAvl` (`12-realtime-feeds-and-commands.md`) | JSON and input/output errors (which include transport failures) only | `Agency ID … is not valid` (raised inside the guarded block but not caught), the format/`Accept` messages (raised after it), the JSON parser's messages | none; any other failure is a 500 |
 
-The 401 of API-040 is raised before any guarded block and always reaches the
+The 401 of API-040 MUST be raised before any guarded block and reach the
 client intact, on every endpoint.
 *Source: the `catch` clauses of each method in `TransitimeApi.java`,
 `TransitimeNonAgencyApi.java`, `SiriApi.java`, `CacheApi.java`,

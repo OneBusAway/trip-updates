@@ -359,7 +359,10 @@ patterns (see `01-domain-model-and-schema.md`, "3.6 Route"), and each trip
 pattern of that direction:
 
 1. Walk the trip pattern's stop paths in order, keeping a best distance
-   (initially infinite). A stop becomes the new best when its distance from
+   (initially infinite). A stop's distance is measured (DATA-021) from `loc` to
+   the end-of-path location of its stop path (DATA-065), **not** to the
+   coordinates of the stop's own record; this is also the distance carried in
+   the tuple. A stop becomes the new best when its distance from
    `loc` is less than best distance + 40 m. If the stop that becomes best is the
    last stop of the trip pattern, the trip pattern yields nothing.
 2. After the walk, if the best distance is greater than `maxDistance` the trip
@@ -1231,7 +1234,7 @@ They are what the GTFS-realtime VehiclePositions feed needs (see
 | `atStop` | bool | no | The adjusted match records a stop the vehicle is at |
 | `atOrNextStopId` | string | yes | The stop identifier of the stop path of the at-stop record when `atStop`, otherwise of the adjusted match's stop path |
 | `atOrNextGtfsStopSeq` | int | yes | The GTFS `stop_sequence` of that same stop path |
-| `tripStartEpochTime` | long | no | The trip's scheduled start time of day converted to epoch ms on the service day nearest to system time (see `03-utilities.md`, "3.4 Time", time of day to epoch time) |
+| `tripStartEpochTime` | long | no | The trip's scheduled start time of day converted to epoch ms by UTIL-067 (`03-utilities.md`) with Core system time (at creation) as the reference: placed on that calendar day and moved by 24 h only when more than 20 h away, so not always the nearest occurrence |
 | `isCanceled` | bool | no | The vehicle's `canceled` flag (IPC-153) |
 | `isTripUnscheduled` | bool | no | The trip has no schedule and is not an exact-times frequency trip |
 
@@ -1299,7 +1302,7 @@ because they are the contract with the REST layer and the feeds.
 | `schedBasedPred` | bool | no | The report came from a schedule-based vehicle |
 | `avlTime` | long | no | Epoch ms of the report's GPS fix |
 | `creationTime` | long | no | Epoch ms at which Core processed the report |
-| `tripStartEpochTime` | long | no | The trip's scheduled start time of day converted to epoch ms on the service day nearest to system time at creation |
+| `tripStartEpochTime` | long | no | The trip's scheduled start time of day converted to epoch ms by UTIL-067 (`03-utilities.md`) with Core system time (at creation) as the reference: placed on that calendar day and moved by 24 h only when more than 20 h away, so not always the nearest occurrence |
 | `affectedByWaitStop` | bool | no | The prediction passes through a stop where the vehicle waits for its scheduled departure, so it is less certain |
 | `driverId` | string | yes | From the report |
 | `passengerCount` | int (16-bit) | no | From the report; −1 = unknown. `isPassengerCountValid` is `passengerCount ≥ 0` |
@@ -2330,7 +2333,7 @@ collection of groups in the last row, and one empty group per route serving
 - Covers: IPC-030
 - Source: derived
 - Given fixture F1 with the stops placed so that a location `L` is 100 m from
-  `S2`, more than 300 m from every other stop, and within 1500 m of the
+  `S2` (from the end of every stop path that ends there, IPC-031), more than 300 m from every other stop, and within 1500 m of the
   extents of both routes; the prediction store holds under (`1`, `S2`) a group
   `Downtown` (direction `0`) with (v1, 60000) and a group `Uptown` (direction
   `1`) with (v2, 90000)

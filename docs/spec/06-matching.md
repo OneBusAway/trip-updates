@@ -2344,8 +2344,9 @@ defined alongside these but are read by arrival/departure generation (see
 > zero at the points shown (MATCH-202, MATCH-232, MATCH-238). Use `int32`/`int`
 > with explicit `int(x)` truncation of `float64`, and `math.Floor(x + 0.5)` for
 > Java's `Math.round` in MATCH-201. Distances are `float64`; headings and the
-> three deadheading parameters are `float32` in Java but nothing depends on
-> single precision.
+> three deadheading parameters are `float32` in Java. Read the parameters as
+> `float32` and widen them to `float64`, as PRED-010 requires; this matters
+> only for a configured value that 32 bits cannot hold exactly.
 
 > **Porting note.** *NaN.* A missing heading is NaN and a synthesized
 > end-of-block match has `distanceToSegment = NaN`. Every ordered comparison
@@ -2699,7 +2700,7 @@ And `V1`'s block is still `B1` and `assignmentId` is still `B1`.
 - Covers: MATCH-072, MATCH-099
 - Source: derived (threshold 500 m, strict)
 
-Given a vehicle that has just been matched to a trip whose start time is in the past, at a match location 500.1 m from the AVL location (possible only for a layover or deadhead match)
+Given a vehicle that has just been matched to a trip whose start time is in the past, at a match location 500.1 m from the AVL location (with the default distance limits, possible only for a layover or deadhead match)
 When the state has been updated from the assignment
 Then an `AVL Conflict` event is created with predictable = true and becameUnpredictable = false, and the vehicle stays predictable
 And at 500.0 m no `AVL Conflict` event is created

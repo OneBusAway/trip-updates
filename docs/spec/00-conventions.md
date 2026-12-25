@@ -35,7 +35,7 @@ Every normative statement is a numbered requirement:
 
 ```
 **[XYZ-031]** (Core) A spatial match MUST be discarded when the distance from
-the AVL location to the matched segment exceeds `transitclock.core.maxDistanceFromSegment`.
+the AVL location to the matched segment is not less than `transitclock.core.maxDistanceFromSegment`.
 *Source: `SpatialMatcher.java` `processPossiblePotentialMatch()`.*
 ```
 

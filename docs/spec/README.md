@@ -143,8 +143,8 @@ the running Java system:
 - `golden/GoldenRecorderTest.java` is the recorder. It is kept outside every
   Maven source root, so it is not part of any Java test suite.
 - [`golden/README.md`](golden/README.md) defines every line of the file and
-  gives the commands that record it again. Three runs in separate JVMs
-  produced byte-identical output.
+  gives the commands that record it again. Repeated runs in separate
+  JVMs produced the same output (details there).
 
 The values are presented as acceptance tests AT-E2E-150 to AT-E2E-159 in
 [subsection 6.19 of section 15](15-end-to-end-acceptance.md#619-recorded-reference-values),
@@ -285,7 +285,7 @@ requirement.
 | Behavior | Where specified | Why |
 |---|---|---|
 | A vehicle whose first report is in the middle of a trip, with no heading, is not matched | MATCH-130 (06); AT-E2E-152, AT-E2E-157 (15) | Without a heading the engine cannot tell the two directions of a route apart. It waits for a second report more than 100 m from the first, or for a report at a layover. A feed without headings therefore needs two reports before a vehicle that is already under way becomes predictable. |
-| An AVL report more than ten years old is discarded by the queue | AVL-040 (05); E2E-019 (15) | The ingestion filter compares the report's time with the real clock, not the engine clock, to reject reports with a broken timestamp. The fixtures are from 2016 and the tests inject their reports after the filter. A harness that sends them through the queue instead loses every one. |
+| An AVL report more than ten years (10 × 365 days) old is discarded by the queue | AVL-040 (05); E2E-019 (15) | The ingestion filter compares the report's time with the real clock, not the engine clock, to reject reports with a broken timestamp. The fixtures are from 2016 and the tests inject their reports after the filter. A harness that sends them through the queue instead loses every one. |
 | The test harness imports the 5A fixture with stop paths that are straight lines | E2E-014 and the notes of AT-E2E-150 (15) | The pipeline tests import with a maximum distance between stops of 1000 m. That is how far along the shape the import looks for the next stop, and the first two stops of the recorded trip are 5.5 km apart. The import does not find the second stop on the shape, so its search stays within the first few hundred metres of the shape and it joins every later stop to the one before with a straight segment. The recorded values hold for that import only. |
 
 ## Decisions for the project owner

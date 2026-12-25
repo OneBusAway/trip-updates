@@ -261,7 +261,7 @@ and consumers MUST NOT parse it.
 *Source: `GtfsRealtimeApi` — `OctalDecoder.convertOctalEscapedString(message.toString())`.*
 
 > **Quirk.** The Java implementation prints the message with protobuf-java's
-> text formatter, which escapes every byte ≥ 0x7F as `\ooo` (three octal
+> text formatter, which escapes every byte ≥ 0x80 as `\ooo` (three octal
 > digits) and also escapes `"`, `'`, `\` and control characters as `\"`, `\'`,
 > `\\`, `\n` and so on. It then replaces *every* backslash and the three bytes
 > after it by the byte whose octal value those three characters spell, and

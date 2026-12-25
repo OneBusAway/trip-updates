@@ -923,9 +923,9 @@ and then:
   with a null-pointer error for a stop with neither time (observed); see the Quirk on
   untimed stops under MATCH-260 in `06-matching.md`.)
 
-The schedule value (seconds into the day) is converted to an epoch time on the
-service day nearest the record's own time, using the seconds-into-day-to-epoch
-conversion of `03-utilities.md` with the record's time as the reference.
+The schedule value (seconds into the day) is converted to an epoch time with
+the seconds-into-day-to-epoch conversion of `03-utilities.md` (UTIL-067, the
+20-hour rule), with the record's own time as the reference.
 Schedule adherence is not stored; it is computed on demand as
 `scheduledTime - time` in milliseconds (positive = early, negative = late) and
 is undefined when the scheduled time is null.
@@ -1787,7 +1787,7 @@ arithmetic.
   stop path that ends at X (for stop 14253 not its `stops.txt` position) and is
   matched at the exact end of the stop path that ends at X. For such a match
   `ETT` to the end of its own stop path is 0 on stop paths 0, 1 and 4 and −1
-  on stop path 2 (Concepts, "`ETT` can be 0 or −1").
+  on stop paths 2 and 3 (Concepts, "`ETT` can be 0 or −1").
 - Defaults apply for every parameter of this section, in particular
   `transitclock.core.allowableLateDepartureTimeForLoggingEvent = 240` and
   `transitclock.core.allowableEarlyDepartureTimeForLoggingEvent = 60`.

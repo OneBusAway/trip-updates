@@ -1442,9 +1442,10 @@ right of the direction of travel by that distance (left when negative): the
 first point perpendicular to the first segment
 (`Geo.rightOffsetBeginningLoc`), the last point perpendicular to the last
 segment (`Geo.rightOffsetEndLoc`), and each interior point along the bisector
-of its two segments (`Geo.rightOffsetVertex`), with the displacement set to 0
-when the segments form an angle of less than 10 degrees (a U-turn) and capped
-at 1.5 times the offset distance. *Source: `gtfs/StopPathProcessor.java`
+of its two segments (`Geo.rightOffsetVertex`), computed by UTIL-017
+(`03-utilities.md`) including its limits. As the Quirk there says, only some
+U-turns leave the point in place; others move it by 1.5 times the offset
+distance. *Source: `gtfs/StopPathProcessor.java`
 `getOffsetLocations()`; `utils/Geo.java`.*
 
 **[GTFS-219]** (Core) Stops are matched to the working polyline one at a time,
@@ -2187,7 +2188,9 @@ likely use. It runs against the snapshot.
 1. Consider each route whose extent is within `maxDistance` metres of `loc`.
 2. For each direction ID of the route and each trip pattern of that direction,
    find the pattern's candidate stop: walk the pattern's stop paths in order,
-   and take a stop as the new best when its distance to `loc` is less than the
+   and take a stop as the new best when its distance to `loc` (measured to the
+   end-of-path location of its stop path, not to the stop's own coordinates;
+   IPC-031) is less than the
    best so far **plus 40 m** (so a later stop wins over an earlier one unless it
    is 40 m or more farther). If the pattern's **last** stop qualifies as the
    new best under that rule, the pattern has no candidate (riders cannot board

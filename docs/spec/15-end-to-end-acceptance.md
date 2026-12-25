@@ -2643,8 +2643,8 @@ first of its block, in which case it is the smaller of 0 and (report time
 minus the scheduled end of the previous trip).
 
 *Epoch time of a schedule time near a report* converts a schedule time given
-in seconds after midnight into epoch milliseconds on the service day that
-puts it closest to the report's timestamp (`03-utilities.md`, time).
+in seconds after midnight into epoch milliseconds with the report's timestamp
+as the reference (the 20-hour rule of UTIL-067, `03-utilities.md`).
 
 **Quirk.** In all three active tests the callback returns without checking
 anything when the vehicle is not predictable. A replay in which the vehicle
@@ -3073,8 +3073,7 @@ the WMATA 5A fixture, pushed scripted AVL reports through
   positions have more than six decimals. `golden-A` step 3 (38.95364,
   -77.444283) is the second vertex of stop path 1. `golden-D` step 2 (39.05,
   -77.4) is a literal position about 10 km from the route (9.9 km from the
-  fixture's shape, 10.9 km from the nearest stop path of the recorded run,
-  whose stop paths are straight lines between stops).
+  fixture's shape, 10.9 km from the nearest stop path of the recorded run).
 - The raw output is checked in as
   [`golden/wmata-5a-golden.txt`](golden/wmata-5a-golden.txt), one `key=value`
   line per fact, so a Go test can parse it instead of transcribing the tables

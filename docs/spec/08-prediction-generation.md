@@ -294,7 +294,7 @@ on the trip the Indices point at.
 time.* Given Indices and a reference epoch time: return −1 (and log an error)
 when the stop is not a wait stop, when the stop has no schedule time, or when
 the schedule time has no departure time. Otherwise convert the scheduled
-departure (seconds into day) to the epoch time nearest the reference time using
+departure (seconds into day) to an epoch time near the reference time using
 `Time.getEpochTime` (`03-utilities.md`: the time of day is placed on the
 reference time's calendar day in the agency time zone, then moved one day
 earlier or later when it lands more than 20 hours after or before the

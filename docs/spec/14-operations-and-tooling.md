@@ -782,7 +782,7 @@ newline, to the file `<transitclock.core.pidDirectory><agencyId>.pid`
 separator), creating parent directories as needed and truncating an existing
 file. An I/O error while writing the file is logged and does not stop start-up
 (RUN-051 and its quirk for a path without a directory). The
-file is not removed on exit.
+file is not removed on exit (a reimplementation MAY remove it, RUN-076).
 *Source: `monitoring/PidFile.java`; `applications/Core.java` `main()`;
 `configData/CoreConfig.java` `transitclock.core.pidDirectory`.*
 
@@ -1002,7 +1002,8 @@ the original hosted service archived other data. They hard-code
   description `cutoff` (`YYYY-MM-DD`). Any failed SQL statement aborts the
   script with a non-zero status.
 - `scripts/tomcatLogfilesArchive.sh <daysOld>` — zips (moving) Tomcat log
-  files older than `daysOld` days and uploads the zip to the vault
+  files whose age in whole 24-hour periods (the fraction dropped) is greater
+  than `daysOld`, that is, files at least `daysOld` + 1 days old, and uploads the zip to the vault
   `tomcat-logs` with the description `up to <cutoff>`.
 
 *Source: `transitclock/src/main/resources/scripts/dbArchive.sh`,
@@ -2379,13 +2380,13 @@ the SMTP sender, and a recorder in place of the database write queue.
 - Source: derived from OPS-007 steps 5–6 and OPS-021. 0.45 > 0.40, so the
   check is triggered both times.
 - Given: a Database Queue monitor; the write queue reports level 0.45 and
-  size 450000 on every read.
+  size 225000 on every read.
 - When: the monitor is evaluated once.
 - Then:
   - the primary check ran twice, with a 5-second sleep between;
   - one monitoring event was queued: type `Database Queue`, triggered = true,
     value 0.45, message
-    `Database queue fraction=0.45 while max allowed fraction=0.40, and items in queue=450000.`;
+    `Database queue fraction=0.45 while max allowed fraction=0.40, and items in queue=225000.`;
   - one e-mail was sent to `ops@example.org` with subject
     `ERROR - Database Queue - 1` and the same text as body;
   - the evaluation returned true and `wasTriggered` is now true.
@@ -2795,6 +2796,8 @@ follows its SHOULD gives `mbta-core` and `mbta` for the directories
 - Covers: OPS-053
 - Source: derived from OPS-053.
 - Given: each file is old; each row is a separate case with its own directory.
+- When: the compression step (OPS-053) handles the file. Zipping, uploading and
+  deleting the directory (OPS-054) are not part of this test.
 
 | File name | Size | Result |
 |---|---|---|
