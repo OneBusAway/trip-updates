@@ -9,8 +9,8 @@
         var format = $('input:radio[name=format]:checked').val();
 
     	  var url = apiUrlPrefix + "/command/tripWithTravelTimes"
-    	          + "?tripId=" + tripId
-    			  + "&format=" + format;
+    	          + "?tripId=" + encodeURIComponent(tripId)
+    			  + "&format=" + encodeURIComponent(format);
 
      	  // Actually do the API call
      	  location.href = url;

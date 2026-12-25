@@ -13,9 +13,9 @@
         var stopId = $("#stopId").val();
         var numPreds = $("#numPreds").val();
         var format = $('input:radio[name=format]:checked').val();
-    	  var url = apiUrlPrefix + "/command/predictions?rs=" + selectedRouteId + "|" + stopId
-		  	  + (numPreds!=""?"&numPreds=" + numPreds:"")
-    			  + "&format=" + format;
+    	  var url = apiUrlPrefix + "/command/predictions?rs=" + encodeURIComponent(selectedRouteId + "|" + stopId)
+		  	  + (numPreds!=""?"&numPreds=" + encodeURIComponent(numPreds):"")
+    			  + "&format=" + encodeURIComponent(format);
 
      	  // Actually do the API call
      	  location.href = url;

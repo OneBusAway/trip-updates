@@ -2044,8 +2044,8 @@ and one row per element of `timesForStop[]` with `stopName` followed by
 **[WEB-175]** (Extended) Each `*ApiParams.jsp` page under `reports/apiCalls/` MUST show a
 form for one REST command and, on submit, navigate the browser to the REST
 URL built from the form, so that the raw response is displayed. `format` is
-`json` or `xml` unless noted. Optional fields are omitted from the URL when
-empty.
+`json` or `xml` unless noted. Field values are URL-encoded. Optional fields
+are omitted from the URL when empty.
 
 | Page | URL opened |
 |---|---|
@@ -2055,7 +2055,7 @@ empty.
 | `vehiclesApiParams.jsp` | `{api}/command/vehicles?r=<r>&format=` |
 | `vehiclesDetailsApiParams.jsp` | `{api}/command/vehiclesDetails?r=<r>&format=` |
 | `vehicleConfigsApiParams.jsp` | `{api}/command/vehicleConfigs?format=` |
-| `predsByRouteStopApiParams.jsp` | `{api}/command/predictions?rs=<route>\|<stopId>[&numPreds=<n>]&format=` |
+| `predsByRouteStopApiParams.jsp` | `{api}/command/predictions?rs=<route>%7C<stopId>[&numPreds=<n>]&format=` |
 | `predsByLocApiParams.jsp` | `{api}/command/predictionsByLoc?lat=&lon=[&maxDistance=][&numPreds=]&format=` |
 | `predsByLocForAllAgenciesApiParams.jsp` | `{apiAll}/command/predictionsByLoc?...` (same fields) |
 | `tripApiParams.jsp` | `{api}/command/trip?tripId=&format=` |
@@ -2076,12 +2076,10 @@ empty.
 
 *Source: the named files under `webapp/reports/apiCalls/`.*
 
-> **Quirk.** Field values are concatenated into the URL without URL
-> encoding (the `|` in `rs` is sent literally). The scripts of the two
-> GTFS-realtime pages read the value of a route selector that those pages
-> do not contain, and do not use it. Several of these pages
-> reference a Select2 stylesheet path that does not exist in the WAR. A
-> port MUST URL-encode the values.
+> **Quirk.** The scripts of the two GTFS-realtime pages read the value of a
+> route selector that those pages do not contain, and do not use it. Several
+> of these pages reference a Select2 stylesheet path that does not exist in
+> the WAR.
 
 **[WEB-176]** (Extended) The reset-vehicle page MUST issue the
 `resetVehicle` command for the entered vehicle identifier. See
