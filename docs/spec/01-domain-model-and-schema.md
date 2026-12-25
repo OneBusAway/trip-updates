@@ -1,5 +1,9 @@
 # 01 — Domain model and database schema
 
+> **Tie-breaker.** Where this section and the Java code disagree, the Java code
+> decides, except where the section states a departure on purpose. See
+> [00-conventions.md](00-conventions.md#the-tie-breaker-the-java-decides).
+
 ## 1. Scope
 
 This section specifies every persisted entity of TransitClock, the database

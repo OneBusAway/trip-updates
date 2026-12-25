@@ -9,9 +9,8 @@ tags mean. Read it before reading or editing any section.
 The specification describes the *observable behavior* of TransitClock (the Java
 system in this repository) in enough detail that a team could reimplement it in
 another language — Go is the intended target — without reading the Java source.
-The Java source remains the reference implementation: where the specification
-and the Java code disagree, the Java code is right and the specification has a
-bug.
+The Java source remains the reference implementation and settles every
+disagreement ("The tie-breaker: the Java decides", below).
 
 ## Normative language
 
@@ -28,6 +27,42 @@ any sentence in one section about what another section's component does.
 These are summaries. Build from the owning requirement. If a summary differs
 from it, the owning requirement governs, and the difference is a defect in
 this specification, not a second rule.
+
+## The tie-breaker: the Java decides
+
+This rule runs through the whole specification and applies to every section,
+requirement, summary and acceptance test, although it has no requirement
+number: **where the specification and the Java system disagree, the Java system
+is right and the specification has a bug.** Repeated reviews kept finding small
+errors in this text, so expect to need the rule.
+
+"The Java" means the code in this repository at commit `2eaef5aa`, the version
+that was specified and recorded. A later change to the Java is a change to make
+in the specification, not a disagreement.
+
+Settle a doubt in this order:
+
+1. **A stated departure stands.** Where a requirement, a Quirk or a Security
+   note says that a reimplementation must, should or may do something other than
+   what the Java does, follow the specification. That is a decision, not a
+   disagreement.
+2. **Otherwise the Java decides**, over any requirement, summary or expected
+   value. What the Java does when it is run outweighs a reading of its source;
+   the values in `golden/` were obtained by running it.
+3. **Until the Java has been checked**, build from the owning requirement, not
+   from a summary of it.
+
+When an acceptance test fails, first find out what the Java does with the same
+input. If the Java would fail the test too, and no stated departure explains
+it, correct the test, not the implementation.
+
+The rule is not a reason to copy a defect. If the Java turns out to crash, hang,
+lose data or be unsafe in a way the specification does not mention, treat it as
+a Quirk that is missing here: record it, and decide with the project owner
+whether to copy it. A security problem goes to the maintainers in private.
+
+Correct the specification whenever the rule is used: the owning requirement, its
+summaries and the tests that cover it, together.
 
 ## Requirement identifiers
 

@@ -1,5 +1,9 @@
 # 08 — Prediction generation
 
+> **Tie-breaker.** Where this section and the Java code disagree, the Java code
+> decides, except where the section states a departure on purpose. See
+> [00-conventions.md](00-conventions.md#the-tie-breaker-the-java-decides).
+
 ## 1. Scope
 
 This section specifies how TransitClock turns a vehicle's current position on

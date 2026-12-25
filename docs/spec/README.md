@@ -5,9 +5,12 @@ repository — in enough detail to reimplement it in another language. Go is the
 intended target. The specification is a combination of English-language
 requirements and acceptance tests with concrete inputs and expected results.
 
-The Java code remains the reference implementation. Where this specification
-and the Java code disagree, the Java code is right and the specification has a
-bug; please fix the specification.
+**The Java code is the tie-breaker.** It remains the reference implementation:
+where this specification and the Java code disagree, the Java code is right and
+the specification has a bug; please fix the specification. The one exception is
+where the specification says on purpose that a reimplementation should differ.
+The full rule, which applies to every section, is in
+[00-conventions.md](00-conventions.md#the-tie-breaker-the-java-decides).
 
 ## What TransitClock does
 
@@ -165,6 +168,14 @@ test harness, and the harness shapes the design.
 
 This order is advice, not a requirement. Each step depends only on the steps
 before it and can be accepted on its own using the acceptance tests named.
+
+In every step, turn the acceptance tests into Go tests first and, where
+possible, run the same inputs through the Java system as well (the pipeline
+tests in `transitclockPipelineTests` boot a real Core for this). That finds the
+remaining errors in this specification more cheaply than another reading of it.
+Where the two disagree, the
+[tie-breaker rule](00-conventions.md#the-tie-breaker-the-java-decides) applies.
+
 "The Core part of" a section means its Core-tier requirements.
 
 1. **Foundations** — geometry, time and CSV functions (03); the
