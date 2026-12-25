@@ -1,0 +1,332 @@
+## CONFIG
+route id=5A shortName=5A name=5A - DC-DULLES
+  tripPattern id=shape_5A:01_14253_to_17201_a2cf332e headsign=EAST to L'ENFANT PLAZA STATION dir=0 stopPaths=5 length=37721.049
+  tripPattern id=shape_5A:02_17201_to_14253_689bc454 headsign=WEST to DULLES AIRPORT dir=1 stopPaths=6 length=182257.621
+blocks total=126
+trip id=868588900 serviceId=8 startTime=42900 endTime=45780 headsign=EAST to L'ENFANT PLAZA STATION dir=0 shape=5A:01 pattern=shape_5A:01_14253_to_17201_a2cf332e blockId=SE-08
+block id=SE-08 serviceId=8 startTime=38716 endTime=45780 trips=2
+  blockTrip index=0 id=868590100 start=38716 end=42436 pattern=shape_5A:02_17201_to_14253_689bc454
+  blockTrip index=1 id=868588900 start=42900 end=45780 pattern=shape_5A:01_14253_to_17201_a2cf332e
+stopPath index=0 id=to_14253 stopId=14253 gtfsStopSeq=1 length=0.000 segments=1 layover=true waitStop=true schedAdhStop=true breakSec=0 lastInTrip=false schedArr=null schedDep=42900
+  travelTimes segLen=0.000 numSegs=1 firstMs=0 sumMs=0 stopTimeMs=0 howSet=SCHED
+  endOfPathLoc lat=38.953651 lon=-77.447189
+stopPath index=1 id=14253_to_13056 stopId=13056 gtfsStopSeq=4 length=5554.174 segments=2 layover=false waitStop=false schedAdhStop=false breakSec=0 lastInTrip=false schedArr=null schedDep=43380
+  travelTimes segLen=198.363 numSegs=28 firstMs=16785 sumMs=469980 stopTimeMs=10000 howSet=SCHED
+  endOfPathLoc lat=38.951704 lon=-77.383009
+stopPath index=2 id=13056_to_14078 stopId=14078 gtfsStopSeq=6 length=27624.497 segments=1 layover=false waitStop=false schedAdhStop=false breakSec=0 lastInTrip=false schedArr=null schedDep=44997
+  travelTimes segLen=198.737 numSegs=139 firstMs=11561 sumMs=1606979 stopTimeMs=10000 howSet=SCHED
+  endOfPathLoc lat=38.896633 lon=-77.071622
+stopPath index=3 id=14078_to_15241 stopId=15241 gtfsStopSeq=9 length=4391.075 segments=1 layover=false waitStop=false schedAdhStop=false breakSec=0 lastInTrip=false schedArr=null schedDep=45770
+  travelTimes segLen=199.594 numSegs=22 firstMs=34681 sumMs=762982 stopTimeMs=10000 howSet=SCHED
+  endOfPathLoc lat=38.884752 lon=-77.023237
+stopPath index=4 id=15241_to_17201 stopId=17201 gtfsStopSeq=11 length=151.304 segments=1 layover=false waitStop=false schedAdhStop=true breakSec=0 lastInTrip=true schedArr=45780 schedDep=null
+  travelTimes segLen=151.304 numSegs=1 firstMs=10000 sumMs=10000 stopTimeMs=0 howSet=SCHED
+  endOfPathLoc lat=38.884763 lon=-77.021489
+stopPathVertices index=0 (38.953651,-77.447189) (38.953651,-77.447189)
+stopPathVertices index=1 (38.953651,-77.447189) (38.95364,-77.444283) (38.951704,-77.383009)
+stopPathVertices index=2 (38.951704,-77.383009) (38.896633,-77.071622)
+stopPathVertices index=3 (38.896633,-77.071622) (38.884752,-77.023237)
+stopPathVertices index=4 (38.884752,-77.023237) (38.884763,-77.021489)
+## SEQUENCE vehicle=golden-E0 assignment=SE-08 type=BLOCK_ID
+### STEP golden-E0.1 time=1466439300000 lat=38.92692205 lon=-77.24288485
+predictable=false assignmentId=null assignmentMethod=null delayed=false layover=false waitStop=false block=null
+match=null
+realTimeSchedAdhMs=null (null)
+predictions count=0
+stopHistoryCacheEntries count=0
+### STEP golden-E0.2 time=1466440197000 lat=38.896633 lon=-77.071622
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=2 segmentIndex=0 distAlongSegment=27624.497 distToSegment=0.000 distAlongStopPath=27624.497 distRemainingInStopPath=0.000 atStop=14078 matchLayover=false matchWaitStop=false temporalDiffMs=-10042
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=2
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440969982 actualTime=1466440969982 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466440197000 creationTime=1466440197000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440989982 actualTime=1466440989982 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466440197000 creationTime=1466440197000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=0
+## SEQUENCE vehicle=golden-A assignment=SE-08 type=BLOCK_ID
+### STEP golden-A.1 time=1466437800000 lat=38.953651 lon=-77.447189
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=true waitStop=true block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=0 segmentIndex=0 distAlongSegment=0.000 distToSegment=0.000 distAlongStopPath=0.000 distRemainingInStopPath=0.000 atStop=14253 matchLayover=true matchWaitStop=true temporalDiffMs=300000
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=3
+  pred trip=868588900 stop=13056 seq=4 arrival=true time=1466438569980 actualTime=1466438569980 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466437800000 creationTime=1466437800000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440186959 actualTime=1466440186959 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466437800000 creationTime=1466437800000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=14253 seq=1 arrival=false time=1466438100000 actualTime=1466438100000 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466437800000 creationTime=1466437800000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=0
+### STEP golden-A.2 time=1466438100000 lat=38.953651 lon=-77.447189
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=true waitStop=true block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=0 segmentIndex=0 distAlongSegment=0.000 distToSegment=0.000 distAlongStopPath=0.000 distRemainingInStopPath=0.000 atStop=14253 matchLayover=true matchWaitStop=true temporalDiffMs=0
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=2
+  pred trip=868588900 stop=13056 seq=4 arrival=true time=1466438569980 actualTime=1466438569980 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440186959 actualTime=1466440186959 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=0
+### STEP golden-A.3 time=1466438340000 lat=38.95364 lon=-77.444283
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=1 segmentIndex=0 distAlongSegment=251.288 distToSegment=0.000 distAlongStopPath=251.288 distRemainingInStopPath=5302.885 atStop=null matchLayover=false matchWaitStop=false temporalDiffMs=-218737
+realTimeSchedAdhMs=-218716 (-3.6 min (late))
+predictions count=2
+  pred trip=868588900 stop=13056 seq=4 arrival=true time=1466438788716 actualTime=1466438788716 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438340000 creationTime=1466438340000 tripStartEpoch=1466438100000 delay=219
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440405695 actualTime=1466440405695 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438340000 creationTime=1466438340000 tripStartEpoch=1466438100000 delay=219
+stopHistoryCacheEntries count=1
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438318737
+### STEP golden-A.4 time=1466438580000 lat=38.951704 lon=-77.383009
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=1 segmentIndex=1 distAlongSegment=5302.885 distToSegment=0.000 distAlongStopPath=5554.174 distRemainingInStopPath=0.000 atStop=13056 matchLayover=false matchWaitStop=false temporalDiffMs=208716
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=3
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440196979 actualTime=1466440196979 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440969961 actualTime=1466440969961 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440989961 actualTime=1466440989961 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=2
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438318737
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+### STEP golden-A.5 time=1466439300000 lat=38.92692205 lon=-77.24288485
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=2 segmentIndex=0 distAlongSegment=12428.500 distToSegment=0.000 distAlongStopPath=12428.500 distRemainingInStopPath=15195.996 atStop=null matchLayover=false matchWaitStop=false temporalDiffMs=12993
+realTimeSchedAdhMs=3016 (3.0 sec (early))
+predictions count=3
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440183985 actualTime=1466440183985 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439300000 creationTime=1466439300000 tripStartEpoch=1466438100000 delay=-7
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440956967 actualTime=1466440956967 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439300000 creationTime=1466439300000 tripStartEpoch=1466438100000 delay=-7
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440976967 actualTime=1466440976967 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439300000 creationTime=1466439300000 tripStartEpoch=1466438100000 delay=-7
+stopHistoryCacheEntries count=3
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438318737
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+  ad stop=13056 stopPathIndex=1 arrival=false time=1466438580001
+### STEP golden-A.6 time=1466440197000 lat=38.896633 lon=-77.071622
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=2 segmentIndex=0 distAlongSegment=27624.497 distToSegment=0.000 distAlongStopPath=27624.497 distRemainingInStopPath=0.000 atStop=14078 matchLayover=false matchWaitStop=false temporalDiffMs=-13016
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=2
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440969982 actualTime=1466440969982 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466440197000 creationTime=1466440197000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440989982 actualTime=1466440989982 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466440197000 creationTime=1466440197000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=4
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438318737
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+  ad stop=13056 stopPathIndex=1 arrival=false time=1466438580001
+  ad stop=14078 stopPathIndex=2 arrival=true time=1466440183984
+### STEP golden-A.7 time=1466440560000 lat=38.8906925 lon=-77.04742949999999
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=3 segmentIndex=0 distAlongSegment=2195.454 distToSegment=0.000 distAlongStopPath=2195.454 distRemainingInStopPath=2195.621 atStop=null matchLayover=false matchWaitStop=false temporalDiffMs=28476
+realTimeSchedAdhMs=18496 (18.5 sec (early))
+predictions count=2
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440941505 actualTime=1466440941505 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466440560000 creationTime=1466440560000 tripStartEpoch=1466438100000 delay=-23
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440961505 actualTime=1466440961505 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466440560000 creationTime=1466440560000 tripStartEpoch=1466438100000 delay=-23
+stopHistoryCacheEntries count=5
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438318737
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+  ad stop=13056 stopPathIndex=1 arrival=false time=1466438580001
+  ad stop=14078 stopPathIndex=2 arrival=true time=1466440183984
+  ad stop=14078 stopPathIndex=2 arrival=false time=1466440196999
+### STEP golden-A.8 time=1466440970000 lat=38.884752 lon=-77.023237
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=3 segmentIndex=0 distAlongSegment=4391.075 distToSegment=0.000 distAlongStopPath=4391.075 distRemainingInStopPath=0.000 atStop=15241 matchLayover=false matchWaitStop=false temporalDiffMs=-28496
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=1
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440990000 actualTime=1466440990000 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466440970000 creationTime=1466440970000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=6
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438318737
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+  ad stop=13056 stopPathIndex=1 arrival=false time=1466438580001
+  ad stop=14078 stopPathIndex=2 arrival=true time=1466440183984
+  ad stop=14078 stopPathIndex=2 arrival=false time=1466440196999
+  ad stop=15241 stopPathIndex=3 arrival=true time=1466440941504
+### STEP golden-A.9 time=1466440980000 lat=38.884763 lon=-77.021489
+predictable=false assignmentId=SE-08 assignmentMethod=null delayed=false layover=false waitStop=false block=null
+match=null
+realTimeSchedAdhMs=null (null)
+predictions count=0
+stopHistoryCacheEntries count=8
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438318737
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+  ad stop=13056 stopPathIndex=1 arrival=false time=1466438580001
+  ad stop=14078 stopPathIndex=2 arrival=true time=1466440183984
+  ad stop=14078 stopPathIndex=2 arrival=false time=1466440196999
+  ad stop=15241 stopPathIndex=3 arrival=true time=1466440941504
+  ad stop=15241 stopPathIndex=3 arrival=false time=1466440970000
+  ad stop=17201 stopPathIndex=4 arrival=true time=1466440980000
+### STEP golden-A.10 time=1466441040000 lat=38.884763 lon=-77.021489
+predictable=false assignmentId=SE-08 assignmentMethod=null delayed=false layover=false waitStop=false block=null
+match=null
+realTimeSchedAdhMs=null (null)
+predictions count=0
+stopHistoryCacheEntries count=8
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438318737
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+  ad stop=13056 stopPathIndex=1 arrival=false time=1466438580001
+  ad stop=14078 stopPathIndex=2 arrival=true time=1466440183984
+  ad stop=14078 stopPathIndex=2 arrival=false time=1466440196999
+  ad stop=15241 stopPathIndex=3 arrival=true time=1466440941504
+  ad stop=15241 stopPathIndex=3 arrival=false time=1466440970000
+  ad stop=17201 stopPathIndex=4 arrival=true time=1466440980000
+## SEQUENCE vehicle=golden-B assignment=SE-08 type=BLOCK_ID
+### STEP golden-B.1 time=1466438100000 lat=38.953651 lon=-77.447189
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=true waitStop=true block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=0 segmentIndex=0 distAlongSegment=0.000 distToSegment=0.000 distAlongStopPath=0.000 distRemainingInStopPath=0.000 atStop=14253 matchLayover=true matchWaitStop=true temporalDiffMs=0
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=2
+  pred trip=868588900 stop=13056 seq=4 arrival=true time=1466438569980 actualTime=1466438569980 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440186959 actualTime=1466440186959 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=0
+### STEP golden-B.2 time=1466438580000 lat=38.951704 lon=-77.383009
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=1 segmentIndex=1 distAlongSegment=5302.885 distToSegment=0.000 distAlongStopPath=5554.174 distRemainingInStopPath=0.000 atStop=13056 matchLayover=false matchWaitStop=false temporalDiffMs=-10020
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=3
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440196979 actualTime=1466440196979 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440969961 actualTime=1466440969961 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440989961 actualTime=1466440989961 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=2
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438110020
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+### STEP golden-B.3 time=1466439300000 lat=38.896633 lon=-77.071622
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=2 segmentIndex=0 distAlongSegment=27624.497 distToSegment=0.000 distAlongStopPath=27624.497 distRemainingInStopPath=0.000 atStop=14078 matchLayover=false matchWaitStop=false temporalDiffMs=896978
+realTimeSchedAdhMs=897000 (14.9 min (early))
+predictions count=2
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440072982 actualTime=1466440072982 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439300000 creationTime=1466439300000 tripStartEpoch=1466438100000 delay=-897
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440092982 actualTime=1466440092982 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439300000 creationTime=1466439300000 tripStartEpoch=1466438100000 delay=-897
+stopHistoryCacheEntries count=4
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438110020
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+  ad stop=13056 stopPathIndex=1 arrival=false time=1466438580001
+  ad stop=14078 stopPathIndex=2 arrival=true time=1466439299999
+### STEP golden-B.4 time=1466440197000 lat=38.896633 lon=-77.071622
+predictable=false assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match=null
+realTimeSchedAdhMs=null (null)
+predictions count=2
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440072982 actualTime=1466440072982 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439300000 creationTime=1466439300000 tripStartEpoch=1466438100000 delay=-897
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440092982 actualTime=1466440092982 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439300000 creationTime=1466439300000 tripStartEpoch=1466438100000 delay=-897
+stopHistoryCacheEntries count=4
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438110020
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+  ad stop=13056 stopPathIndex=1 arrival=false time=1466438580001
+  ad stop=14078 stopPathIndex=2 arrival=true time=1466439299999
+## SEQUENCE vehicle=golden-C assignment=SE-08 type=BLOCK_ID
+### STEP golden-C.1 time=1466438100000 lat=38.953651 lon=-77.447189
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=true waitStop=true block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=0 segmentIndex=0 distAlongSegment=0.000 distToSegment=0.000 distAlongStopPath=0.000 distRemainingInStopPath=0.000 atStop=14253 matchLayover=true matchWaitStop=true temporalDiffMs=0
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=2
+  pred trip=868588900 stop=13056 seq=4 arrival=true time=1466438569980 actualTime=1466438569980 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440186959 actualTime=1466440186959 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=0
+### STEP golden-C.2 time=1466438460000 lat=38.953651 lon=-77.447189
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=true waitStop=true block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=0 segmentIndex=0 distAlongSegment=0.000 distToSegment=0.000 distAlongStopPath=0.000 distRemainingInStopPath=0.000 atStop=14253 matchLayover=true matchWaitStop=true temporalDiffMs=-360000
+realTimeSchedAdhMs=-360000 (-6.0 min (late))
+predictions count=2
+  pred trip=868588900 stop=13056 seq=4 arrival=true time=1466438929980 actualTime=1466438929980 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438460000 creationTime=1466438460000 tripStartEpoch=1466438100000 delay=360
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440546959 actualTime=1466440546959 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438460000 creationTime=1466438460000 tripStartEpoch=1466438100000 delay=360
+stopHistoryCacheEntries count=0
+### STEP golden-C.3 time=1466438940000 lat=38.951704 lon=-77.383009
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=1 segmentIndex=1 distAlongSegment=5302.885 distToSegment=0.000 distAlongStopPath=5554.174 distRemainingInStopPath=0.000 atStop=13056 matchLayover=false matchWaitStop=false temporalDiffMs=-10020
+realTimeSchedAdhMs=-360000 (-6.0 min (late))
+predictions count=3
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440556979 actualTime=1466440556979 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438940000 creationTime=1466438940000 tripStartEpoch=1466438100000 delay=360
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466441329961 actualTime=1466441329961 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438940000 creationTime=1466438940000 tripStartEpoch=1466438100000 delay=360
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466441349961 actualTime=1466441349961 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438940000 creationTime=1466438940000 tripStartEpoch=1466438100000 delay=360
+stopHistoryCacheEntries count=2
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438470020
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438940000
+### STEP golden-C.4 time=1466439660000 lat=38.92692205 lon=-77.24288485
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=2 segmentIndex=0 distAlongSegment=12428.500 distToSegment=0.000 distAlongStopPath=12428.500 distRemainingInStopPath=15195.996 atStop=null matchLayover=false matchWaitStop=false temporalDiffMs=12993
+realTimeSchedAdhMs=-356984 (-5.9 min (late))
+predictions count=3
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440543985 actualTime=1466440543985 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439660000 creationTime=1466439660000 tripStartEpoch=1466438100000 delay=353
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466441316967 actualTime=1466441316967 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439660000 creationTime=1466439660000 tripStartEpoch=1466438100000 delay=353
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466441336967 actualTime=1466441336967 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466439660000 creationTime=1466439660000 tripStartEpoch=1466438100000 delay=353
+stopHistoryCacheEntries count=3
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438470020
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438940000
+  ad stop=13056 stopPathIndex=1 arrival=false time=1466438940001
+## SEQUENCE vehicle=golden-D assignment=SE-08 type=BLOCK_ID
+### STEP golden-D.1 time=1466438100000 lat=38.953651 lon=-77.447189
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=true waitStop=true block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=0 segmentIndex=0 distAlongSegment=0.000 distToSegment=0.000 distAlongStopPath=0.000 distRemainingInStopPath=0.000 atStop=14253 matchLayover=true matchWaitStop=true temporalDiffMs=0
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=2
+  pred trip=868588900 stop=13056 seq=4 arrival=true time=1466438569980 actualTime=1466438569980 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440186959 actualTime=1466440186959 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=0
+### STEP golden-D.2 time=1466438340000 lat=39.05 lon=-77.4
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=true waitStop=true block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=0 segmentIndex=0 distAlongSegment=0.000 distToSegment=0.000 distAlongStopPath=0.000 distRemainingInStopPath=0.000 atStop=14253 matchLayover=true matchWaitStop=true temporalDiffMs=0
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=2
+  pred trip=868588900 stop=13056 seq=4 arrival=true time=1466438569980 actualTime=1466438569980 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440186959 actualTime=1466440186959 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=0
+### STEP golden-D.3 time=1466438580000 lat=38.951704 lon=-77.383009
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=1 segmentIndex=1 distAlongSegment=5302.885 distToSegment=0.000 distAlongStopPath=5554.174 distRemainingInStopPath=0.000 atStop=13056 matchLayover=false matchWaitStop=false temporalDiffMs=-10020
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=3
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440196979 actualTime=1466440196979 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440969961 actualTime=1466440969961 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440989961 actualTime=1466440989961 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=2
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438340000
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+## SEQUENCE vehicle=golden-E assignment=SE-08 type=BLOCK_ID
+### STEP golden-E.1 time=1466439300000 lat=38.92692205 lon=-77.24288485
+predictable=false assignmentId=null assignmentMethod=null delayed=false layover=false waitStop=false block=null
+match=null
+realTimeSchedAdhMs=null (null)
+predictions count=0
+stopHistoryCacheEntries count=0
+## SEQUENCE vehicle=golden-F assignment=868588900 type=TRIP_ID
+### STEP golden-F.1 time=1466438100000 lat=38.953651 lon=-77.447189
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=true waitStop=true block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=0 segmentIndex=0 distAlongSegment=0.000 distToSegment=0.000 distAlongStopPath=0.000 distRemainingInStopPath=0.000 atStop=14253 matchLayover=true matchWaitStop=true temporalDiffMs=0
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=2
+  pred trip=868588900 stop=13056 seq=4 arrival=true time=1466438569980 actualTime=1466438569980 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440186959 actualTime=1466440186959 affectedByWaitStop=true atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438100000 creationTime=1466438100000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=0
+### STEP golden-F.2 time=1466438580000 lat=38.951704 lon=-77.383009
+predictable=true assignmentId=SE-08 assignmentMethod=AVL_FEED_BLOCK_ASSIGNMENT delayed=false layover=false waitStop=false block=SE-08
+match trip=868588900 block=SE-08 tripIndex=1 stopPathIndex=1 segmentIndex=1 distAlongSegment=5302.885 distToSegment=0.000 distAlongStopPath=5554.174 distRemainingInStopPath=0.000 atStop=13056 matchLayover=false matchWaitStop=false temporalDiffMs=-10020
+realTimeSchedAdhMs=0 (0.0 sec (ontime))
+predictions count=3
+  pred trip=868588900 stop=14078 seq=6 arrival=true time=1466440196979 actualTime=1466440196979 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=15241 seq=9 arrival=true time=1466440969961 actualTime=1466440969961 affectedByWaitStop=false atEndOfTrip=false schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+  pred trip=868588900 stop=17201 seq=11 arrival=true time=1466440989961 actualTime=1466440989961 affectedByWaitStop=false atEndOfTrip=true schedBased=false delayed=false lateAndSubsequent=false avlTime=1466438580000 creationTime=1466438580000 tripStartEpoch=1466438100000 delay=0
+stopHistoryCacheEntries count=2
+  ad stop=14253 stopPathIndex=0 arrival=false time=1466438110020
+  ad stop=13056 stopPathIndex=1 arrival=true time=1466438580000
+## DATABASE
+event vehicle=golden-A time=1466437800000 type=Predictable predictable=true becameUnpredictable=false trip=868588900 block=SE-08 stop=14253 desc=Vehicle successfully matched to block assignment and is now predictable.
+event vehicle=golden-A time=1466440980000 type=End of block predictable=false becameUnpredictable=true trip=868588900 block=SE-08 stop=17201 desc=Block assignment SE-08 ended for vehicle so it was made unpredictable.
+event vehicle=golden-B time=1466438100000 type=Predictable predictable=true becameUnpredictable=false trip=868588900 block=SE-08 stop=14253 desc=Vehicle successfully matched to block assignment and is now predictable.
+event vehicle=golden-B time=1466440197000 type=No progress predictable=false becameUnpredictable=true trip=868588900 block=SE-08 stop=14078 desc=Vehicle only traveled 0.0m over the last 14.9 min which is below minDistanceForNoProgress of 60.0m so was made unpredictable.
+event vehicle=golden-C time=1466438100000 type=Assignment Grabbed predictable=false becameUnpredictable=true trip=868588900 block=SE-08 stop=14078 desc=Assigning vehicleId=golden-D to blockId=SE-08 but vehicleId=golden-C already assigned to that block so removing assignment from vehicleId=golden-C.
+event vehicle=golden-C time=1466438100000 type=Predictable predictable=true becameUnpredictable=false trip=868588900 block=SE-08 stop=14253 desc=Vehicle successfully matched to block assignment and is now predictable.
+event vehicle=golden-C time=1466438460000 type=Not leaving terminal predictable=true becameUnpredictable=false trip=868588900 block=SE-08 stop=14253 desc=Vehicle golden-C still at stop 14253 "DULLES AIRPORT MAIN TERMINAL + ARRIVALS/DOOR" for route "5A - DC-DULLES" -6.0 min (late). Scheduled departure time was 11:55:00
+event vehicle=golden-C time=1466438940000 type=Left terminal late predictable=true becameUnpredictable=false trip=868588900 block=SE-08 stop=13056 desc=Vehicle golden-C left stop 14253 "DULLES AIRPORT MAIN TERMINAL + ARRIVALS/DOOR" for route "5A - DC-DULLES" -6.2 min (late). Scheduled departure time was 08:55:00 PDT
+event vehicle=golden-D time=1466438100000 type=Assignment Grabbed predictable=false becameUnpredictable=true trip=868588900 block=SE-08 stop=13056 desc=Assigning vehicleId=golden-F to blockId=SE-08 but vehicleId=golden-D already assigned to that block so removing assignment from vehicleId=golden-D.
+event vehicle=golden-D time=1466438100000 type=Predictable predictable=true becameUnpredictable=false trip=868588900 block=SE-08 stop=14253 desc=Vehicle successfully matched to block assignment and is now predictable.
+event vehicle=golden-E0 time=1466437800000 type=Assignment Grabbed predictable=false becameUnpredictable=true trip=868588900 block=SE-08 stop=14078 desc=Assigning vehicleId=golden-A to blockId=SE-08 but vehicleId=golden-E0 already assigned to that block so removing assignment from vehicleId=golden-E0.
+event vehicle=golden-E0 time=1466440197000 type=Predictable predictable=true becameUnpredictable=false trip=868588900 block=SE-08 stop=14078 desc=Vehicle successfully matched to block assignment and is now predictable.
+event vehicle=golden-F time=1466438100000 type=Predictable predictable=true becameUnpredictable=false trip=868588900 block=SE-08 stop=14253 desc=Vehicle successfully matched to block assignment and is now predictable.
+dbAD vehicle=golden-A time=1466438318737 avlTime=1466438340000 arrival=false stop=14253 gtfsSeq=1 stopPathIndex=0 tripIndex=1 trip=868588900 schedTime=1466438100000 schedAdhMs=-218737 stopPathLength=0.000
+dbAD vehicle=golden-A time=1466438580000 avlTime=1466438580000 arrival=true stop=13056 gtfsSeq=4 stopPathIndex=1 tripIndex=1 trip=868588900 schedTime=null schedAdhMs=null stopPathLength=5554.173
+dbAD vehicle=golden-A time=1466438580001 avlTime=1466439300000 arrival=false stop=13056 gtfsSeq=4 stopPathIndex=1 tripIndex=1 trip=868588900 schedTime=1466438580000 schedAdhMs=-1 stopPathLength=5554.173
+dbAD vehicle=golden-A time=1466440183984 avlTime=1466440197000 arrival=true stop=14078 gtfsSeq=6 stopPathIndex=2 tripIndex=1 trip=868588900 schedTime=null schedAdhMs=null stopPathLength=27624.496
+dbAD vehicle=golden-A time=1466440196999 avlTime=1466440560000 arrival=false stop=14078 gtfsSeq=6 stopPathIndex=2 tripIndex=1 trip=868588900 schedTime=1466440197000 schedAdhMs=1 stopPathLength=27624.496
+dbAD vehicle=golden-A time=1466440941504 avlTime=1466440970000 arrival=true stop=15241 gtfsSeq=9 stopPathIndex=3 tripIndex=1 trip=868588900 schedTime=null schedAdhMs=null stopPathLength=4391.075
+dbAD vehicle=golden-A time=1466440970000 avlTime=1466440980000 arrival=false stop=15241 gtfsSeq=9 stopPathIndex=3 tripIndex=1 trip=868588900 schedTime=1466440970000 schedAdhMs=0 stopPathLength=4391.075
+dbAD vehicle=golden-A time=1466440980000 avlTime=1466440980000 arrival=true stop=17201 gtfsSeq=11 stopPathIndex=4 tripIndex=1 trip=868588900 schedTime=1466440980000 schedAdhMs=0 stopPathLength=151.304
+dbAD vehicle=golden-B time=1466438110020 avlTime=1466438580000 arrival=false stop=14253 gtfsSeq=1 stopPathIndex=0 tripIndex=1 trip=868588900 schedTime=1466438100000 schedAdhMs=-10020 stopPathLength=0.000
+dbAD vehicle=golden-B time=1466438580000 avlTime=1466438580000 arrival=true stop=13056 gtfsSeq=4 stopPathIndex=1 tripIndex=1 trip=868588900 schedTime=null schedAdhMs=null stopPathLength=5554.173
+dbAD vehicle=golden-B time=1466438580001 avlTime=1466439300000 arrival=false stop=13056 gtfsSeq=4 stopPathIndex=1 tripIndex=1 trip=868588900 schedTime=1466438580000 schedAdhMs=-1 stopPathLength=5554.173
+dbAD vehicle=golden-B time=1466439299999 avlTime=1466439300000 arrival=true stop=14078 gtfsSeq=6 stopPathIndex=2 tripIndex=1 trip=868588900 schedTime=null schedAdhMs=null stopPathLength=27624.496
+dbAD vehicle=golden-C time=1466438470020 avlTime=1466438940000 arrival=false stop=14253 gtfsSeq=1 stopPathIndex=0 tripIndex=1 trip=868588900 schedTime=1466438100000 schedAdhMs=-370020 stopPathLength=0.000
+dbAD vehicle=golden-C time=1466438940000 avlTime=1466438940000 arrival=true stop=13056 gtfsSeq=4 stopPathIndex=1 tripIndex=1 trip=868588900 schedTime=null schedAdhMs=null stopPathLength=5554.173
+dbAD vehicle=golden-C time=1466438940001 avlTime=1466439660000 arrival=false stop=13056 gtfsSeq=4 stopPathIndex=1 tripIndex=1 trip=868588900 schedTime=1466438580000 schedAdhMs=-360001 stopPathLength=5554.173
+dbAD vehicle=golden-D time=1466438340000 avlTime=1466438580000 arrival=false stop=14253 gtfsSeq=1 stopPathIndex=0 tripIndex=1 trip=868588900 schedTime=1466438100000 schedAdhMs=-240000 stopPathLength=0.000
+dbAD vehicle=golden-D time=1466438580000 avlTime=1466438580000 arrival=true stop=13056 gtfsSeq=4 stopPathIndex=1 tripIndex=1 trip=868588900 schedTime=null schedAdhMs=null stopPathLength=5554.173
+dbAD vehicle=golden-F time=1466438110020 avlTime=1466438580000 arrival=false stop=14253 gtfsSeq=1 stopPathIndex=0 tripIndex=1 trip=868588900 schedTime=1466438100000 schedAdhMs=-10020 stopPathLength=0.000
+dbAD vehicle=golden-F time=1466438580000 avlTime=1466438580000 arrival=true stop=13056 gtfsSeq=4 stopPathIndex=1 tripIndex=1 trip=868588900 schedTime=null schedAdhMs=null stopPathLength=5554.173
