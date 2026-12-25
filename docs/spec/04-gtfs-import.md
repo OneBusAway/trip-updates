@@ -543,8 +543,15 @@ order. *Source: `gtfs/GtfsData.java` `processStopTimesData()`,
 > `stop_sequence`, or one that none of those visits has, is then ambiguous and
 > SHOULD be logged as an error and skipped. Do not match on `stop_sequence`
 > alone: a row that adds a stop, or gives a stop a new sequence number, would
-> replace a different stop. Rows without a `stop_sequence` are legitimate
-> (AT-GTFS-047).
+> replace a different stop. Rows that delete or change a stop time are
+> legitimate without a `stop_sequence` (AT-GTFS-047).
+
+> **Quirk.** A supplemental `stop_times.txt` row that is *added* (no main row
+> has its `trip_id` and `stop_id`) and has no `stop_sequence` cannot be placed
+> in order. In Java, sorting the stop times of its trip then fails with a
+> null-pointer error, which aborts the import, whenever the trip has another
+> stop time. A reimplementation SHOULD log an error naming the trip and stop
+> and skip the row.
 
 > **Quirk.** Matching a supplemental route by short name dereferences the short
 > name of every main route; a main route without a short name aborts the import
@@ -3047,7 +3054,7 @@ obtained by running the Java importer (see section 7).
 - Given instead a supplemental row `route_id` = `ZZ`.
 - Then a warning is logged and no route changes.
 
-#### AT-GTFS-047 — Supplemental stop time delete and add
+#### AT-GTFS-047 — Supplemental stop time delete
 - Covers: [GTFS-052], [GTFS-053]
 - Source: derived from [GTFS-053]; base rows as in AT-GTFS-025.
 - Given 5A with live calendars and a supplemental `stop_times.txt`:
@@ -3073,7 +3080,7 @@ obtained by running the Java importer (see section 7).
 #### AT-GTFS-106 — Stop times of a trip removed by the route filter
 - Covers: [GTFS-062], [GTFS-139], [GTFS-136], [GTFS-145]
 - Source: derived from the Quirk under [GTFS-139]. The Java program fails
-  with a null-pointer error in the second case; the results below are the
+  with a null-pointer error in the second and third cases; the results below are the
   required behaviour.
 - Given a feed with routes `R1` and `R2` (short names `R1` and `R2`), one
   valid service, stops `A`, `B`, trip `T1` on `R1` and trip `T2` on `R2`, each
@@ -3792,8 +3799,10 @@ the 64-bit value.
 | 4 | `15241_to_17201` | `17201` | 11 | false | false | true | true | 45780 | absent |
 
 - And the break time reported by every one of the five stop paths is 0
-  seconds (the route has no `break_time`; the stored value is absent and the
-  accessor of `01-domain-model-and-schema.md` reports 0).
+  seconds (the route has no `break_time`, so the stored value is absent; the
+  accessor of DATA-067 reports 0 for a stop path that is not a layover and the
+  value of `transitclock.core.defaultBreakTimeSec`, 0 by default, for one
+  that is).
 
 #### AT-GTFS-095 — Recorded: stop-path geometry of trip 868588900
 - Covers: [GTFS-219], [GTFS-220], [GTFS-222], [GTFS-223], [GTFS-224], [GTFS-225], [GTFS-227], [GTFS-232], [GTFS-233]

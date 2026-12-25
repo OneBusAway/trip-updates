@@ -517,16 +517,17 @@ recursively.) E2E-011 requires the Go harness to remove it.
 
 Why the calendar is rewritten. During import the Java code decides which
 `service_id`s to keep by comparing calendar dates with the *real* system
-clock, not the engine clock: a `calendar.txt` row is kept only if its
-`end_date` is later than now, or if `calendar_dates.txt` adds that service on
-a date later than now. Trips of a service that is not kept are not imported,
+clock, not the engine clock: a `calendar.txt` row is kept only if the end of
+its `end_date` day (midnight plus 24 hours) is later than now, or if
+`calendar_dates.txt` adds that service on a date later than now (GTFS-109). Trips of a service that is not kept are not imported,
 and if no service is kept the import terminates the process. The fixture's
 end dates are in 2018 (5A) and June 2026 (A40, D20, D40), so without the
 rewrite nothing would be imported. Rewriting `end_date` to 2050 makes every
 service pass.
 
-Why the tests then set the engine clock to 2016. At run time the set of
-services running is computed from the report's time (MATCH-280), and the
+Why the tests then set the engine clock to 2016. At run time a block
+assignment is resolved with the services running at the report's time
+(MATCH-280), and the
 clock-based rules of E2E-016 must see that report as current, so the tests
 set the engine clock and the report times to the same moment. 2016-06-20
 11:50 makes Monday service `8` the running service and is five minutes before
@@ -661,8 +662,9 @@ services running now for the block lists) MUST read the engine clock, and the
 harness MUST be able to set the engine clock to an arbitrary
 epoch-millisecond value. After it is set, the engine clock MUST return exactly that value until it is
 set again; it does not advance. Rules that the owning sections tie to another
-time keep that time: the services used to resolve a block assignment are those
-active at the report's time (MATCH-280), and the day key of the
+time keep that time: a block-type assignment is resolved with the services
+active at the report's time (MATCH-280), while a trip short name is looked up
+among the services active at the engine clock (GTFS-329); the day key of the
 arrival/departure cache is the day of the event (PRED-146).
 *Source: `applications/Core.java` `setSystemTime()`, `getSystemTime()`;
 `CoreHarness.java` `setNow()`.*
@@ -744,7 +746,7 @@ for a vehicle ID, a snapshot with at least these fields:
 |---|---|---|
 | Predictable | `VehicleState.isPredictable()` | |
 | Latest AVL report | `VehicleState.getAvlReport()` | Vehicle ID, time, location. Present for every vehicle that has reported, predictable or not. |
-| Assignment ID | `VehicleState.getAssignmentId()` | The block ID once a block has been resolved, whatever the assignment type of the report was. |
+| Assignment ID | `VehicleState.getAssignmentId()` | The block ID once the report's assignment has been resolved to a block, whatever its assignment type was. For a route assignment it is the route ID (MATCH-060). |
 | Match | `VehicleState.getMatch()` | Absent when the vehicle is not predictable. |
 | Match: trip ID, block ID, route ID, route short name | `getTrip().getId()`, `getBlock().getId()`, `getRoute().getId()`, `getRoute().getShortName()` | |
 | Match: stop path index | `getStopPathIndex()` | 0 for the first stop of the trip. |
@@ -897,7 +899,7 @@ standard holding-time generator (Java `HoldingTimeGeneratorDefaultImpl`;
 engine, ask it for the holding time for a given arrival/departure event with
 no vehicle state, and ask it for its list of control stops. The engine does
 not install this generator by default:
-`transitclock.core.holdingTimeGeneratorClass` has no default value, so an
+`transitclock.core.holdingTimeGeneratorClass` has a null default, so an
 engine with the test configuration has no holding-time generator at all. The
 tests construct one themselves. The requirement is Extended because holding
 times are Extended in section 07; an implementation without them omits
@@ -1014,7 +1016,7 @@ their defaults:
 | Parameter | Default | Where it matters |
 |---|---|---|
 | `transitclock.core.maxDistanceFromSegment` (double, m) | 60.0 | AT-E2E-033, AT-E2E-035 |
-| `transitclock.core.maxPredictionsTimeSecs` (int, s) | 2700 | AT-E2E-074: stops more than 45 minutes ahead get no prediction |
+| `transitclock.core.maxPredictionsTimeSecs` (int, s) | 2700 | AT-E2E-074: stops 45 minutes or more ahead get no prediction (PRED-033) |
 | `transitclock.core.allowableEarlySeconds` (int, s) | 900 | Section 6.5 preamble |
 | `transitclock.db.storeDataInDatabase` (boolean) | true | AT-E2E-079, AT-E2E-090 to AT-E2E-093 |
 | `transitclock.timeout.allowableNoAvlSecs` (int, s) | 360 | AT-E2E-140 |
@@ -1743,7 +1745,7 @@ work.
 Given the happy-path report for vehicle `v-match-dist`
 When the test reads the vehicle's match
 Then the match exists
-And the match's distance from the AVL location to the matched segment is less than or equal to the effective value of `transitclock.core.maxDistanceFromSegment` (60.0 m by default).
+And the match's distance from the AVL location to the matched segment is less than the effective value of `transitclock.core.maxDistanceFromSegment` (60.0 m by default).
 
 #### AT-E2E-034 — A matched vehicle has a schedule adherence value
 
@@ -1766,7 +1768,7 @@ Given the happy-path report for vehicle `v-match-proj`
 When the test reads the vehicle's match and latest AVL report
 Then the match exists
 And the match has a projected location
-And the distance between the projected location and the reported location, computed with the engine's own distance function (`03-utilities.md`, geometry), is less than or equal to the effective value of `transitclock.core.maxDistanceFromSegment`.
+And the distance between the projected location and the reported location, computed with the engine's own distance function (`03-utilities.md`, geometry), is less than the effective value of `transitclock.core.maxDistanceFromSegment`.
 
 ### 6.5 Schedule adherence
 
@@ -3067,7 +3069,7 @@ the WMATA 5A fixture, pushed scripted AVL reports through
   and 14078 and f = 0.5 between stops 14078 and 15241, which is why those
   positions have more than six decimals. `golden-A` step 3 (38.95364,
   -77.444283) is the second vertex of stop path 1. `golden-D` step 2 (39.05,
-  -77.4) is a literal position about 11 km from the route.
+  -77.4) is a literal position about 10 km from the route.
 - The raw output is checked in as
   [`golden/wmata-5a-golden.txt`](golden/wmata-5a-golden.txt), one `key=value`
   line per fact, so a Go test can parse it instead of transcribing the tables
@@ -3396,7 +3398,7 @@ And every one of those predictions has trip `868588900`, is not schedule-based, 
 
 Given the engine state left by the preceding scenarios of this subsection
 And vehicle `golden-D`, which the engine has not seen before
-And the second report is about 11 km north of the route.
+And the second report is about 10 km north of the route.
 When these reports are processed in order, each with assignment ID `SE-08` and assignment type `BLOCK_ID`:
 
 | Step | Epoch time (ms) | Local time | Latitude | Longitude |

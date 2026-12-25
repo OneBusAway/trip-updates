@@ -279,7 +279,7 @@ these holds:
 - `m` is none;
 - `transitclock.core.timeForDeterminingNoProgress` (int, default 480 000,
   **milliseconds**) is ≤ 0;
-- there is no earlier match at least that old: `getPreviousMatch(age)`
+- there is no earlier match strictly older than that: `getPreviousMatch(age)`
   (MATCH-347) returns none;
 - `d = previous.distanceBetweenMatches(m)` (MATCH-160) is not less than
   `transitclock.core.minDistanceForNoProgress` (double, default 60.0, metres);
@@ -965,7 +965,7 @@ Consequences that a reimplementation must preserve:
 
 *Source: `core/SpatialMatcher.java` `problemMatchDueToLackOfHeadingInfo()`.*
 
-The effect: a feed without headings needs two reports at least 100 m apart
+The effect: a feed without headings needs two reports more than 100 m apart
 before a vehicle can be matched to the middle of a trip; a layover match needs
 only one.
 
@@ -2514,7 +2514,7 @@ Then `getPreviousMatch(480 000)` is none and the check returns false.
 Given a predictable vehicle whose match of 250 s ago is 10 m behind its current match, with no wait stop between them, and `isDelayed = false`
 When the delay check runs
 Then `isDelayed` is true and one `Delayed` event is created with predictable = true and becameUnpredictable = false
-And when the next report again finds less than 60 m travelled over at least 240 s, `isDelayed` is true and no further event is created
+And when the next report again finds less than 60 m travelled over more than 240 s, `isDelayed` is true and no further event is created
 And when a later report finds 60 m or more travelled, `isDelayed` is false and no event is created.
 
 #### AT-MATCH-012 — Schedule adherence out of bounds makes the vehicle unpredictable and re-matches it
@@ -2648,7 +2648,7 @@ And `V1` stays predictable on `B1`.
 - Covers: MATCH-352, MATCH-350, MATCH-341
 - Source: derived (see the Quirk under MATCH-352)
 
-Given vehicle `V1` whose block `B1` was grabbed at AVL time `T` (`assignmentMethod = ASSIGNMENT_GRABBED`, `assignmentId` none, `unassignedTime = T`)
+Given vehicle `V1` whose block `B1` was grabbed when `V1`'s own latest report had time `T` (`assignmentMethod = ASSIGNMENT_GRABBED`, `assignmentId` none, `unassignedTime = T`)
 When `V1` reports at `T + 30 000` with `BLOCK_ID` assignment `B1`
 Then `hasNewAssignment` is true, because `"B1"` differs from none
 And `previousAssignmentProblematic` is false
@@ -2673,7 +2673,7 @@ And the report appears twice at the front of `V1`'s AVL history
 And, when the second pass finds no match, it does not refresh the vehicle data cache at its end and queues no vehicle-state row; the outer pass queues one row and refreshes the cache at its end (MATCH-095 has refreshed it once before).
 
 Given instead that `V1`'s feed carries no assignment (`UNSET`) and the auto-assigner is disabled
-Then the second pass changes nothing and `V1` ends with `assignmentId` none and `assignmentMethod = ASSIGNMENT_TERMINATED`.
+Then the second pass pushes the report onto `V1`'s AVL history a second time, as above, and changes nothing else; `V1` ends with `assignmentId` none and `assignmentMethod = ASSIGNMENT_TERMINATED`.
 
 #### AT-MATCH-024 — Invalid assignment for a predictable vehicle with the default limit
 
@@ -3333,6 +3333,8 @@ Given a predictable vehicle, 60 000 ms since its previous matched report, and no
 
 - Covers: MATCH-220, MATCH-204
 - Source: derived
+
+Every candidate is a match that is not at a layover, so the difference is expected − elapsed (MATCH-220 step 2d).
 
 | Expected (ms) | Elapsed (ms) | Difference | Outcome |
 |---|---|---|---|
@@ -4045,7 +4047,7 @@ And the vehicle that holds the block keeps it (no `Assignment Grabbed` event at 
 Given vehicle `golden-B`, predictable on block `SE-08`, whose match from the report at 1 466 439 300 000 is at stop 14078 (stop path 2, 27 624.497 m along)
 And default `transitclock.core.timeForDeterminingNoProgress` (480 000 ms) and `transitclock.core.minDistanceForNoProgress` (60.0 m)
 When a report at 1 466 440 197 000 at the same location (38.896633, −77.071622) is processed
-Then the previous match is 897 000 ms old, which is at least 480 000; the distance between the matches is 0.0 m, which is less than 60.0; no wait stop lies between them
+Then the previous match is 897 000 ms old, which is more than 480 000; the distance between the matches is 0.0 m, which is less than 60.0; no wait stop lies between them
 And a vehicle event is created with type `No progress`, predictable = false, becameUnpredictable = true, trip `868588900`, block `SE-08`, stop `14078` and description `Vehicle only traveled 0.0m over the last 14.9 min which is below minDistanceForNoProgress of 60.0m so was made unpredictable.`
 And afterwards the vehicle is not predictable and has no current match
 And its block is still `SE-08`, its assignment ID is still `SE-08` and its assignment method is still `AVL_FEED_BLOCK_ASSIGNMENT`.
@@ -4074,7 +4076,7 @@ And no vehicle event is created.
 - Source: recorded (`golden/wmata-5a-golden.txt`, sequence `golden-D` steps 1–3; compare `golden-F` step 2)
 
 Given vehicle `golden-D`, matched by a report at 1 466 438 100 000 at the terminal stop 14253 (trip index 1, stop path 0, a layover and wait stop), with temporal difference 0
-When a report at 1 466 438 340 000 at (39.05, −77.4), about 11 km from the route, is processed
+When a report at 1 466 438 340 000 at (39.05, −77.4), about 10 km from the route, is processed
 Then the matcher returns no match (MATCH-030 step 3); `numberOfBadMatches` becomes 1, which is not over the limit of 2
 And the vehicle is still predictable on block `SE-08`; its current match is still the terminal match (AVL time 1 466 438 100 000, temporal difference 0)
 And no vehicle event is created, and no predictions, arrivals or departures are generated for this report

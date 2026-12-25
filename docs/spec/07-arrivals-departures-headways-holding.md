@@ -440,7 +440,7 @@ with `T - P` in milliseconds and integer division.
 **Quirk.** The comment in the code says the intent is "more than one stop
 every 15 seconds", which would be `n > (T - P) / 1000 / 15`. Operator
 precedence makes the code compute `((T - P) / 15) * 1000` instead, so the
-right-hand side is about 66 667 times too large and the check is true only
+right-hand side is 1 000 000 times too large and the check is true only
 when `T - P` is under 15 ms (right-hand side 0). Between two different reports
 that does not happen, so in practice the check never fires. The one way to
 reach it is `P = T` (the last row of the table in Concepts, "T and P"): then
@@ -2756,7 +2756,7 @@ And a departure from stop 14253 (stop path 0) is stored with time **1 466 438 11
 And an arrival at stop 13056 (stop path 1) is stored with time 1 466 438 580 000 and no scheduled time.
 
 Given vehicle `golden-D`, matched at the same terminal stop by a report at 1 466 438 100 000
-And a second report at 1 466 438 340 000, about 11 km from the route, which produces no match and leaves the terminal match as the vehicle's current match
+And a second report at 1 466 438 340 000, about 10 km from the route, which produces no match and leaves the terminal match as the vehicle's current match
 When its third report, at `T` = 1 466 438 580 000 and located at stop 13056, is matched at the end of stop path 1
 Then `P` = 1 466 438 340 000, the time of the unmatched report
 And a departure from stop 14253 (stop path 0) is stored with time **1 466 438 340 000**, scheduled time 1 466 438 100 000 and schedule adherence −240 000

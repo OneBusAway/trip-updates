@@ -104,11 +104,11 @@ MUST return the welcome page (WEB-050).
 
 **[WEB-002]** (Extended) At start-up the web application MUST read the
 configuration file named by the JVM system property
-`transitclock.configFiles` (one file name, not a list; RUN-010) (the servlet context parameter
-`transitime_config_file_location` is set to `${transitclock.configFiles}`)
-and apply them through the configuration framework before serving requests.
-A failure to read the files is printed to standard error and does not stop
-start-up.
+`transitclock.configFiles` (one file name, not a list; RUN-010; the servlet
+context parameter `transitime_config_file_location` is set to
+`${transitclock.configFiles}`) and apply it through the configuration
+framework before serving requests. A failure to read the file is printed to
+standard error and does not stop start-up.
 *Source: `transitclock` `web/ReadConfigListener.java` `contextInitialized()`; `web.xml` `<context-param>`.*
 
 > **Porting note.** In Go this is ordinary process configuration read at
@@ -2171,7 +2171,7 @@ vehicles absent from the response are removed. The marker's icon is chosen
 by `vehicleType` (`0` streetcar, `1` subway, `2` rail, `4` ferry, anything
 else bus); its emphasis by `uiType` (`secondary`, `minor`; absent or
 `normal` means normal, and the API omits the key for a normal vehicle,
-API-172); a
+API-173 and API-174); a
 vehicle with no `block` gets a distinct background; a heading arrow rotated
 to `loc.heading` is shown unless the heading is not a number.
 *Source: `maps/map.jsp` `createVehicleMarker()`, `updateVehicleMarker()`, `animateVehicle()`, `interpolateVehicle()`; `webapp/maps/javascript/mapUiOptions.js`.*
@@ -2528,7 +2528,7 @@ Parameters read by the web application. The complete catalogue is in
 | Parameter | Type, default, unit | Effect |
 |---|---|---|
 | `transitclock.apikey` | JVM system property (not a registered parameter), string, no default | REST API key of the web UI (WEB-011). Pages fail to render when it is unset. |
-| `transitclock.configFiles` | JVM system property, string, no default | Configuration files read at start-up (WEB-002). |
+| `transitclock.configFiles` | JVM system property, string, no default | The one configuration file read at start-up (WEB-002). |
 | `transitclock.web.mapTileUrl` | string, default `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Tile URL template for maps (WEB-198). |
 | `transitclock.web.mapTileCopyright` | string, default `OpenStreetMap` | Map attribution text (WEB-198). |
 | `transitclock.web.scheduleEarlyMinutes` | integer, default `-120`, **seconds** despite the name | Early limit: a vehicle more than 120 s ahead of schedule is early (WEB-057, WEB-059, WEB-136). Stored negative. |
@@ -3538,7 +3538,7 @@ Then the status is 400
 - Covers: WEB-160, WEB-089
 - Source: derived from `predAccuracyCsv.jsp`
 
-Given the `PredictionAccuracy` rows of AT-WEB-045
+Given the `PredictionAccuracy` rows of AT-WEB-045, each with a `predictionSource` other than `MBTA_seconds`
 When `GET reports/predAccuracyCsv.jsp?a=1&beginDate=06-20-2016&numDays=1&r=5A` is requested
 Then the response has `Content-Type: application/csv` and `Content-Disposition: filename=predAccuracy.csv`
 And the first line is `pred_length_secs,accuracy_secs,predicted_time,actual_time,prediction_read_time,source,route,direction,trip,stop,vehicle,affected_by_wait_stop`

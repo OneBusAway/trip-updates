@@ -1652,7 +1652,9 @@ other agencies.
 In Java, two Cores on one host share the registry on
 `transitclock.rmi.rmiPort` (IPC-301 and IPC-302 in
 `10-service-interfaces.md`) and must be given different
-`transitclock.rmi.secondaryRmiPort` values, log directories and PID files.
+`transitclock.rmi.secondaryRmiPort` values. Their log directories and PID
+files differ without configuration, because both paths contain the agency ID
+(RUN-161, RUN-051).
 The web agency record carries only a host name, so the API tier reaches every
 Core through the single registry port configured in the API tier's own
 `transitclock.rmi.rmiPort`; Cores given different registry ports cannot all
@@ -3239,7 +3241,8 @@ yields and are not asserted here.
 
 ## 7. Open questions
 
-Each item is marked **Unverified** where it appears above.
+Items 1, 2 and 4 are marked **Unverified** where they appear above; item 3
+is a reading of the code that was not run.
 
 1. **SchemaGenerator shaded-JAR failure (OPS-071).** The documentation says
    `java -jar SchemaGenerator.jar` fails with a class-loader problem and
@@ -3255,3 +3258,8 @@ Each item is marked **Unverified** where it appears above.
 3. **Several agencies on one host (OPS-111).** Read from the code, not run:
    two Cores on one host share one registry port and differ in their
    secondary port (IPC-301, IPC-302; AT-IPC-099). Resolve by trial.
+4. **API tier after a Core restart (Quirk under OPS-115).** The
+   documentation reports that API calls fail until Tomcat is restarted when
+   the Core container comes back with a new address. Not reproduced; the
+   client looks the stub up again after a failed call (IPC-309). Resolve by
+   recreating the Core container under a running API tier.

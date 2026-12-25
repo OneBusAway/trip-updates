@@ -228,7 +228,7 @@ These are non-normative. Each section's "Porting notes" goes into detail.
 | The asynchronous batched database writer | Keep database latency off the matching path | A bounded channel per record type drained by a batching goroutine, with the same drop and back-pressure rules (02). |
 | `Module` threads named in configuration | Pluggable long-running tasks | Goroutines started from a registry keyed by the configured name. |
 | Class names in configuration selecting prediction, headway and holding generators | Pluggable algorithms | A registry of named implementations behind interfaces. Accepting the Java class names as aliases keeps existing configuration files working. |
-| `synchronized` on the vehicle state | Serialize processing per vehicle | A per-vehicle mutex or a per-vehicle worker. Reports for one vehicle SHOULD be processed in time order. The Java system guarantees that only with its default of one worker thread; with more, its only protection is to discard a report that is older than one already taken for the same vehicle, at the queue and again at the filter (05, 06). |
+| `synchronized` on the vehicle state | Serialize processing per vehicle | A per-vehicle mutex or a per-vehicle worker. Reports for one vehicle SHOULD be processed in time order. The Java system guarantees that only with its default of one worker thread; with more, its only protection is to discard a report that is older than a later one already submitted for the same vehicle (at the queue, AVL-024) or not newer than the one last accepted for it (at the filter, AVL-037). |
 | Settable system time | Playback and tests | A clock interface injected everywhere that reads the time. |
 | Ehcache, JCS and memcached history caches | Keep recent arrival/departure history for the alternative generators | In-memory maps with the retention rules of section 08. |
 | JSP pages | Server-rendered UI | Any server-side templates or a static front end over the REST API (13). |
@@ -242,7 +242,7 @@ it belongs to, with what the code does and whether a reimplementation has to
 copy it. There are about 550 Quirk tags. To list them:
 
 ```bash
-grep -n 'Quirk' docs/spec/*.md
+grep -n '\*\*Quirk' docs/spec/*.md
 ```
 
 Most are small: an odd rounding, a misleading log line, a field that is
@@ -284,7 +284,7 @@ requirement.
 
 | Behavior | Where specified | Why |
 |---|---|---|
-| A vehicle whose first report is in the middle of a trip, with no heading, is not matched | MATCH-130 (06); AT-E2E-152, AT-E2E-157 (15) | Without a heading the engine cannot tell the two directions of a route apart. It waits for a second report at least 100 m from the first, or for a report at a layover. A feed without headings therefore needs two reports before a vehicle that is already under way becomes predictable. |
+| A vehicle whose first report is in the middle of a trip, with no heading, is not matched | MATCH-130 (06); AT-E2E-152, AT-E2E-157 (15) | Without a heading the engine cannot tell the two directions of a route apart. It waits for a second report more than 100 m from the first, or for a report at a layover. A feed without headings therefore needs two reports before a vehicle that is already under way becomes predictable. |
 | An AVL report more than ten years old is discarded by the queue | AVL-040 (05); E2E-019 (15) | The ingestion filter compares the report's time with the real clock, not the engine clock, to reject reports with a broken timestamp. The fixtures are from 2016 and the tests inject their reports after the filter. A harness that sends them through the queue instead loses every one. |
 | The test harness imports the 5A fixture with stop paths that are straight lines | E2E-014 and the notes of AT-E2E-150 (15) | The pipeline tests import with a maximum distance between stops of 1000 m. That is how far along the shape the import looks for the next stop, and the first two stops of the recorded trip are 5.5 km apart. The import does not find the second stop on the shape, so its search stays within the first few hundred metres of the shape and it joins every later stop to the one before with a straight segment. The recorded values hold for that import only. |
 
@@ -313,9 +313,9 @@ the specification applies:
    Section 15 proposes comparing a reimplementation with the Java system within
    stated tolerances, not for identical output.
 6. **One writer or two.** Whether the Java system and the Go system will ever
-   write to the same database at the same time, for example during a
-   gradual cut-over. If they will, the Go system has to allocate generated
+   write to the same database, at the same time or one after the other, for
+   example during a gradual cut-over or a roll-back. If they will, the Go system has to allocate generated
    row IDs exactly as the Java persistence layer does, in blocks taken from
    the same sequences (DATA-006 in section 01), or the two will collide. If
-   the Go system is only ever the sole writer, that convention does not
+   the Java system never writes again once the Go system has started, that convention does not
    matter and any ID scheme that respects the existing rows will do.

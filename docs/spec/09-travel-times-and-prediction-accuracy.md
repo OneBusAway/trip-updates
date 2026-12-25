@@ -1407,7 +1407,7 @@ Used by the prediction accuracy modules:
 |---|---|---|---|---|
 | `transitclock.predAccuracy.pollingRateMsec` | integer | `240000` | ms | Time between sampling cycles; TT-171, TT-180 |
 | `transitclock.predAccuracy.maxPredTimeMinutes` | integer | `15` | minutes | Predictions farther ahead than this are not sampled; TT-174 |
-| `transitclock.predAccuracy.maxPredStalenessMinutes` | integer | `15` | minutes | Pending predictions this long past their predicted time are written off; TT-178 |
+| `transitclock.predAccuracy.maxPredStalenessMinutes` | integer | `15` | minutes | Pending predictions more than this long past their predicted time are written off; TT-178 |
 | `transitclock.predAccuracy.stopsPerTrip` | integer | `5` | stops | Stops sampled per route direction per cycle; TT-172 |
 | `transitclock.predAccuracy.maxRandomStopSelectionsPerTrip` | integer | `100` | draws | Cap on random draws when choosing stops; TT-172 |
 | `transitclock.predAccuracy.maxLatenessComparedToPredictionMsec` | integer | `1500000` | ms | Latest an event may be after the predicted time and still match; TT-176 |
@@ -1860,7 +1860,7 @@ Given the new revision is 8 and trip `T` (configRev 5) currently has, for stop p
 | travel times [], stop time 22000, HowSet `TRIP` | [70000] | 22000 | `TRIP` |
 | none | [70000] | 15000 | `SCHED` |
 
-And in every case the new row has `configRev` 5, `travelTimesRev` 8, `stopPathId` `B_to_C` and `daysOfWeekOverride` −1
+And in every case the new row has `configRev` 5, `travelTimesRev` 8, `stopPathId` `B_to_C` and `daysOfWeekOverride` −1 (in the "none" case `configRev` and `daysOfWeekOverride` are copied from the current row, which has 5 and −1)
 And the row with `travelTimesRev` 7 is unchanged.
 
 #### AT-TT-026 — A run creates and activates the next revision
@@ -1869,7 +1869,7 @@ And the row with `travelTimesRev` 7 is unchanged.
 - Source: derived; the equality rules are also exercised by the existing tests `transitclock/src/test/java/org/transitclock/db/structs/TravelTimesForTripTest.java` `equalsIgnoresTripCreatedForId()` and `TravelTimesForStopPathTest.java` `equalsMatchesOnAllFields()`
 
 Given `ActiveRevisions` is (configRev 5, travelTimesRev 7)
-And configRev 5 has trip pattern `P` with three stop paths and trips `T1` (start 28800), `T2` (start 32400) and `T3` (start 36000), all with service `WK`, each referencing schedule-based travel times of revision 7
+And configRev 5 has trip pattern `P` with three stop paths and trips `T1` (start 28800), `T2` (start 32400) and `T3` (start 36000), all with service `WK`, each referencing schedule-based travel times of revision 7 that are equal from trip to trip
 And the window contains Matches and ArrivalDepartures for `T1` only, giving valid travel times and stop times for stop path indexes 1 and 2
 When `UpdateTravelTimes` runs over the window
 Then `ActiveRevisions` is (configRev 5, travelTimesRev 8)
@@ -2211,7 +2211,7 @@ And a pending prediction with predicted time P = 2016-06-20T16:10:00.000Z
 - Covers: TT-171
 - Source: derived (property)
 
-Given a prediction accuracy module whose sampling step fails in one cycle (for example the external feed cannot be parsed)
+Given a prediction accuracy module whose sampling step fails in one cycle with an error the step does not catch itself (a failure to read the external feed is caught inside the step, TT-201, and is not such an error)
 When the polling interval has passed again
 Then the next cycle runs and samples normally.
 

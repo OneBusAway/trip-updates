@@ -1246,7 +1246,8 @@ questions.
 **[PRED-160]** (Extended) *Kalman error cache.* Key: (trip id, stop-path
 index), derived from Indices as the id of the block's trip at the trip index.
 Value: an error value (double) and an update counter. Writing a value to an
-absent key stores it with counter 0. Writing to a present key replaces the
+absent key stores it with counter 0 (a first write of NaN leaves the counter
+absent, because the Java object counts only writes that change the value). Writing to a present key replaces the
 value and increments the counter only when the new value differs from the
 stored one. Reading an absent key returns nothing (the Kalman generators then
 substitute the initial value of PRED-231 step 6 without storing it). Retention: entries
@@ -2507,6 +2508,7 @@ The walk ends because the block has no further trip.
 | next day | (`T1`, 2, dwell) | 2 | 25000.0 | (20000 + 30000) / 2 |
 
 - And: no average exists under (`T1`, 1, travel), because there is no arrival at stop path 1, or under (`T1`, 1, dwell), because the departure at stop path 1 has no preceding arrival in the history.
+- Note: these values assume an average cache that holds every key, which is the sizing the Quirk under PRED-154 recommends. The Java system as shipped gives this cache one entry, so there at most one of the two averages exists at a time and the count-2 rows are not reached; this expectation cannot be checked against the Java system as shipped.
 
 #### AT-PRED-046 — Kalman error cache
 - Covers: PRED-160
@@ -2569,10 +2571,11 @@ The walk ends because the block has no further trip.
 - Source: derived
 - Given: Fixture H; the scheduled trip-history variant; empty caches; the database holds the six events of AT-PRED-045 (both days)
 - When: the trip history, then the stop history, then the scheduled average cache are reloaded for a period covering both days
-- Then: the trip history and stop history contents equal those produced by processing the events live (AT-PRED-042, AT-PRED-044), and the averages are (`T1`, 2, travel) = (2, 93000.0) and (`T1`, 2, dwell) = (2, 25000.0).
+- Then: the trip history and stop history contents equal those produced by processing the same six events live (by the rules exercised in AT-PRED-042 and AT-PRED-044), and the averages are (`T1`, 2, travel) = (2, 93000.0) and (`T1`, 2, dwell) = (2, 25000.0).
   Reasoning: the average reload processes events newest first, but every
   event's partner is already in the trip history, and the mean of {96000,
   90000} and of {30000, 20000} does not depend on order.
+- Note: as in AT-PRED-045, the two averages assume an average cache that holds every key (Quirk under PRED-154); with the one-entry cache the Java system ships, at most one of them exists and this expectation cannot be checked against it.
 
 #### AT-PRED-053 — Reading a frequency average by time bucket
 - Covers: PRED-155
