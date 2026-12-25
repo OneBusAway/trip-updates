@@ -868,8 +868,8 @@ Reports are not sorted; the file's order is the processing order.
 **[AVL-116]** (Core) *Real-time pacing.* When `transitclock.avl.processInRealTime`
 (boolean, default `false`) is true, before processing a report the module
 sleeps for `report GPS time − previous report GPS time` milliseconds if that
-difference is positive. There is no sleep before the first report or for a
-zero or negative difference. When the parameter is false there is no sleep at
+difference is positive. There is no sleep before the first report, after a
+report whose GPS time is 0 or negative, or for a zero or negative difference. When the parameter is false there is no sleep at
 all. The sleep uses the wall clock; the system time is not advanced during it.
 *Source: `avl/BatchCsvAvlFeedModule.java` `delayIfRunningInRealTime()`.*
 
@@ -958,8 +958,8 @@ keeps running and never exits. A reimplementation SHOULD treat a failed query
 as fatal and exit with a non-zero status.
 
 **[AVL-124]** (Core) *Pacing.* When `playbackRealtime` is true, the module
-keeps the GPS time of the last report it handled. For the first report it only
-records the time. For each later report, let `gap` be its GPS time minus the
+keeps the GPS time of the last report it handled. For the first report (or when
+the recorded time is negative) it only records the time. For each later report, let `gap` be its GPS time minus the
 recorded time:
 
 - if `gap < playbackSkipIntervalMinutes × 60 000`, sleep in increments of 10

@@ -304,14 +304,25 @@ The filters are defined in 3.5.
 - every value is trimmed; an empty value is treated as absent (null);
 - a column that is absent from the header yields null for every row;
 - a *required* column or value that is absent logs an error naming the file,
-  line and column, and yields null; the row is still created;
-- a row whose value cannot be parsed as the number or time it must be (an
-  exception while constructing the row) is logged as an error and skipped;
+  line and column, and yields null; the row is still created, unless the value
+  has to be a number or a time, in which case the next rule applies;
+- a row in which a required number or time is absent or cannot be parsed is
+  logged as an error and skipped (for some values Java aborts the import
+  instead, see the Quirk);
 - a Boolean is true only for the exact values `1`, `t` or `true`; any other
   non-empty value is false; an absent value is null;
 - an optional integer or double that fails to parse logs an error and is null.
 
 *Source: `utils/csv/CsvBase.java`; `utils/csv/CsvBaseReader.java`.*
+
+> **Quirk (Java defect; do not copy).** Java skips a row only for a
+> number-format or date-parse error. Any other error while a row is being
+> constructed ends the whole import before anything is written, and the
+> program still exits with status 0. This happens for a time without a colon
+> (`1243`) and for a latitude without a longitude in `shapes.txt` or an absent
+> `price` in `fare_attributes.txt` (all three observed), and by the same code
+> for an absent `start_time` or `end_time` in `frequencies.txt`. A
+> reimplementation MUST skip the row, as the rule above says.
 
 > **Quirk.** The filter readers read `trip_id` and `route_id` directly from the
 > record. If `trips.txt`, `stop_times.txt` or `frequencies.txt` has no `trip_id`
@@ -437,7 +448,8 @@ TransitClock extension column. Types: *string*; *int* (decimal integer);
 > **Quirk.** The longitude is parsed only when the *latitude* text is present:
 > `lon = (latText != null) ? parse(lonText) : NaN`. A supplemental row that
 > gives a longitude without a latitude loses the longitude. Copy or fix; no
-> known feed depends on it.
+> known feed depends on it. A latitude without a longitude aborts the import
+> (Quirk under [GTFS-021]).
 
 **[GTFS-028]** (Core) `calendar.txt` and `calendar_dates.txt`. *Source:
 `gtfs/gtfsStructs/GtfsCalendar.java`, `GtfsCalendarDate.java`.*
@@ -486,7 +498,7 @@ optional leading minus sign, hours of any number of digits with no upper bound,
 minutes, and optional seconds (absent seconds are 0). The result is
 `hours × 3600 + minutes × 60 + seconds`, negated if the minus sign is present.
 `25:10:00` is 90600. Text that does not match makes the row fail to parse
-([GTFS-021]). *Source: `utils/Time.java` `parseTimeOfDay()`.*
+([GTFS-021]; for text without a colon see the Quirk there). *Source: `utils/Time.java` `parseTimeOfDay()`.*
 
 ### 3.4 Supplemental directory
 
@@ -923,8 +935,8 @@ resulting map is empty the later steps terminate the run ([GTFS-312]). *Source:
 
 1. if `trip_short_name` is present, use it;
 2. otherwise, if `transitclock.gtfs.tripShortNameRegEx` is set and the regular
-   expression is found anywhere in `trip_id`, use capture group 1 of the first
-   match;
+   expression is found anywhere in `trip_id` and has at least one capture
+   group, use capture group 1 of the first match;
 3. otherwise use `trip_id`.
 
 *Source: `gtfs/gtfsStructs/GtfsTrip.java` constructor.*
@@ -1887,7 +1899,7 @@ problems through the log at three levels and keeps going wherever it can:
 
 | Level | Meaning | Examples |
 |---|---|---|
-| error | Data is wrong and something was dropped or left wrong | missing required column or value; unparseable row; stop time before the previous one; first stop without departure; stop 250 m or more from its shape; supplemental row with no target |
+| error | Data is wrong and something was dropped or left wrong | missing required column or value; unparseable row; stop time before the previous one; first stop without departure; stop farther than the allowed distance and 250 m or more from its shape; supplemental row with no target |
 | warning | Data is suspicious and was adjusted | trip on an unknown route; trip on an expired service; same stop twice in a row; stop farther than the allowed distance but less than 250 m from its shape; route with no trips; headsign changed |
 | info | Progress and statistics | one line per phase with elapsed time |
 

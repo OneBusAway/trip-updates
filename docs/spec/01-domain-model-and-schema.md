@@ -1519,7 +1519,7 @@ MUST implement the "total" rows as tabulated and SHOULD return an error value
 | `getStartLoc()` | end-of-path location of stop path 0 of trip 0 | total: "none" if the block has no trips or the trip no stop paths |
 | `getTripPatterns()` | distinct trip patterns (by ID) of the block's trips; unordered | — |
 | `isNoSchedule()` | `noSchedule` of the **first** trip; `hasSchedule()` is its negation | fails for a block without trips |
-| `nearEndOfBlock(match, distance)` | true if the match is on the last trip of the block and within `distance` metres of the end of that trip | — |
+| `nearEndOfBlock(match, distance)` | true if the match is on the last trip of the block and less than `distance` metres from the end of that trip (MATCH-159) | — |
 | `shouldBeExclusive()` | the global setting `transitclock.core.exclusiveBlockAssignments` (not stored per block) | — |
 
 *Source: `Block.java` same-named methods. Tests: `BlockTest`.*
@@ -1972,8 +1972,8 @@ fields are different events and are never equal.
 > database must write both; a port with its own schema should drop `DTYPE`.
 
 **[DATA-151]** (Core) `time` MUST be stored with millisecond precision. The
-arrival/departure generator makes a departure at least 1 ms later than the
-arrival at the same stop so that ordering by `time` puts the arrival first;
+arrival/departure generator normally makes a departure at least 1 ms later than
+the arrival at the same stop (ARRDEP-062) so that ordering by `time` puts the arrival first;
 second precision would lose this.
 *Source: `ArrivalDeparture.java` field `time` comment; behaviour in `07-arrivals-departures-headways-holding.md`.*
 
@@ -2047,7 +2047,7 @@ unspecified and a database error is logged and yields "no value" (null).
 |---|---|---|
 | `getArrivalsDeparturesDbIterator(session, begin, end)` | `begin <= time < end` | streams rows; the caller owns and closes the session; errors propagate |
 | `getArrivalsDeparturesFromDb(agencyId, begin, end)` | `begin <= time < end` | all rows at once |
-| `getArrivalsDeparturesFromDb(dbName, begin, end, clause, firstResult, maxResults, A/D)` | `time BETWEEN begin AND end` (**both ends inclusive**), plus A/D | `clause` appended verbatim (typically an `ORDER BY`); `firstResult` rows skipped when non-null; at most `maxResults` rows when non-null and > 0 (0 = unlimited). `dbName` null selects the default database on a read-only connection. This is the batch reader: callers page with `firstResult += maxResults` until an empty batch |
+| `getArrivalsDeparturesFromDb(dbName, begin, end, clause, firstResult, maxResults, A/D)` | `time BETWEEN begin AND end` (**both ends inclusive**), plus A/D | `clause` appended verbatim (typically an `ORDER BY`); `firstResult` rows skipped when non-null; at most `maxResults` rows when non-null and > 0 (0 = unlimited). `dbName` null selects the default database on a read-only connection. This is the batch reader: callers page with `firstResult += maxResults` until a batch shorter than `maxResults` |
 | same, without `dbName` | as above | uses the configured default database name |
 | `getArrivalsDeparturesFromDb(begin, end, vehicleId)` | `time BETWEEN begin AND end` and `vehicleId = <id>` | both kinds, unlimited |
 | `getArrivalsDeparturesFromDb([session,] begin, end, tripId, serviceId)` | `begin < time < end` (**both ends exclusive**), `tripId = ?`, and `serviceId = ?` when non-null | errors propagate |
@@ -2060,7 +2060,8 @@ unspecified and a database error is logged and yields "no value" (null).
 > closed, open) as tabulated. The closed range of the batch reader means an
 > event exactly at `end` is read by two consecutive day-sized batches.
 > Paging without an `ORDER BY` clause is not guaranteed stable by the
-> database; callers that page pass an order. The
+> database; of the callers that page, the travel-times
+> reader passes an order and the schedule generator does not (TT-125). The
 > session-less by-trip helper never closes the session it opens. A port should
 > use one half-open convention, bind parameters, and close connections.
 
@@ -3969,9 +3970,10 @@ the same `applicationName` fails on the primary key; deleting `app1` leaves
 the table empty. Given `transitclock.db.encryptionPassword` = `k1`; when a
 web agency is created with database password `s3cret`; then
 `dbEncryptedPassword` is not `s3cret`, is at most 60 characters, and
-`getDbPassword()` returns `s3cret`; with the parameter changed to `k2`,
-`getDbPassword()` does not return `s3cret` (the Java system raises a
-decryption error).
+`getDbPassword()` returns `s3cret`; with the parameter changed to `k2`
+in a new process (Java keeps one decryptor per process), `getDbPassword()`
+does not return `s3cret` (the Java system usually raises a decryption error;
+UTIL-162).
 
 #### AT-DATA-103 — Prediction accuracy needs a known route
 - Covers: DATA-187

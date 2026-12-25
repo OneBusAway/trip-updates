@@ -1350,7 +1350,7 @@ PredictionRouteStop:
 | `stopId` | attr | string | if set | |
 | `stopName` | attr | string | if set | |
 | `stopCode` | attr | int | if set | GTFS `stop_code` as an integer |
-| `distanceToStop` | attr | number | if the service's distance is not NaN | metres from the requested location to the stop, rounded to 1 place; only location-based queries supply it |
+| `distanceToStop` | attr | number | if the service's distance is not NaN | metres from the requested location to the end of the stop's stop path (IPC-031), rounded to 1 place; only location-based queries supply it |
 | `dest` | elem* | [PredictionDestination] | always, except in the empty placeholder (API-113) | one per destination (headsign) at this route/stop, in service order |
 
 PredictionDestination:
@@ -2398,7 +2398,7 @@ document (API-187).
 | Parameter | Type | Repeated | Default | Meaning |
 |---|---|---|---|---|
 | `r` | string | yes | none | route specifiers; if given, only blocks active on these routes |
-| `t` | int | no | 0 | allowable-before time in seconds: a block counts as active from this long before its start time until its end time |
+| `t` | int | no | 0 | allowable-before time in seconds: a block counts as active from this long before its start time until its end time (both ends exclusive, IPC-071) |
 
 Guarded step: `VehiclesInterface.getActiveBlocks(<all r values>, <t>)`.
 

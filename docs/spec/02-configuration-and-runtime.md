@@ -1542,7 +1542,8 @@ where a name is declared more than once (RUN-027): 344 rows for 338 names and
 - **Effect** is a one-line index entry based on the coded description, which
   in this code base is sometimes stale. The owning section is authoritative
   for behavior; where this author found the description and the code to
-  disagree, the entry says so.
+  disagree, the entry says so. An entry never decides which side a value
+  exactly equal to a limit falls on; the owning requirement does.
 - **Tier** is the tier of the requirement in the owning section that defines
   what the parameter does. Two kinds of parameter are Extended (or Legacy)
   although a Core requirement names them, because a Core-only
@@ -1694,7 +1695,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.avl.dbQuery` | string | `"select ID as Id, BusID as busId,  CAST(CONCAT(RptDate, ' ', RptTime) AS DATETIME) AS rptDateTime, LatDD as lat, LonDD as lon, LogonRoute as logonRoute, LogonTrip as logonTrip, RptDate as reportDate from tblbuses;"` | SQL | `custom/DbAvlReader` | Query the database-polling AVL reader runs to fetch vehicle locations. | Legacy |
 | `transitclock.avl.dbUrl` | string | null | JDBC URL | `custom/DbAvlReader` | JDBC URL of the external AVL database polled by the database AVL reader. | Legacy |
 | `transitclock.avl.feedPollingRateSecs` | int | `5` | s | `configData/AvlConfig` | Interval between polls of a polled AVL feed. | Core |
-| `transitclock.avl.feedTimeoutInMSecs` | int | `10000` | ms | `configData/AvlConfig` | Connect/read timeout of one AVL feed request. | Core |
+| `transitclock.avl.feedTimeoutInMSecs` | int | `10000` | ms | `configData/AvlConfig` | Connect/read timeout of one AVL feed request. | Extended |
 | `transitclock.avl.feedUrl` | string | `"https://api-v3.mbta.com/vehicles/?filter%5Bid%5D=y1696,y1708,y1709,y1710,y1717,y1718&sort=-updated_at"` | URL | `custom/mbta/HighFreqAvlModule` | URL of the MBTA v3 vehicles JSON feed used by the high-frequency MBTA module. | Legacy |
 | `transitclock.avl.filterVehicleIdList` | string | null | — | `custom/aws/AvlSqsClientModule` | Vehicle IDs the SQS AVL client restricts processing to; unset means all. | Legacy |
 | `transitclock.avl.georgiaTechFeedDomainName` | string | *none* | host | `custom/georgiaTech/GeorgiaTechAvlModule` | Host of the Georgia Tech AVL socket feed. | Legacy |
@@ -1703,7 +1704,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.avl.gtfsRealtimeFeedURI` | string | `"http://developer.onebusaway.org/wmata-gtfsr/vehiclePositions"` | URI | `custom/irishrail/GtfsRtAvlModule` | Same property name, declared again by the Irish Rail module with a different default. | Legacy |
 | `transitclock.avl.gtfsRealtimeFeedURIs` | string list | null | list of URIs | `applications/ConvertGtfsRtToCsvFile`; `avl/BatchGtfsRealtimeModule` | GTFS-realtime files or URLs read by the batch GTFS-realtime module and the CSV conversion tool. | Extended |
 | `transitclock.avl.jmsNumThreads` | int | `1` | threads | `avl/AvlJmsClientModule`; `custom/DbAvlReader`; `custom/aws/AvlSqsClientModule` | Number of threads consuming AVL reports from the JMS queue (also read by the SQS and database AVL readers). | Extended |
-| `transitclock.avl.jmsQueueSize` | int | `350` | reports | `avl/AvlJmsClientModule`; `custom/DbAvlReader`; `custom/aws/AvlSqsClientModule` | Capacity of the in-memory queue between the JMS (or SQS / database) reader and the AVL-processing threads. | Extended |
+| `transitclock.avl.jmsQueueSize` | int | `350` | reports | `avl/AvlJmsClientModule`; `custom/DbAvlReader`; `custom/aws/AvlSqsClientModule` | Limit on AVL reports waiting for or being processed by the threads behind the JMS reader (also used by the SQS and database readers; AVL-142). | Extended |
 | `transitclock.avl.maxLatitude` | float | `55.0` | degrees | `configData/AvlConfig` | AVL reports north of this latitude are rejected. | Core |
 | `transitclock.avl.maxLongitude` | float | `-60.0` | degrees | `configData/AvlConfig` | AVL reports east of this longitude are rejected. | Core |
 | `transitclock.avl.maxSpeed` | double | `31.3` | m/s | `configData/AvlConfig` | An AVL report whose own speed field is above this is rejected (AVL-040; 31.3 m/s is 70 mph). The matcher also uses it (`06-matching.md`). | Core |
@@ -1777,22 +1778,22 @@ The production sample notes that the JDBC batch size should evenly divide
 
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
-| `transitclock.core.afterStopDistance` | double | `50.0` | m | `configData/CoreConfig` | How far past a stop a vehicle may be and still be considered at the stop. | Core |
+| `transitclock.core.afterStopDistance` | double | `50.0` | m | `configData/CoreConfig` | A vehicle less than this far past a stop is still at the stop (MATCH-150). | Core |
 | `transitclock.core.agencyId` | string | null | — | `configData/AgencyConfig` | Identifier of the agency this process serves; default database name, log directory component and service-registry name (RUN-040). | Core |
-| `transitclock.core.allowableBadAssignments` | int | `0` | count | `core/AvlProcessor` | How many reports carrying an assignment that is not valid (AVL-042) a predictable vehicle may receive while keeping its current assignment; MATCH-081 gives the exact rule. | Core |
+| `transitclock.core.allowableBadAssignments` | int | `0` | count | `core/AvlProcessor` | How many reports carrying an assignment that is not valid (AVL-042) a predictable vehicle may receive while keeping its current assignment; MATCH-081 gives the exact rule. | Extended |
 | `transitclock.core.allowableEarlyDepartureTimeForLoggingEvent` | int | `60` | s | `configData/CoreConfig` | A terminal departure earlier than this creates a vehicle event. | Core |
 | `transitclock.core.allowableEarlyForLayoverSeconds` | int | `3600` (`60 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | How long before its start time a trip counts as currently active (MATCH-290). The name is historical; nothing layover-specific reads it. | Core |
 | `transitclock.core.allowableEarlySeconds` | int | `900` (`15 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Early bound of `isWithinBounds` (MATCH-204). A predictable vehicle whose schedule adherence is outside the bounds is made unpredictable and matched again (MATCH-045); a temporal match outside them is rejected when the expected travel time is more than 2 minutes (MATCH-220); also an input to the end-of-block test for no-schedule blocks (ARRDEP-015). | Core |
-| `transitclock.core.allowableEarlySecondsForInitialMatching` | int | `600` (`10 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | How early a vehicle may be when first matched to its block assignment. | Core |
-| `transitclock.core.allowableEarlyTimeForEarlyDepartureSecs` | int | `300` (`5*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Maximum earliness for a vehicle that has left a layover to be treated as an early departure rather than as moving within the layover. | Core |
+| `transitclock.core.allowableEarlySecondsForInitialMatching` | int | `600` (`10 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | When first matched to its block assignment a vehicle must be less than this early (MATCH-205). | Core |
+| `transitclock.core.allowableEarlyTimeForEarlyDepartureSecs` | int | `300` (`5*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | A vehicle that has left a layover less than this early may be treated as an early departure rather than as moving within the layover (MATCH-223). | Core |
 | `transitclock.core.allowableLateAtTerminalForLoggingEvent` | int | `60` (`1*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | A vehicle still at a terminal more than this long after its scheduled departure creates a vehicle event (MATCH-045). | Core |
 | `transitclock.core.allowableLateDepartureTimeForLoggingEvent` | int | `240` (`4*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | A terminal departure later than this creates a vehicle event. | Core |
 | `transitclock.core.allowableLateSeconds` | int | `5400` (`90 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Late bound of `isWithinBounds` (MATCH-204). A predictable vehicle whose schedule adherence is outside the bounds is made unpredictable and matched again (MATCH-045); a temporal match outside them is rejected when the expected travel time is more than 2 minutes (MATCH-220); also an input to the end-of-block test for no-schedule blocks (ARRDEP-015). | Core |
-| `transitclock.core.allowableLateSecondsForInitialMatching` | int | `1200` (`20 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | How late a vehicle may be when first matched to its block assignment. | Core |
+| `transitclock.core.allowableLateSecondsForInitialMatching` | int | `1200` (`20 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | When first matched to its block assignment a vehicle must be less than this late (MATCH-205). | Core |
 | `transitclock.core.allowableNumberOfBadMatches` | int | `2` | count | `configData/CoreConfig` | Number of consecutive failed spatial/temporal matches a predictable vehicle is allowed; one more makes it unpredictable (with the default, the third; MATCH-030). | Core |
 | `transitclock.core.arrivalDepartureGeneratorClass` | string | `"org.transitclock.core.ArrivalDepartureGeneratorDefaultImpl"` | Java class name | `core/ArrivalDepartureGeneratorFactory` | Selects the arrival/departure generator implementation; the default names the Core implementation. | Extended |
 | `transitclock.core.avlHistoryMaxSize` | int | `20` | reports | `configData/CoreConfig` | Number of AVL reports kept per vehicle. | Core |
-| `transitclock.core.beforeStopDistance` | double | `50.0` | m | `configData/CoreConfig` | How far before a stop a vehicle may be and still be considered to have arrived. | Core |
+| `transitclock.core.beforeStopDistance` | double | `50.0` | m | `configData/CoreConfig` | A vehicle with less than this distance remaining to a stop is at the stop (MATCH-150). | Core |
 | `transitclock.core.blockactiveForTimeAfterSecs` | int | `-1` (`new Integer(-1)`) | s | `core/BlocksInfo` | Passed as the "allowable after" argument of the block-active test when listing currently active blocks; the default −1 is passed unchanged (meaning defined with block activity in 06-matching.md). | Extended |
 | `transitclock.core.blockactiveForTimeBeforeSecs` | int | `0` (`new Integer(0)`) | s | `core/BlocksInfo` | How long before its start a block already counts as active when listing active blocks. | Extended |
 | `transitclock.core.cache.dwellTimeModelCache` | string | null | Java class name | `core/dataCache/DwellTimeModelCacheFactory` | Selects the dwell-time model cache implementation; unset means no dwell model cache. | Extended |
@@ -1809,7 +1810,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.core.distanceFromLayoverForEarlyDeparture` | double | `180.0` | m | `configData/CoreConfig` | Distance along the path past a layover stop beyond which a vehicle is considered to have departed early. | Core |
 | `transitclock.core.dwelltime.model` | string | `"org.transitclock.core.predictiongenerator.scheduled.dwell.DwellAverage"` | Java class name | `core/predictiongenerator/scheduled/dwell/DwellTimeModelFactory` | Selects the dwell-time prediction model. | Extended |
 | `transitclock.core.earlyToLateRatio` | double | `3.0` | ratio | `configData/CoreConfig` | How much worse being early is than being late when schedule adherence is used to choose a temporal match. | Core |
-| `transitclock.core.emailMessagesWhenAssignmentGrabImproper` | boolean | `false` | — | `core/AvlProcessor` | Log with the e-mail marker when one vehicle takes an assignment another vehicle holds and the grab looks wrong. | Extended |
+| `transitclock.core.emailMessagesWhenAssignmentGrabImproper` | boolean | `false` | — | `core/AvlProcessor` | When a vehicle's match to a block that another vehicle holds is rejected as improper, also log an error with the e-mail marker (MATCH-061). | Legacy |
 | `transitclock.core.eventHistoryMaxSize` | int | `20` | events | `configData/CoreConfig` | Declared, never read: nothing in any module calls its getter. (The coded description says "number of arrival/departure events kept per vehicle".) | Legacy |
 | `transitclock.core.exclusiveBlockAssignments` | boolean | `true` | — | `configData/CoreConfig` | When a vehicle is assigned a block, other vehicles holding that block are unassigned. | Core |
 | `transitclock.core.frequency.cacheIncrementsForFrequencyService` | int | `10800` (`180*60`) | s | `core/dataCache/frequency/FrequencyBasedHistoricalAverageCache` | Width of the time-of-day buckets of the frequency-based historical average cache. | Extended |
@@ -1817,20 +1818,20 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.core.frequency.maxTravelTimeFilterValue` | int | `600000` | ms | `core/dataCache/frequency/FrequencyBasedHistoricalAverageCache` | Travel times at or above this are excluded from frequency-based averages. | Extended |
 | `transitclock.core.frequency.minDwellTimeFilterValue` | int | `0` | ms | `core/dataCache/frequency/FrequencyBasedHistoricalAverageCache` | Dwell times at or below this are excluded from frequency-based averages. | Extended |
 | `transitclock.core.frequency.minTravelTimeFilterValue` | int | `0` | ms | `core/dataCache/frequency/FrequencyBasedHistoricalAverageCache` | Travel times at or below this are excluded from frequency-based averages. | Extended |
-| `transitclock.core.generateHoldingTimeWhenPredictionWithin` | long | `0` | ms | `core/PredictionGeneratorDefaultImpl` | A prediction closer to now than this triggers holding-time generation. | Extended |
+| `transitclock.core.generateHoldingTimeWhenPredictionWithin` | long | `0` | ms | `core/PredictionGeneratorDefaultImpl` | A prediction that is still in the future and closer to now than this triggers holding-time generation (PRED-060). | Extended |
 | `transitclock.core.headwayGeneratorClass` | string | `"org.transitclock.core.HeadwayGeneratorDefaultImpl"` | Java class name | `core/HeadwayGeneratorFactory` | Selects the headway generator implementation. | Extended |
 | `transitclock.core.holdingTimeGeneratorClass` | string | null | Java class name | `core/holdingmethod/HoldingTimeGeneratorFactory` | Selects the holding-time generator; unset disables holding times. | Extended |
 | `transitclock.core.ignoreInactiveBlocks` | boolean | `true` | — | `core/AvlProcessor` | When matching a route assignment, a block of that route that is not active at the report's time is skipped without examining its trips (MATCH-065). It has no effect on block or trip assignments. | Extended |
 | `transitclock.core.layoverDistance` | double | `2000.0` | m | `configData/CoreConfig` | Minimum radius within which a vehicle matches a layover that is not the first stop of the block (MATCH-105); also a limit in arrival/departure generation (ARRDEP-022). | Core |
 | `transitclock.core.longDistanceDeadheadingSpeed` | float | `10.0` | m/s | `configData/CoreConfig` | Assumed speed for long deadheads. | Core |
 | `transitclock.core.matchHistoryMaxSize` | int | `20` | matches | `configData/CoreConfig` | Number of matches kept per vehicle. | Core |
-| `transitclock.core.maxDistanceForAssignmentGrab` | double | `10000.0` | m | `core/AvlProcessor` | A vehicle must match its route within this distance to take an assignment from another vehicle. | Core |
-| `transitclock.core.maxDistanceFromSegment` | double | `60.0` | m | `configData/CoreConfig` | Maximum distance from a path segment for a spatial match; a route may override it. | Core |
-| `transitclock.core.maxDistanceFromSegmentForAutoAssigning` | double | `60.0` | m | `configData/CoreConfig` | Maximum distance from a path segment for a spatial match made by the auto-assigner or by route-assignment matching (MATCH-104). | Core |
+| `transitclock.core.maxDistanceForAssignmentGrab` | double | `10000.0` | m | `core/AvlProcessor` | A vehicle whose match is farther than this from its segment may not take a block from healthy vehicles (exact conditions: MATCH-060). | Core |
+| `transitclock.core.maxDistanceFromSegment` | double | `60.0` | m | `configData/CoreConfig` | A spatial match must be closer than this to its path segment; a stop path or a route may override it (MATCH-104). | Core |
+| `transitclock.core.maxDistanceFromSegmentForAutoAssigning` | double | `60.0` | m | `configData/CoreConfig` | The same limit (closer than this) for a spatial match made by the auto-assigner or by route-assignment matching (MATCH-104). | Core |
 | `transitclock.core.maxDwellTime` | int | `600000` (`10 * Time.MS_PER_MIN`) | ms | `core/DwellTimeDetails` | Dwell times above this are ignored by caches and prediction calculations. | Extended |
-| `transitclock.core.maxHeadingOffsetFromSegment` | float | `360.0` | degrees | `configData/CoreConfig` | Maximum difference between vehicle heading and segment heading for a spatial match; 360 disables the check. | Core |
+| `transitclock.core.maxHeadingOffsetFromSegment` | float | `360.0` | degrees | `configData/CoreConfig` | Vehicle heading and segment heading must differ by less than this for a spatial match; 360 disables the check (MATCH-103). | Core |
 | `transitclock.core.maxLateCutoffPredsForNextTripsSecs` | int | `2147483647` (`Integer.MAX_VALUE`) | s | `core/PredictionGeneratorDefaultImpl` | When a vehicle is later than this, predictions for its later trips are marked uncertain. | Core |
-| `transitclock.core.maxMatchDistanceFromAVLRecord` | double | `500.0` | m | `core/AvlProcessor` | Threshold used when logging the distance between a spatial match and the AVL position. | Extended |
+| `transitclock.core.maxMatchDistanceFromAVLRecord` | double | `500.0` | m | `core/AvlProcessor` | A match farther than this from the AVL position, on a trip that has already started, creates an `AVL Conflict` vehicle event (MATCH-072). | Extended |
 | `transitclock.core.maxPredictionTimeForDbSecs` | int | `1800` (`30*Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Only predictions less than this far ahead are queued for database storage; 0 stores none. | Core |
 | `transitclock.core.maxPredictionsTimeSecs` | int | `2700` (`45 * Time.SEC_PER_MIN`) | s | `core/PredictionGeneratorDefaultImpl` | How far into the future predictions are generated. | Core |
 | `transitclock.core.maxTravelTime` | int | `1800000` (`30 * Time.MS_PER_MIN`) | ms | `core/TravelTimeDetails` | Registered but never read; no effect (`08-prediction-generation.md`, PRED-190). | Extended |
@@ -1845,9 +1846,9 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.core.predictiongenerator.datafilter.traveltime` | string | `"org.transitclock.core.predictiongenerator.datafilter.TravelTimeDataFilterImpl"` | Java class name | `core/predictiongenerator/datafilter/TravelTimeFilterFactory` | Selects the filter applied to travel-time samples. | Extended |
 | `transitclock.core.shortDistanceDeadheadingSpeed` | float | `4.0` | m/s | `configData/CoreConfig` | Assumed speed for short deadheads. | Core |
 | `transitclock.core.spatialMatchToLayoversAllowedForAutoAssignment` | boolean | `false` | — | `core/SpatialMatcher` | Lets the auto-assigner consider spatial matches to layovers (experimental). | Extended |
-| `transitclock.core.storeDwellTimeStopPathPredictions` | boolean | `false` | — | `core/PredictionGenerator` | Store every per-stop dwell-time prediction for algorithm comparison (large volume). | Extended |
+| `transitclock.core.storeDwellTimeStopPathPredictions` | boolean | `false` | — | `core/PredictionGenerator` | Store per-stop dwell-time predictions for algorithm comparison (large volume); only the frequency historical-average generator writes them (PRED-083). | Extended |
 | `transitclock.core.storeTravelTimeStopPathPredictions` | boolean | `false` | — | `core/PredictionGenerator` | Store every per-stop-path travel-time prediction for algorithm comparison (large volume). | Extended |
-| `transitclock.core.terminalDistanceForRouteMatching` | double | `100.0` | m | `core/AvlProcessor` | A vehicle must be at least this far from a terminal before a route assignment is matched to a trip. | Core |
+| `transitclock.core.terminalDistanceForRouteMatching` | double | `100.0` | m | `core/AvlProcessor` | A vehicle must be at least this far from a terminal before a route assignment is matched to a trip. | Extended |
 | `transitclock.core.timeForDeterminingDelayedSecs` | int | `240` (`4 * Time.SEC_PER_MIN`) | s | `configData/CoreConfig` | Look-back interval for deciding that a vehicle is delayed. The coded description says "msec"; the name and default are seconds. | Core |
 | `transitclock.core.timeForDeterminingNoProgress` | int | `480000` (`8 * Time.MS_PER_MIN`) | ms | `configData/CoreConfig` | Look-back interval for deciding that a vehicle is making no progress; 0 disables the check. | Core |
 | `transitclock.core.timezone` | string | *none* | tz database name | `utils/TimeZoneSetter` | Process time zone applied by `TimeZoneSetter.setTimezone()`; Core does not call it (RUN-043). | Extended |
@@ -1969,7 +1970,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | `transitclock.monitoring.emailRecipients` | string | *none* | comma-separated e-mail addresses | `monitoring/MonitorBase` | Recipients of monitor state changes. No default: unset is null and logs an e-mail-marked error at class load (RUN-025). | Extended |
 | `transitclock.monitoring.maxQueueFraction` | double | `0.4` | fraction 0–1 | `monitoring/DatabaseQueueMonitor` | The database-queue monitor triggers when the write queue is fuller than this (RUN-140). | Extended |
 | `transitclock.monitoring.maxQueueFractionGap` | double | `0.1` | fraction | `monitoring/DatabaseQueueMonitor` | Hysteresis: the database-queue monitor clears at or below threshold − gap. | Extended |
-| `transitclock.monitoring.minPredictableBlocks` | double | `0.5` | fraction 0–1 | `monitoring/PredictabilityMonitor` | The predictability monitor triggers when fewer than this fraction of active blocks have a predictable vehicle. | Extended |
+| `transitclock.monitoring.minPredictableBlocks` | double | `0.5` | fraction 0–1 | `monitoring/PredictabilityMonitor` | Triggers when (vehicles assigned to active blocks, or `minimumPredictableVehicles` if that is more) ÷ (active blocks) is below this (OPS-019). | Extended |
 | `transitclock.monitoring.minPredictableBlocksGap` | double | `0.25` | fraction | `monitoring/PredictabilityMonitor` | Hysteresis: the predictability monitor clears at or above threshold + gap. | Extended |
 | `transitclock.monitoring.minimumPredictableVehicles` | int | `3` | vehicles | `monitoring/PredictabilityMonitor` | Floor applied to the predictable-vehicle count before the fraction is computed, so small fleets do not trigger. | Extended |
 | `transitclock.monitoring.retryTimeoutSecs` | int | `5` | s | `monitoring/MonitorBase` | A triggered monitor is re-checked after this delay before being reported; 0 disables the re-check. | Extended |
@@ -2051,7 +2052,7 @@ The production sample notes that the JDBC batch size should evenly divide
 
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
-| `transitclock.schedBasedPreds.afterStartTimeMinutes` | int | `8` | min | `core/schedBasedPreds/SchedBasedPredsModule` | Schedule-based predictions for a block are removed (or the trip marked cancelled) this long after the block start if no real vehicle appeared. | Extended |
+| `transitclock.schedBasedPreds.afterStartTimeMinutes` | int | `8` | min | `core/schedBasedPreds/SchedBasedPredsModule` | How long after block start creation of a schedule-based vehicle is still allowed, and after which that vehicle is canceled or removed; negative = until block end and never canceled (PRED-091, PRED-095). | Extended |
 | `transitclock.schedBasedPreds.beforeStartTimeMinutes` | int | `60` | min | `core/schedBasedPreds/SchedBasedPredsModule` | How long before a block's start a schedule-based vehicle is created for it. | Extended |
 | `transitclock.schedBasedPreds.cancelTripOnTimeout` | boolean | `true` | — | `core/schedBasedPreds/SchedBasedPredsModule` | On timeout, mark the schedule-based vehicle's trip cancelled instead of removing it. | Extended |
 | `transitclock.schedBasedPreds.pollingRateMsec` | int | `240000` (`4 * Time.MS_PER_MIN`) | ms | `core/schedBasedPreds/SchedBasedPredsModule` | Interval between scans for blocks without a vehicle. | Extended |
@@ -2081,7 +2082,7 @@ The production sample notes that the JDBC batch size should evenly divide
 | Property | Type | Default | Unit | Declared in | Effect | Tier |
 |---|---|---|---|---|---|---|
 | `transitclock.timeout.allowableNoAvlAfterSchedDepartSecs` | int | `360` (`6 * Time.SEC_PER_MIN`) | s | `core/TimeoutHandlerModule` | A vehicle at a wait stop is timed out once the time is later than its scheduled departure plus this value and it has also been silent for the ordinary no-report limit (MATCH-404). | Core |
-| `transitclock.timeout.allowableNoAvlSecs` | int | `360` (`6*Time.SEC_PER_MIN`) | s | `core/TimeoutHandlerModule` | A vehicle with no AVL report for this long is made unpredictable. | Core |
+| `transitclock.timeout.allowableNoAvlSecs` | int | `360` (`6*Time.SEC_PER_MIN`) | s | `core/TimeoutHandlerModule` | A vehicle not at a wait stop whose last AVL report is older than this is made unpredictable (MATCH-405); also a condition of the wait-stop rule (MATCH-404) and of the removal rule (MATCH-402). | Core |
 | `transitclock.timeout.pollingRateSecs` | int | `30` | s | `core/TimeoutHandlerModule` | Interval between scans for timed-out vehicles. | Core |
 | `transitclock.timeout.removeTimedOutVehiclesFromVehicleDataCache` | boolean | `false` | — | `core/TimeoutHandlerModule` | Also remove a timed-out vehicle from the vehicle cache instead of only making it unpredictable. | Core |
 

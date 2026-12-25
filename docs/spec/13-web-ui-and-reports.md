@@ -3316,7 +3316,8 @@ Then the result has two rows, both with `routeId` `R1`, with scheduleAdherence 6
 - Covers: WEB-132 (Quirk)
 - Source: derived from `data/routeScheduleAdherence.jsp` (`SimpleDateFormat("yyyy-MM-dd")`, lenient)
 
-Given the request `reports/data/routeScheduleAdherence.jsp?beginDate=06-20-2016&numDays=1&byGroup=true`
+Given the web process's own database has the agency tables
+And the request `reports/data/routeScheduleAdherence.jsp?beginDate=06-20-2016&numDays=1&byGroup=true`
 When the Java endpoint parses `beginDate`
 Then it reads year 6, month 20 and day-of-month 2016, and the resulting date is earlier than 0100-01-01
 And the response is an empty JSON array `[]` for any realistic data
@@ -3545,7 +3546,7 @@ Then the status is 400
 
 Given the `PredictionAccuracy` rows of AT-WEB-045, each with a `predictionSource` other than `MBTA_seconds`
 When `GET reports/predAccuracyCsv.jsp?a=1&beginDate=06-20-2016&numDays=1&r=5A` is requested
-Then the response has `Content-Type: application/csv` and `Content-Disposition: filename=predAccuracy.csv`
+Then the response has media type `application/csv` (a `charset` parameter may follow it) and `Content-Disposition: filename=predAccuracy.csv`
 And the first line is `pred_length_secs,accuracy_secs,predicted_time,actual_time,prediction_read_time,source,route,direction,trip,stop,vehicle,affected_by_wait_stop`
 And there is exactly one data line, for row 1, beginning `60,1,` and with `r-5A` in its seventh field
 (the filter is `routeShortName = '5A'`, so row 2 is excluded; the route column reports `routeId`)

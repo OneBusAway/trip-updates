@@ -213,7 +213,7 @@ ascending time.
 **[TT-013]** (Extended) History MUST be grouped into vehicle-trip groups keyed
 by the tuple (service ID, day of year, trip ID, vehicle ID) taken from each
 row. The day of year is the calendar day-of-year (1–366) in the agency time
-zone of the row's time minus three hours, so that events up to 03:00 belong
+zone of the row's time minus three hours, so that events before 03:00 belong
 to the previous day's trip. Matches and ArrivalDepartures use the same key
 function. Within a group, rows keep the order in which they were read.
 *Source: `core/travelTimes/DataFetcher.java` `dayOfYear()`, `getKey()`, `addArrivalDepartureToMap()`, `addMatchToMap()`.*
@@ -496,8 +496,11 @@ appears in either table MUST be checked against the trips of the active
 > cases turns the trip into text, which constructs a whole Core object and a second
 > connection pool. With schema mode `update` on PostgreSQL (the sample
 > configuration) the second pool's schema change waits for the job's own open
-> transaction, and `UpdateTravelTimes` hangs for ever (observed). Logging MUST
-> have no side effect.
+> transaction, and `UpdateTravelTimes` hangs for ever (observed). Both fallback
+> messages of TT-072 do the same. A first departure that is on time gives stop
+> path 0 a stop time but no travel times (TT-072), so an ordinary run hangs
+> with that configuration; with schema mode `validate` the same run completes
+> (both observed). Logging MUST have no side effect.
 
 **[TT-061]** (Extended) Averaged travel times for a key. Let `n` be `n(L)` of
 TT-040 for the *current* length `L` of the trip's stop path. Only samples
@@ -584,7 +587,8 @@ from the list filed under (`T`'s trip pattern ID, `i`):
 | `daysOfWeekOverride` | −1 |
 | `howSet` | the HowSet chosen in TT-070 |
 
-Each fallback to a current value is logged as an error.
+Each fallback to a current value is logged as an error (in Java that message
+can hang the job: Quirk under TT-060).
 *Source: `applications/UpdateTravelTimes.java` `setTravelTimesForAllTrips()`.*
 
 > **Quirk.** The record chosen in TT-070 is not required to have valid travel
@@ -1489,8 +1493,8 @@ Used by the prediction accuracy modules:
 ## 6. Acceptance tests
 
 The only existing unit tests in this section's scope are those of
-`StatisticsTest` (AT-TT-001) and one `PredictionAccuracy` entity test
-(AT-TT-066). Every other test is derived, with the arithmetic shown. Times
+`StatisticsTest` (AT-TT-001), two of `PredictionAccuracyTest` (AT-TT-066) and
+the two equality tests named in AT-TT-026. Every other test is derived, with the arithmetic shown. Times
 written `T+n` are `n` milliseconds after an arbitrary epoch time `T`.
 
 These requirements have no acceptance test: TT-006 (optional metrics), TT-086
@@ -1868,6 +1872,8 @@ Given the new revision is 8 and trip `T` (configRev 5) currently has, for stop p
 And in every case the new row has `configRev` 5, `travelTimesRev` 8, `stopPathId` `B_to_C` and `daysOfWeekOverride` −1 (in the "none" case `configRev` and `daysOfWeekOverride` are copied from the current row, which has 5 and −1)
 And the row with `travelTimesRev` 7 is unchanged.
 
+Note: for the second and third rows the Java job can hang while it logs the fallback (Quirk under TT-060); the values shown are the required result.
+
 #### AT-TT-026 — A run creates and activates the next revision
 
 - Covers: TT-004, TT-010, TT-011, TT-063, TT-080, TT-081, TT-082, TT-083, TT-084, TT-085
@@ -1882,6 +1888,8 @@ And every one of `T1`, `T2`, `T3` references a `TravelTimesForTrip` with `travel
 And `T1`'s rows for indexes 1 and 2 have `howSet` `AVL`, and `T2`'s and `T3`'s have `howSet` `TRIP` with the same travel and stop times as `T1`'s
 And `T2` and `T3` reference the *same* `TravelTimesForTrip` row (property: one row, whose `tripCreatedForId` is `T2` or `T3`)
 And the `TravelTimesForTrip` and `TravelTimesForStopPath` rows of revision 7 still exist.
+
+Note: if the history of `T1` also gives stop path 0 a stop time without travel times (an on-time first departure does), the Java job can hang before it finishes (Quirk under TT-060); the result above is the required one.
 
 #### AT-TT-027 — A window without Matches changes nothing
 

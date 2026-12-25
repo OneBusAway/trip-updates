@@ -261,7 +261,7 @@ and consumers MUST NOT parse it.
 *Source: `GtfsRealtimeApi` — `OctalDecoder.convertOctalEscapedString(message.toString())`.*
 
 > **Quirk.** The Java implementation prints the message with protobuf-java's
-> text formatter, which escapes every byte ≥ 0x80 as `\ooo` (three octal
+> text formatter, which escapes every byte ≥ 0x7F as `\ooo` (three octal
 > digits) and also escapes `"`, `'`, `\` and control characters as `\"`, `\'`,
 > `\\`, `\n` and so on. It then replaces *every* backslash and the three bytes
 > after it by the byte whose octal value those three characters spell, and
@@ -485,9 +485,13 @@ time-of-day-to-epoch conversion of `03-utilities.md`).
 
 > **Quirk — `start_date` is the calendar date of departure, not the GTFS
 > service date.** For a trip whose scheduled start is before 24:00:00 the two
-> coincide, including while the trip is still running after midnight, except
-> next to a daylight-saving change: the adjustment is a fixed 24 hours, so on
-> a 25-hour day it can land on the wrong date (last row of AT-FEED-004). For a
+> coincide until midnight. After midnight they coincide only while Core time
+> is less than 4 hours after the scheduled start (the start on the new
+> calendar day is then more than 20 hours ahead and is moved back). From 4
+> hours on, the feed reports the *next* calendar date: a trip that started at
+> 19:30 has the wrong date at 00:30. Next to a daylight-saving change the
+> adjustment, a fixed 24 hours, can also land on the wrong date (last row of
+> AT-FEED-004). For a
 > trip whose GTFS start time is 24:00:00 or later (it belongs to the previous
 > service day but departs after midnight), the feed reports the *next*
 > calendar date, whereas GTFS-realtime defines `start_date` as the service
@@ -498,7 +502,8 @@ time-of-day-to-epoch conversion of `03-utilities.md`).
 > consumer compensates for it. It SHOULD take the service date from the service
 > day on which the vehicle's block was matched and carry it with the prediction.
 > Deriving it from `tripStartEpochTime` (minus one day for a start time of
-> 24:00:00 or later) gives the wrong date in the daylight-saving case.
+> 24:00:00 or later) gives the wrong date in the daylight-saving case and from
+> 4 hours after the scheduled start once midnight has passed.
 
 **[FEED-034]** (Core) `trip.schedule_relationship` MUST be set, to:
 
@@ -2714,7 +2719,8 @@ And `MonitoredCall` has no `ExpectedArrivalTime` or `ExpectedDepartureTime`
 
 Given the predictions for route `5A` at stop `S5` are, for one destination: an arrival of vehicle `4012` at 1700000300000 and a departure of vehicle `4013` at 1700000700000
 And both vehicles have complete vehicle records with a trip
-When `GET …/command/siri/stopMonitoring?r=5A&s=S5` is requested
+When `GET …/command/siri/stopMonitoring?r=5A&s=S5` is requested as XML
+(This test describes the specified XML contract; the packaged Java build answers an XML request with status 500 — Quirk "XML serialization" in `11-rest-api.md` — and its JSON names the delivery element with a trailing space, Quirk under FEED-113.)
 Then Core's prediction look-up was called with route `5A`, stop `S5` and 3 predictions per destination
 And the document has `StopMonitoringDelivery` with 2 `MonitoredStopVisit` elements, in that order
 And the first has `MonitoredCall/ExpectedArrivalTime` = `2023-11-14T17:18:20-05:00` and no `ExpectedDepartureTime`

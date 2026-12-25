@@ -2237,13 +2237,13 @@ sections' classes and listed here because matching reads them.
 
 | Parameter | Type | Default | Unit | Effect |
 |---|---|---|---|---|
-| `transitclock.core.maxDistanceFromSegment` | double | 60.0 | m | Maximum distance from a segment for a standard match, unless overridden per route or per stop path (MATCH-104). |
+| `transitclock.core.maxDistanceFromSegment` | double | 60.0 | m | A standard match must be closer than this to its segment, unless overridden per route or per stop path (MATCH-104). |
 | `transitclock.core.maxDistanceFromSegmentForAutoAssigning` | double | 60.0 | m | Same, for route matching and auto-assignment. |
-| `transitclock.core.maxHeadingOffsetFromSegment` | float | 360.0 | degrees | Maximum difference between vehicle and segment heading (MATCH-103). The default disables the check. |
+| `transitclock.core.maxHeadingOffsetFromSegment` | float | 360.0 | degrees | Vehicle and segment heading must differ by less than this (MATCH-103). The default disables the check. |
 | `transitclock.core.layoverDistance` | double | 2000.0 | m | Minimum radius within which a vehicle matches a layover that is not the first stop of the block (MATCH-105). |
-| `transitclock.core.distanceFromEndOfBlockForInitialMatching` | double | 250.0 | m | New-assignment candidates this close to the end of the block are discarded (MATCH-116). |
-| `transitclock.core.distanceFromLastStopForEndMatching` | double | 250.0 | m | When the previous match is this close to the end of the block, an end-of-block candidate is added (MATCH-120). |
-| `transitclock.core.distanceBetweenAvlsForInitialMatchingWithoutHeading` | double | 100.0 | m | Distance between two reports needed to infer direction when there is no heading (MATCH-130). |
+| `transitclock.core.distanceFromEndOfBlockForInitialMatching` | double | 250.0 | m | New-assignment candidates closer than this to the end of the block are discarded (MATCH-116). |
+| `transitclock.core.distanceFromLastStopForEndMatching` | double | 250.0 | m | When the previous match is closer than this to the end of the block, an end-of-block candidate is added (MATCH-120). |
+| `transitclock.core.distanceBetweenAvlsForInitialMatchingWithoutHeading` | double | 100.0 | m | Two reports must be more than this far apart to infer direction when there is no heading (MATCH-130). |
 | `transitclock.core.spatialMatchToLayoversAllowedForAutoAssignment` | boolean | false | — | Whether auto-assignment may match to a layover (MATCH-118). |
 | `transitclock.core.terminalDistanceForRouteMatching` | double | 100.0 | m | Route-assignment candidates closer than this to either end of the trip are discarded (MATCH-065). |
 | `transitclock.core.beforeStopDistance` | double | 50.0 | m | A match with less than this remaining to the stop is at the stop (MATCH-150). |
@@ -2700,7 +2700,7 @@ And `V1`'s block is still `B1` and `assignmentId` is still `B1`.
 - Covers: MATCH-072, MATCH-099
 - Source: derived (threshold 500 m, strict)
 
-Given a vehicle that has just been matched to a trip whose start time is in the past, at a match location 500.1 m from the AVL location (with the default distance limits, possible only for a layover or deadhead match)
+Given a vehicle that has just been matched to a trip whose start time is in the past (as MATCH-072 and its Quirk compute it), at a match location 500.1 m from the AVL location (with the default distance limits, possible only for a layover or deadhead match)
 When the state has been updated from the assignment
 Then an `AVL Conflict` event is created with predictable = true and becameUnpredictable = false, and the vehicle stays predictable
 And at 500.0 m no `AVL Conflict` event is created
@@ -3011,7 +3011,7 @@ And given a block with two trips, a match on trip 0 is not.
 - Covers: MATCH-152
 - Source: existing test `transitclock/src/test/java/org/transitclock/core/SpatialMatchTest.java` `isLayoverAndWaitStop_delegateToBlock()`, `isLayover_falseForNoScheduleBlocks()`
 
-Given a block with a schedule that reports stop path 0 of trip 0 as a layover and a wait stop
+Given a block with a schedule that reports stop path 1 of trip 0 as a layover and a wait stop
 Then a match on that stop path is a layover and is a wait stop
 And given a no-schedule block that reports the same, the match is not a layover.
 
@@ -3023,7 +3023,7 @@ And given a no-schedule block that reports the same, the match is not a layover.
 Given a match on (trip 0, stop path 1, segment 0)
 Then `getIndices()` returns indices equal to (0, 1, 0), and a second call returns a distinct object
 And `getStopPath()` is the trip's stop path 1
-And `getSegmentVector()` is the last segment of stop path 1.
+And, for a match on stop path 0, whose only segment is segment 0, `getSegmentVector()` is that segment.
 
 #### AT-MATCH-058 — Scheduled wait-stop time when the schedule cannot be read
 

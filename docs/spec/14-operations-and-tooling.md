@@ -473,9 +473,9 @@ service (section 3.12) as a one-minute average.
 > stat `Predictable vehicles` prints the configured minimum. Keep the message
 > text if anything parses it; otherwise fix the label.
 
-> **Quirk.** Because of the floor in step 4, with the defaults the monitor
-> cannot trigger while there are six or fewer active blocks
-> (3 / 6 = 0.50, which is not below 0.50).
+> **Quirk.** Because of the floor in step 4, with the defaults a monitor
+> that is not already triggered cannot trigger while there are six or fewer
+> active blocks (3 / 6 = 0.50, which is not below 0.50).
 
 > **Quirk.** The message is truncated to 512 characters when stored
 > (OPS-010), so the list of blocks without vehicles is cut off in the
@@ -2096,9 +2096,10 @@ Specified in `15-end-to-end-acceptance.md`.
 
 Parameters are registered configuration values (settable in the configuration
 file or as a system property; see `02-configuration-and-runtime.md`) unless
-the "Kind" column says *system property*, in which case the value is read
-directly from the process's properties and cannot be set in the configuration
-file.
+the "Kind" column says *system property*, in which case no
+parameter declares it and the value is read directly from the property store.
+It too can be set on the command line or, like any property, in a
+configuration file (RUN-009).
 
 ### 4.1 Monitoring
 
@@ -2417,13 +2418,13 @@ the SMTP sender, and a recorder in place of the database write queue.
 - Source: derived from OPS-021 step 6. Threshold while triggered is
   0.30000000000000004: 0.35 is above it, 0.25 is not.
 - Given: a Database Queue monitor with `wasTriggered` true.
-- When: it is evaluated with level 0.35 (size 350000), then with level 0.25
-  (size 250000), then again with level 0.25.
+- When: it is evaluated with level 0.35 (size 175000), then with level 0.25
+  (size 125000), then again with level 0.25.
 - Then:
   - first evaluation: returns true; no e-mail; one event, triggered = true;
   - second evaluation: returns false; one e-mail to `ops@example.org` with
     subject `OK - Database Queue - 1` and body
-    `Database queue fraction=0.25 while max allowed fraction=0.40, and items in queue=250000.`;
+    `Database queue fraction=0.25 while max allowed fraction=0.40, and items in queue=125000.`;
     one event with triggered = false and value 0.25; `wasTriggered` is now
     false;
   - third evaluation: returns false; no e-mail; no event.
@@ -3185,7 +3186,9 @@ yields and are not asserted here.
   exits 0.
 - Then: the active-revisions record is (C, T + 1); travel-time records exist
   with travel-times revision T + 1; the records of revision T are still
-  present.
+  present. (This is the required result. With the sample configuration's
+  schema mode `update` on PostgreSQL the Java job can hang instead: Quirk
+  under TT-060 in `09-travel-times-and-prediction-accuracy.md`.)
 - And when: the argument is `not-a-date`; then the exit status is 255 and the
   active-revisions record is unchanged.
 - And when: the argument is `2016-06-20`; then (Java) the date is read as

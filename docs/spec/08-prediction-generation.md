@@ -1846,7 +1846,7 @@ parameter takes effect.
 | `transitclock.core.defaultBreakTimeSec` | int | 0 | s | Break time of a layover stop that has none configured | PRED-043 |
 | `transitclock.core.onlyNeedArrivalDepartures` | boolean | false | — | When true, no predictions are generated | PRED-003 |
 | `transitclock.core.maxPredictionTimeForDbSecs` | int | 1800 | s | Horizon below which predictions are persisted; ≤ 0 disables | PRED-080 |
-| `transitclock.prediction.returnArrivalPredictionForEndOfTrip` | boolean | false | — | When false, hide end-of-trip arrival groups at a stop that also has departures | PRED-120 |
+| `transitclock.prediction.returnArrivalPredictionForEndOfTrip` | boolean | false | — | When false, hide groups that hold only end-of-trip predictions at a stop that also has a prediction that is not end-of-trip (arrival or departure) | PRED-120 |
 | `transitclock.core.generateHoldingTimeWhenPredictionWithin` | long | 0 | ms | Horizon within which a holding time is generated per prediction | PRED-060 |
 | `useHoldingTimeInPrediction` | boolean | false | — | Extend the walk by the holding time after arrivals | PRED-061 |
 | `transitclock.core.storeTravelTimeStopPathPredictions` | boolean | false | — | Write per-stop-path travel-time records | PRED-083 |
@@ -2404,7 +2404,7 @@ The walk ends because the block has no further trip.
 - And: after any of these queries the cached group no longer contains the `N − 5000` prediction, and still contains the `N + 3000000` one.
 - And (PRED-123): the query for the list [(`10`, `S3`), (`10`, `S9`)] with n = 5, when nothing is cached for `S9`, returns two groups in that order: the `S3` group with N + 60000 and N + 120000, then a placeholder group for `S9` with no predictions.
 
-#### AT-PRED-033 — End-of-trip arrivals are hidden when the stop also has departures
+#### AT-PRED-033 — End-of-trip arrivals are hidden when the stop also has other predictions
 - Covers: PRED-120
 - Source: derived
 - Given: Fixture N; (`10`, `S3`) has group `G1` (headsign `Downtown`, direction `0`) with one prediction at N + 60000 with `atEndOfTrip = true`, and group `G2` (headsign `Uptown`, direction `1`) with one prediction at N + 120000 with `atEndOfTrip = false`

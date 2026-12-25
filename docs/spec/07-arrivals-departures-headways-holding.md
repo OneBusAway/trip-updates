@@ -89,8 +89,11 @@ entry pushed onto the AVL history counts, whether or not it produced a match:
 The consequence of the second and third rows: the old match's position is
 treated as the vehicle's position at time `P`, although the report at `P` did
 not match there. A vehicle that sat at a stop, sent one report that could not
-be matched and then moved on gets a departure time no earlier than that
-unmatched report (AT-ARRDEP-072).
+be matched and then moved on gets a departure time no earlier than `depOld`
+of ARRDEP-031, which is computed from the time of that unmatched report: that
+time itself, or 1 ms less, when the old match is exactly at the stop
+(AT-ARRDEP-072); earlier than it by the travel time from the stop to the old
+match when the old match is already past the stop.
 
 The second row was observed in the recorded run (AT-ARRDEP-072), the third and
 fourth in separate runs of the Java system.
@@ -441,9 +444,9 @@ with `T - P` in milliseconds and integer division.
 every 15 seconds", which would be `n > (T - P) / 1000 / 15`. Operator
 precedence makes the code compute `((T - P) / 15) * 1000` instead, so the
 right-hand side is 1 000 000 times too large and the check is true only
-when `T - P` is under 15 ms (right-hand side 0). Between two different reports
-that does not happen, so in practice the check never fires. The one way to
-reach it is `P = T` (the last row of the table in Concepts, "T and P"): then
+when `T - P` is under 15 ms (right-hand side 0). Two different reports are
+hardly ever that close, so in practice the check does not fire for them. The
+usual way to reach it is `P = T` (the last row of the table in Concepts, "T and P"): then
 the right-hand side is 0 and the check is true whenever `n >= 4`.
 A reimplementation MUST reproduce the formula as written to produce the
 same records as the Java system; fixing it would suppress records that the
@@ -723,8 +726,8 @@ then step to the next stop path (ARRDEP-065).
 `numberOfZeroTravelOrStopTimes()`.*
 
 **[ARRDEP-062]** (Core) The `1.0 / speedRatio` substitutions in ARRDEP-060 make
-every generated time at least 1 ms later than the one before it when
-`speedRatio` is positive, so that a vehicle's records sort correctly by time
+every generated time normally at least 1 ms later than the one before it when
+`speedRatio` is positive (rounding can occasionally make two equal), so that a vehicle's records sort correctly by time
 even when a travel time or stop time is zero. The `+1`/`-1` on `b` and `e` and
 the subtraction of `zeros` keep the generated times strictly inside
 `(beginTime, endTime)` in the normal case.
@@ -733,8 +736,9 @@ the subtraction of `zeros` keep the generated times strictly inside
 
 **[ARRDEP-063]** (Core) The intermediate-stop step does not apply ARRDEP-040,
 does not consult `lastArrivalTime`, and does not clamp its results to `T`,
-`P`, `beginTime` or `endTime`. In particular, when `elapsed <= 0` the
-`speedRatio` is zero or negative and the generated times are not ordered.
+`P`, `beginTime` or `endTime`. In particular, when `elapsed <= 0` and
+`total > 5` (ARRDEP-060 step 5) the `speedRatio` is zero or negative and the
+generated times are not ordered.
 
 **Quirk.** With `speedRatio == 0`, Java evaluates `1.0 / 0` as `+Infinity` and
 `Infinity * 0` as NaN, and `round(NaN)` is 0, so every time generated in step
@@ -1669,7 +1673,7 @@ Parameters read by the code in this section. The full catalogue is in
 | `transitclock.holding.usearrivalpredictions` | boolean, default true | Default generator: produce holding times from arrival predictions (ARRDEP-170). |
 | `transitclock.holding.regenerateondeparture` | boolean, default false | Default generator: recompute the holding times of vehicles still at a control stop when another leaves (ARRDEP-166). |
 | `transitclock.holding.storeHoldingTimes` | boolean, default true | Queue produced holding times for database storage (ARRDEP-156). |
-| `transitclock.core.generateHoldingTimeWhenPredictionWithin` | long, default 0, milliseconds | Window before a predicted arrival in which prediction generation asks for a holding time (ARRDEP-180). Defined in `08-prediction-generation.md`. |
+| `transitclock.core.generateHoldingTimeWhenPredictionWithin` | long, default 0, milliseconds | Window before a predicted time, still in the future, in which prediction generation asks for a holding time (ARRDEP-180). Defined in `08-prediction-generation.md`. |
 | `useHoldingTimeInPrediction` | boolean, default false | Add the hold duration to downstream predictions (ARRDEP-180). The property name has no prefix. Defined in `08-prediction-generation.md`. |
 
 `transitclock.holding.storeHoldingTimes`, `transitclock.holding.plannedHeadwayMsec`
@@ -2975,9 +2979,9 @@ by the project owner.
    (the field is not serialised by the cache), so even when an arrival is
    found the prediction look-up of ARRDEP-165 step 3 would be made with a null
    route ID. No test is given for this option.
-4. **Decision: the elapsed-time check** (ARRDEP-023) never fires between two
-   different reports because of an operator-precedence error (it can fire
-   only when `P = T`). Keep as is, or implement the intended "more
+4. **Decision: the elapsed-time check** (ARRDEP-023) practically never fires
+   between two different reports because of an operator-precedence error (it
+   can fire only when `T - P` is under 15 ms, in practice when `P = T`). Keep as is, or implement the intended "more
    than one stop per 15 seconds" rule?
 5. **Decision: back-fill on a first match** (ARRDEP-071) is disabled by the
    default value 1. Is that intended?
