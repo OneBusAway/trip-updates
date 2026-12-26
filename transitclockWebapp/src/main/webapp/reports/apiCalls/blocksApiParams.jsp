@@ -11,7 +11,7 @@
       function execute() {
         var selectedBlockId = $("#block").val();
         var format = $('input:radio[name=format]:checked').val();
-    	  var url = apiUrlPrefix + "/command/blocks?blockId=" + selectedBlockId + "&format=" + format;
+    	  var url = apiUrlPrefix + "/command/blocks?blockId=" + encodeURIComponent(selectedBlockId) + "&format=" + encodeURIComponent(format);
 
      	  // Actually do the API call
      	  location.href = url;
