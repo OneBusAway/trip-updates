@@ -9,8 +9,9 @@
 
   String beginTime = request.getParameter("beginTime");
   String endTime = request.getParameter("endTime");
-  if ((beginTime != null && !beginTime.isEmpty())
-		  || (endTime != null && !endTime.isEmpty())) {
+  beginTime = beginTime == null ? "" : beginTime;
+  endTime = endTime == null ? "" : endTime;
+  if (!beginTime.isEmpty() || !endTime.isEmpty()) {
 	  if (beginTime.isEmpty())
 		  beginTime = "00:00"; // default value
 	  if (endTime.isEmpty())

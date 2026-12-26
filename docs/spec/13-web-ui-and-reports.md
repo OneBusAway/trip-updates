@@ -277,15 +277,19 @@ when `v` is absent or empty, respond with the plain text body
 `You must specify vehicle in query string (e.g. ?v=1234)`.
 *Source: `webapp/reports/vehicleEventReport.jsp`.*
 
-> **Quirk.** Pages not listed in WEB-017 do not check `a`. With `a` missing,
-> their API calls go to `/agency/null/...` and their data endpoints fail
-> with a null-pointer error (HTTP 500) or the endpoint's own message. A port
-> SHOULD return the WEB-017 message, with HTTP 400, from every agency-scoped
-> page that WEB-017 does not list (the listed pages keep HTTP 200).
+> **Quirk.** Pages not listed in WEB-017 do not check `a`, except the three
+> `reports/predAccuracy*Chart.jsp` pages, which answer HTTP 400. With `a`
+> missing, the others' API calls go to `/agency/null/...` and their data
+> endpoints fail with a null-pointer error (HTTP 500) or the endpoint's own
+> message. A port SHOULD return the WEB-017 message, with HTTP 400, from
+> every agency-scoped page that WEB-017 does not list (the listed pages keep
+> HTTP 200).
 
 > **Quirk.** An `a` value that is not a known agency makes
 > `SqlUtils.timeRangeClause()` and the database-connection code dereference
-> a null agency. A port SHOULD answer HTTP 404 or 400.
+> a null agency. `dashboard/index.jsp`, `status/serverStatus.jsp` and the
+> `reports/predAccuracy*Chart.jsp` pages answer HTTP 400 instead. A port
+> SHOULD answer HTTP 404 or 400 everywhere.
 
 ### 3.4 Page frame and navigation
 
