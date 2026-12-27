@@ -27,45 +27,41 @@ Related:
   fixtures removed. 5A fixtures left in place (their tests still pass).
 - **Step 4 test edits — DONE.** `RecoverFromDetourTest` is un-ignored and
   points at `A40_3151`, passing. `PredictionAccuracyIntegrationTest` has
-  its path constants updated but remains `@Ignore`d — the blocker turned
-  out to be deeper than fixture rot (see Step 4b).
-- **Step 4b pred baseline — BLOCKED (non-determinism).** Attempted to
-  generate `pred/D40_5506.csv` by adding a one-shot dumper that calls
-  `session.createCriteria(Prediction.class).list()` after `PlaybackModule
-  .runTrace`. The dump succeeds, but replaying the same AVL trace in a
-  *separate* JVM produces **different prediction counts on every run**
-  (observed 2155, 2696, and 2118 across three runs; AD counts also
-  varied by >2x). A frozen CSV baseline therefore cannot serve as a
-  regression signal — the `newTotalError <= oldTotalError` and
-  `oldTotalPreds <= newTotalPreds` assertions fail on run-to-run
-  variance, not on predictor regression. Most likely source is unsorted
-  collection iteration order in the predictor pipeline carrying over
-  into which predictions get generated / persisted, but that's
-  speculation — a real fix needs a deterministic replay.
-- **Step 5 validate — DONE (for non-ignored tests).** `mvn -P
-  include-integration-tests test` on the module passes: 3 tests green
-  (detour + two 5A), 1 skipped (testPredictions). Matches the pre-
-  refresh test count with one test now genuinely live instead of pinned
-  to stale 2016 data.
+  its path constants updated and `@Ignore` removed — live and passing
+  against the regenerated baseline (see Step 4b).
+- **Step 4b pred baseline — DONE (root cause: async DB writer race).**
+  Early attempts to dump `Prediction` rows right after
+  `PlaybackModule.runTrace` saw prediction counts jump around across
+  runs (2155, 2696, 2118) and AD counts vary by >2x. That was **not**
+  predictor non-determinism: `DataDbLogger` hands rows to per-type
+  `DbQueue` writer threads and `runTrace` returned before those queues
+  drained, so each dump raced the writers to a different point. A
+  `DbQueue.flush()` / `DataDbLogger.flush()` barrier now waits until
+  every enqueued row has been committed (or individually attempted),
+  and `PlaybackModule.runTrace` calls it before returning. With the
+  barrier, two separate JVM replays produce the exact same counts
+  (**9,815 predictions / 671 arrival-departures**) and byte-identical
+  sorted prediction CSVs (in `America/New_York`). The baseline was
+  regenerated as `pred/D40_5506.csv` with millisecond timestamps.
+  To keep replay independent of the developer machine's locale,
+  `PredictionAccuracyIntegrationTest` and `RecoverFromDetourTest` each
+  pin the JVM timezone to `America/New_York` before replaying: the
+  fixtures contain local wall-clock timestamps and
+  `BatchCsvAvlFeedModule` parses them before `Core` sets the agency
+  timezone. (Pinning it globally in surefire instead exposes an
+  unrelated pre-existing assumption in the 5A layover test, which is
+  left untouched here.)
+- **Step 5 validate — DONE.** `mvn -pl transitclockIntegration -am test
+  -P include-integration-tests` passes all four tests (prediction
+  accuracy, detour, and two 5A).
 
-## Re-enabling testPredictions
+## Re-enabling testPredictions (resolved)
 
-Two plausible paths for future work:
-
-1. **Make the predictor deterministic.** Find the source(s) of
-   non-determinism — likely `HashMap` iteration order, or thread
-   scheduling in `AvlProcessor` / prediction generation — and replace
-   with deterministic equivalents (`LinkedHashMap`, single-thread
-   replay mode). Then a CSV baseline works as originally intended.
-2. **Rewrite the assertions to be tolerance-based.** Instead of exact
-   CSV comparison, assert on properties that should be stable even
-   across non-deterministic runs — e.g. "mean absolute prediction error
-   over all observed stops is below X seconds" or "90th-percentile
-   error is below Y seconds." No baseline CSV needed. Loses regression
-   detection against prior predictor versions but gains stability.
-
-Option 2 is the smaller change. Option 1 is the more honest fix and
-would also help other tests that replay traces.
+`PredictionAccuracyIntegrationTest` is un-ignored and consumes
+`src/test/resources/pred/D40_5506.csv`. The replay harness itself is
+deterministic once `PlaybackModule.runTrace` flushes `DataDbLogger`, so
+the original frozen-CSV comparison works as designed. No statistical
+tolerance rewrite was needed.
 
 Post-capture utilities now live in `tools/wmata_capture/`:
 - `subset_gtfs.py` — slice the full feed to one route with referential closure
@@ -76,12 +72,12 @@ Post-capture utilities now live in `tools/wmata_capture/`:
 ## Current state of the integration module
 
 Four tests under `transitclockIntegration/src/test/java/org/transitclock/integration_tests/`
-consume WMATA fixtures. Post-refresh: three pass, one stays `@Ignore`d pending a
-deterministic-replay or tolerance-based fix:
+consume WMATA fixtures. Post-refresh: all four pass (the prediction accuracy
+test is live again after fixing the async-writer race, see Step 4b):
 
 | Test | Route / vehicle fixture | Status | Issue |
 |---|---|---|---|
-| `prediction/PredictionAccuracyIntegrationTest` | `D40_5506` (avl; pred baseline blocked) | `@Ignore` — non-determinism, see Step 4b | #8 |
+| `prediction/PredictionAccuracyIntegrationTest` | `D40_5506` + `pred/D40_5506.csv` baseline | passes | #8 |
 | `RecoverFromDetourTest` | `A40_3151` | passes | #7 (closed by this refresh) |
 | `GenerateEffectiveScheduleDifferenceTest` | `5A_8062` | passes | — |
 | `EffectiveScheduleDifferenceDuringLayoverTest` | `5A_8062` | passes | — |
@@ -94,8 +90,8 @@ Fixture layout:
 - `transitclockIntegration/src/test/resources/avl/{A40_3151,D20_7198,D40_5506,5A_8062}.csv`
   — AVL traces.
 - `transitclockIntegration/src/test/resources/pred/` — **predictor output
-  baseline** for the accuracy test. Currently empty; a `D40_5506.csv` baseline
-  will land here once Step 4b is unblocked.
+  baseline** for the accuracy test. Contains `D40_5506.csv` (9,815 prediction
+  rows from the deterministic replay of the D40_5506 trace).
 
 The tests all call `PlaybackModule.runTrace(GTFS, AVL)`, which boots a
 real Core against an in-memory database, replays the AVL CSV, and lets
@@ -233,10 +229,9 @@ Java files to edit (these are the exact occurrences as of this writing):
   - `GTFS = "src/test/resources/gtfs/S2"` → new path (done in this refresh: `gtfs/D40`)
   - `AVL = "src/test/resources/avl/S2_2113.csv"` → new path (done: `avl/D40_5506.csv`)
   - `PREDICTIONS_CSV = "src/test/resources/pred/S2_2113.csv"` → new path
-    (not yet pointed at a real baseline — see Step 4b)
-  - `@Ignore(...)` — **keep** until the non-determinism blocker is resolved
-    (see "Progress so far" / "Re-enabling testPredictions"). Removing it now
-    reintroduces run-to-run flakes, not a regression signal.
+    (done: `pred/D40_5506.csv`, regenerated via Step 4b)
+  - `@Ignore(...)` — remove (done: the test is live and passing once
+    `PlaybackModule.runTrace` flushes `DataDbLogger`)
 - `transitclockIntegration/src/test/java/org/transitclock/integration_tests/RecoverFromDetourTest.java`
   - `GTFS`, `AVL`, `VEHICLE` → new values (done: `A40`, `A40_3151.csv`, `3151`)
   - `@Ignore(...)` — remove (done: the test is live and passing)
@@ -247,45 +242,33 @@ re-validating their assertions.
 
 ### Regenerating `pred/*.csv` (prediction accuracy baseline)
 
-> **Blocked as of this refresh.** Replaying the same AVL trace in separate
-> JVMs produces different prediction counts run-to-run (see "Progress so
-> far" Step 4b), so a frozen CSV baseline can't serve as a regression
-> signal yet. Either resolve the non-determinism or move the test to
-> tolerance-based assertions before following the steps below. Until
-> then, leave `@Ignore` on `PredictionAccuracyIntegrationTest`.
-
 The baseline is the *output* of the current predictor replayed against
-the new AVL trace. It's not produced by the capture tool. Process once
-Step 4b is unblocked:
+the AVL trace. It's not produced by the capture tool. Replay is now
+deterministic because `PlaybackModule.runTrace` calls
+`DataDbLogger.flush()` after processing the trace, so regenerate the
+baseline by:
 
-1. With `@Ignore` removed on `PredictionAccuracyIntegrationTest` and
-   the new fixtures in place, run the test once:
-   ```sh
-   mvn -pl transitclockIntegration test \
-       -Dtest=PredictionAccuracyIntegrationTest \
-       -P include-integration-tests
-   ```
-2. The test's `setUp()` fetches `List<Prediction>` from Hibernate
-   (`PredictionAccuracyIntegrationTest.java:80`). Dump those rows to a
-   CSV with the **exact same header** as the old `pred/S2_2113.csv`:
+1. Add a temporary `@Test` that calls
+   `PlaybackModule.runTrace("src/test/resources/gtfs/D40",
+   "src/test/resources/avl/D40_5506.csv")`, queries
+   `from Prediction` / `from ArrivalDeparture` via `HibernateUtils.getSession()`,
+   and prints the counts (expected: **9,815 predictions, 671 ADs**).
+2. Sort predictions by `(gtfsStopSeq, isArrival, avlTime, predictionTime, stopId)`
+   and write them with the same header:
    ```csv
    id,affectedByWaitStop,avlTime,configRev,creationTime,gtfsStopSeq,isArrival,predictionTime,routeId,schedBasedPred,stopId,tripId,vehicleId
    ```
-   Easiest approach: add a one-shot `@Before`/`@After` hook (or a
-   scratch `@Test` that you delete afterwards) that writes the CSV
-   before the assertions run. The existing test code already binds to
-   the same `Prediction` entity — reuse its fields.
-3. Save the CSV as `transitclockIntegration/src/test/resources/pred/D40_5506.csv`
-   and point `PREDICTIONS_CSV` at it.
-4. Re-run the test. It compares *new* predictions against the *baseline
-   you just generated*, so on first pass it should be close to a
-   no-op (new ≈ old). The assertions (`newTotalPreds >= oldTotalPreds`,
+   Format timestamps as `MM-dd-yyyy HH:mm:ss.SSS` in `America/New_York`
+   (the test pins the JVM default timezone to that zone before replaying).
+3. Run the dumper twice in separate Maven invocations and confirm the
+   counts and file hashes match before saving as
+   `transitclockIntegration/src/test/resources/pred/D40_5506.csv`.
+4. Delete the temporary dumper and run
+   `PredictionAccuracyIntegrationTest`; on first pass old and new
+   predictions should be identical (total error equal), proving the
+   baseline is stable. The assertions (`newTotalPreds >= oldTotalPreds`,
    `newTotalError <= oldTotalError`, `oldBetter/bothTotalPreds <= 0.5`)
-   then mean "the predictor must not regress against this captured
-   baseline in future." That's the regression-signal the fixture refresh
-   is restoring.
-5. **Leave `@Ignore` off** once the baseline is stable. Re-adding it
-   defeats the refresh.
+   then flag future predictor regressions.
 
 ## Step 5 — Validate
 

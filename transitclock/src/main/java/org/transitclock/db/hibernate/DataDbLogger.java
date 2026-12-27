@@ -262,6 +262,23 @@ public class DataDbLogger {
 	public int queueSize() {
 	  return predictionQueue.queueSize();
 	}
+
+	/**
+	 * Blocks until all queued objects have been written to the database.
+	 * Only safe to call once no more objects will be added concurrently.
+	 */
+	public void flush() {
+	  genericQueue.flush();
+	  vehicleConfigQueue.flush();
+	  avlReportQueue.flush();
+	  vehicleStateQueue.flush();
+	  matchQueue.flush();
+	  arrivalDepartureQueue.flush();
+	  vehicleEventQueue.flush();
+	  predictionQueue.flush();
+	  predictionAccuracyQueue.flush();
+	  monitoringEventQueue.flush();
+	}
 	
 	/**
 	 * Just for doing some testing

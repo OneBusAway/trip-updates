@@ -7,7 +7,6 @@ import org.apache.commons.csv.CSVRecord;
 import org.apache.commons.lang3.tuple.Triple;
 import org.hibernate.Session;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +23,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 
 /**
  * This integration test buids an entirely new transitime DB from GTFS files, prepares the DB for the app to run
@@ -46,6 +46,12 @@ public class PredictionAccuracyIntegrationTest {
 
     @Before
     public void setUp() {
+    	// The fixtures were captured in America/New_York and contain local
+    	// wall-clock timestamps. BatchCsvAvlFeedModule parses them before Core
+    	// runs and sets the agency timezone, so pin the JVM timezone to the
+    	// fixture zone to keep replay results independent of the host locale.
+    	// (Surefire uses a fresh fork per test class, so this is test-local.)
+    	TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
     	
     	// Run trace
     	PlaybackModule.runTrace(GTFS, AVL);
@@ -92,17 +98,6 @@ public class PredictionAccuracyIntegrationTest {
     }
    
     @Test
-    @Ignore("Disabled — PlaybackModule.runTrace is non-deterministic. Replaying "
-    		+ "the same D40_5506 trace across separate JVMs produces prediction "
-    		+ "counts that vary by >20% (observed 2155, 2696, and 2118 across "
-    		+ "three runs) and AD counts that vary by >2x. A frozen CSV baseline "
-    		+ "therefore can't serve as a regression signal — the assertion "
-    		+ "newTotalError <= oldTotalError fails due to run-to-run variance, "
-    		+ "not predictor regression. Fixtures have been refreshed to D40_5506 "
-    		+ "(captured 2026-04-23 via tools/wmata_capture), but re-enabling the "
-    		+ "test requires either making the predictor deterministic or "
-    		+ "rewriting these assertions as statistical-tolerance checks. See "
-    		+ "docs/integration-tests.md for the full investigation.")
     public void testPredictions() {
     	
     	int oldTotalPreds = 0, newTotalPreds = 0, bothTotalPreds = 0;

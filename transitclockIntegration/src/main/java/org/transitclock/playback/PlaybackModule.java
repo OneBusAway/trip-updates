@@ -108,6 +108,11 @@ public class PlaybackModule {
 		mod.run();
 		Date readTimeEnd = new Date();
 		
+		// DataDbLogger writes asynchronously on per-type queue threads. Wait
+		// for those writes to finish so callers (and the integration tests)
+		// see all generated predictions/arrival-departures in the database.
+		Core.getInstance().getDbLogger().flush();
+
 		if (log)
 			System.out.println("done");
 		

@@ -3,6 +3,8 @@ package org.transitclock.integration_tests;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.TimeZone;
+
 import org.junit.Test;
 import org.transitclock.core.dataCache.VehicleDataCache;
 import org.transitclock.ipc.data.IpcVehicleComplete;
@@ -23,6 +25,10 @@ public class RecoverFromDetourTest {
 
 	@Test
 	public void test() {
+		// Fixture timestamps are local America/New_York wall-clock strings; pin
+		// the JVM timezone before replay so matching doesn't depend on the host
+		// locale. Surefire uses a fresh fork per test class so this is test-local.
+		TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
 		PlaybackModule.runTrace(GTFS, AVL);
 		IpcVehicleComplete v = VehicleDataCache.getInstance().getVehicle(VEHICLE);
 		assertFalse(v.isLayover());

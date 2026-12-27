@@ -9,6 +9,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.hibernate.HibernateException;
 import org.hibernate.Session;
@@ -80,6 +81,11 @@ public class DbQueue<T> {
   private long throughputTimestamp = System.currentTimeMillis();
   private String shortType;
 
+  // Used by flush() to tell when every enqueued object has been committed
+  // (or attempted individually after a batch failure).
+  private final AtomicLong addedCount = new AtomicLong();
+  private final AtomicLong processedCount = new AtomicLong();
+
   public DbQueue(String projectId, boolean shouldStoreToDb, 
       boolean shouldPauseToReduceQueue, String shortType) {
     this.projectId = projectId;
@@ -114,6 +120,8 @@ public class DbQueue<T> {
     
     // Add the object to the queue
     boolean success = queue.offer(t);
+    if (success)
+      addedCount.incrementAndGet();
 
     double level = queueLevel();
     int levelIndex = indexOfLevel(level);
@@ -157,6 +165,18 @@ public class DbQueue<T> {
     // Return whether was successful in adding object to queue
     return success;
 
+  }
+
+  /**
+   * Blocks until every object added so far has been written to the database.
+   * Only safe to call once no more objects will be added concurrently, such as
+   * after a batch replay has finished. Intended for tests and other callers
+   * that need to read back the data they just generated.
+   */
+  public void flush() {
+    while (processedCount.get() < addedCount.get()) {
+      Time.sleep(10);
+    }
   }
 
   private List<T> drain() {
@@ -227,6 +247,7 @@ public class DbQueue<T> {
 		Transaction tx = null;
 		Session session = null;
 		
+		try {
 		try {			
 			session = sessionFactory.openSession();
 			tx = session.beginTransaction();			
@@ -349,6 +370,9 @@ public class DbQueue<T> {
 					}
 				} while (shouldKeepTrying);
 			}
+		}
+		} finally {
+			processedCount.addAndGet(objectsForThisBatch.size());
 		}
 	}
 	
