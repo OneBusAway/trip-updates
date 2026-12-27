@@ -17,7 +17,7 @@ if (webAgency == null) {
     response.getWriter().write("You must specify a valid agency in query string (e.g. ?a=mbta)");
     return;
 }
-pageContext.setAttribute("agencyId",   agencyId);
+pageContext.setAttribute("agencyId",   webAgency.getAgencyId());
 pageContext.setAttribute("agencyName", webAgency.getAgencyName());
 pageContext.setAttribute("now",        Time.timeStrNoTimeZone(new Date()));
 
@@ -46,13 +46,16 @@ try {
 <div class="sticky top-0 z-10 -mx-8 -mt-8 mb-6 px-8 py-4 bg-white/95 backdrop-blur border-b border-gray-200">
   <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
     <h1 class="mr-auto text-lg font-semibold text-gray-900">
-      <fmt:message key="div.ssf" /> ${agencyName}
+      <fmt:message key="div.ssf" /> <c:out value="${agencyName}"/>
     </h1>
     <dl class="flex items-baseline gap-1.5 text-sm">
       <dt class="text-gray-500"><fmt:message key="div.AsOf" /></dt>
-      <dd class="font-mono text-gray-900">${now}</dd>
+      <dd class="font-mono text-gray-900"><c:out value="${now}"/></dd>
     </dl>
-    <a href="?a=${agencyId}"
+    <c:url var="refreshUrl" value="">
+      <c:param name="a" value="${agencyId}"/>
+    </c:url>
+    <a href="${refreshUrl}"
        class="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
       <fmt:message key="div.refresh" />
     </a>

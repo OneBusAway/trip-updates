@@ -56,7 +56,7 @@ if ((beginTime != null && !beginTime.isEmpty()) || (endTime != null && !endTime.
 	chartTitle += ", " + beginTime + " to " + endTime;
 }
 
-pageContext.setAttribute("chartTitle", chartTitle);
+pageContext.setAttribute("chartTitleJs", WebUtils.escapeJsString(chartTitle));
 pageContext.setAttribute("seriesColor", (sourceParam==null || !sourceParam.equals("Other")) ? "blue" : "red");
 pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
 %>
@@ -130,7 +130,7 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
     function drawChart() {
         // The intervals data as narrow lines (useful for showing raw source data)
         var chartOptions = {
-            title: '${chartTitle}',
+            title: '${chartTitleJs}',
             titleTextStyle: {fontSize: 28},
             curveType: 'function',
             lineWidth: 4,

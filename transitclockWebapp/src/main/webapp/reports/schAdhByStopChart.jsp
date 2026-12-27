@@ -1,27 +1,15 @@
 <%@ page import="org.transitclock.utils.web.WebUtils" %>
 <%
-  String dateRange = request.getParameter("beginDate") + " (+" + request.getParameter("numDays") + " days)";
-  String allowableEarly = request.getParameter("allowableEarly");
-  String allowableLate = request.getParameter("allowableLate");
-  String chartParams =
-    allowableEarly + " min early to " + allowableLate + " min late</br>"
-	+ dateRange;
+  String subtitleTolerance = WebUtils.buildScheduleToleranceLabel(
+      request.getParameter("allowableEarly"), request.getParameter("allowableLate"));
+  String subtitleRange = WebUtils.buildScheduleDateRangeLabel(
+      request.getParameter("beginDate"), request.getParameter("numDays"),
+      request.getParameter("beginTime"), request.getParameter("endTime"));
 
-  String beginTime = request.getParameter("beginTime");
-  String endTime = request.getParameter("endTime");
-  beginTime = beginTime == null ? "" : beginTime;
-  endTime = endTime == null ? "" : endTime;
-  if (!beginTime.isEmpty() || !endTime.isEmpty()) {
-	  if (beginTime.isEmpty())
-		  beginTime = "00:00"; // default value
-	  if (endTime.isEmpty())
-		  endTime = "24:00";   // default value
-	  chartParams += ", " + beginTime + " to " + endTime;
-  }
-
-  pageContext.setAttribute("chartParams", chartParams);
+  pageContext.setAttribute("subtitleToleranceJs", WebUtils.escapeJsString(subtitleTolerance));
+  pageContext.setAttribute("subtitleRangeJs", WebUtils.escapeJsString(subtitleRange));
   pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
-  pageContext.setAttribute("routeIdParam", request.getParameter("r"));
+  pageContext.setAttribute("routeIdParamJs", WebUtils.escapeJsString(request.getParameter("r")));
 %>
 <t:layout>
   <jsp:attribute name="title"><fmt:message key="div.schedule" /></jsp:attribute>
@@ -231,13 +219,17 @@
 	var agencyName = routeData.agency;
 	var routeName = routeData.routes[0].name;
 
-	$("#title").html('Schedule Adherence for ' + routeName);
-	$("#subtitle").html('${chartParams}');
+	$("#title").text('Schedule Adherence for ' + routeName);
+	$("#subtitle")
+		.empty()
+		.append(document.createTextNode('${subtitleToleranceJs}'))
+		.append(document.createElement('br'))
+		.append(document.createTextNode('${subtitleRangeJs}'));
   }
 
   function getDataAndDrawCharts() {
 	  // Get agency and route name for titles
-	  $.getJSON(apiUrlPrefix + "/command/routes?r=${routeIdParam}",
+	  $.getJSON(apiUrlPrefix + "/command/routes?r=" + encodeURIComponent('${routeIdParamJs}'),
 			  determineChartTitle);
 
 	  // Get the data for the report

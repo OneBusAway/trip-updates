@@ -25,10 +25,10 @@ function dataReadCallback(jsonData) {
 
 		// Insert row (after the header)
 		var row = table.insertRow(i+1);
-		row.insertCell(0).innerHTML = vehicleInfo.vehicleId;
-		row.insertCell(1).innerHTML = vehicleInfo.maxTime;
-		row.insertCell(2).innerHTML = vehicleInfo.lat;
-		row.insertCell(3).innerHTML = vehicleInfo.lon;
+		row.insertCell(0).textContent = vehicleInfo.vehicleId != null ? vehicleInfo.vehicleId : "";
+		row.insertCell(1).textContent = vehicleInfo.maxTime != null ? vehicleInfo.maxTime : "";
+		row.insertCell(2).textContent = vehicleInfo.lat != null ? vehicleInfo.lat : "";
+		row.insertCell(3).textContent = vehicleInfo.lon != null ? vehicleInfo.lon : "";
 	}
 }
 

@@ -54,7 +54,7 @@ if ((beginTime != null && !beginTime.isEmpty()) || (endTime != null && !endTime.
 	chartTitle += ", " + beginTime + " to " + endTime;
 }
 
-pageContext.setAttribute("chartTitle", chartTitle);
+pageContext.setAttribute("chartTitleJs", WebUtils.escapeJsString(chartTitle));
 pageContext.setAttribute("seriesColor", (source==null || !source.equals("Other")) ? "blue" : "red");
 pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
 %>
@@ -129,7 +129,7 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
       function drawChart() {
 
         var chartOptions = {
-          title: '${chartTitle}',
+          title: '${chartTitleJs}',
           titleTextStyle: {fontSize: 28},
           // Could use html tooltips so can format them but for now using regular ones
           // FIXME tooltip: {isHtml: false},

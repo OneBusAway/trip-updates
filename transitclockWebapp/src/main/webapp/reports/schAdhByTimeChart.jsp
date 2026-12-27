@@ -1,29 +1,34 @@
 <%@ page import="org.transitclock.utils.web.WebUtils" %>
 <%
-  String dateRange = request.getParameter("beginDate") + " (+" + request.getParameter("numDays") + " days)";
-  String allowableEarly = request.getParameter("allowableEarly");
-  String allowableLate = request.getParameter("allowableLate");
-  String chartSubtitle = allowableEarly + " min early to "
-    + allowableLate + " min late</br>"
-	+ dateRange;
-
-  String beginTime = request.getParameter("beginTime");
-  String endTime = request.getParameter("endTime");
-  beginTime = beginTime == null ? "" : beginTime;
-  endTime = endTime == null ? "" : endTime;
-  if (!beginTime.isEmpty() || !endTime.isEmpty()) {
-	  if (beginTime.isEmpty())
-		  beginTime = "00:00"; // default value
-	  if (endTime.isEmpty())
-		  endTime = "24:00";   // default value
-		  chartSubtitle += ", " + beginTime + " to " + endTime;
+  String allowableEarlyParam = request.getParameter("allowableEarly");
+  String allowableLateParam = request.getParameter("allowableLate");
+  double allowableEarlyVal;
+  double allowableLateVal;
+  try {
+      allowableEarlyVal = WebUtils.parseFiniteDouble(allowableEarlyParam, 1.0);
+      allowableLateVal = WebUtils.parseFiniteDouble(allowableLateParam, 4.0);
+  } catch (IllegalArgumentException e) {
+      response.setStatus(400);
+      response.getWriter().write("Parameters allowableEarly and allowableLate must be finite numbers");
+      return;
   }
+  String allowableEarlyDisplay = (allowableEarlyParam == null || allowableEarlyParam.isEmpty())
+      ? "1.0" : allowableEarlyParam;
+  String allowableLateDisplay = (allowableLateParam == null || allowableLateParam.isEmpty())
+      ? "4.0" : allowableLateParam;
 
-  pageContext.setAttribute("chartSubtitle", chartSubtitle);
-  pageContext.setAttribute("allowableEarly", allowableEarly);
-  pageContext.setAttribute("allowableLate", allowableLate);
+  String subtitleTolerance = WebUtils.buildScheduleToleranceLabel(
+      allowableEarlyDisplay, allowableLateDisplay);
+  String subtitleRange = WebUtils.buildScheduleDateRangeLabel(
+      request.getParameter("beginDate"), request.getParameter("numDays"),
+      request.getParameter("beginTime"), request.getParameter("endTime"));
+
+  pageContext.setAttribute("subtitleTolerance", subtitleTolerance);
+  pageContext.setAttribute("subtitleRange", subtitleRange);
+  pageContext.setAttribute("allowableEarlyNum", Double.toString(allowableEarlyVal));
+  pageContext.setAttribute("allowableLateNum", Double.toString(allowableLateVal));
   pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
-  pageContext.setAttribute("routeIdParam", request.getParameter("r"));
+  pageContext.setAttribute("routeIdParamJs", WebUtils.escapeJsString(request.getParameter("r")));
 %>
 <t:layout>
   <jsp:attribute name="title"><fmt:message key="div.schedule" /></jsp:attribute>
@@ -116,9 +121,9 @@ function createDataTableAndDrawChart(jsonData) {
     	var counts = bucket.counts_per_time_period;
 
     	var color;
-    	if (bucket.time_period / 60.0 < -${allowableLate})
+    	if (bucket.time_period / 60.0 < -${allowableLateNum})
     		color = '#F0DB56'; // The late color
-    	else if (bucket.time_period / 60.0 < ${allowableEarly})
+    	else if (bucket.time_period / 60.0 < ${allowableEarlyNum})
     		color = '#6FD656'; // The ontime color
     	else
     		color = '#E84D5F'; // The early color
@@ -179,7 +184,7 @@ function createDataTableAndDrawChart(jsonData) {
         	  // make it the same color as the bar, which which will be
         	  // the ontime color, or the early color if allowable early is
         	  // set to zero.
-        	  baselineColor: ${allowableEarly} > 0 ? '#6FD656' : '#E84D5F',
+        	  baselineColor: ${allowableEarlyNum} > 0 ? '#6FD656' : '#E84D5F',
         	  },
           bar: {groupWidth: "100%"},
           legend: { position: 'none' },
@@ -196,12 +201,12 @@ function createDataTableAndDrawChart(jsonData) {
 function determineChartTitle(routeData) {
 	var agencyName = routeData.agency;
 	var routeName = routeData.routes[0].name;
-	$("#title").html('Schedule Adherence for ' + routeName);
+	$("#title").text('Schedule Adherence for ' + routeName);
 }
 
 function getDataAndDrawChart() {
     // Get agency and route name for titles
-	$.getJSON(apiUrlPrefix + "/command/routes?r=${routeIdParam}",
+	$.getJSON(apiUrlPrefix + "/command/routes?r=" + encodeURIComponent('${routeIdParamJs}'),
 			  determineChartTitle);
 
 	$.ajax({
@@ -243,7 +248,7 @@ window.onresize = function () {
   </jsp:attribute>
   <jsp:body>
     <div id="title"></div>
-    <div id="subtitle">${chartSubtitle}</div>
+    <div id="subtitle"><c:out value="${subtitleTolerance}"/><br/><c:out value="${subtitleRange}"/></div>
     <div id="chart_div"></div>
     <div id="loading"></div>
     <div id="errorMessage"></div>

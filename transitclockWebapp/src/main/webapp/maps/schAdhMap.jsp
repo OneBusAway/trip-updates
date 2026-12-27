@@ -1,8 +1,9 @@
+<%@page import="org.transitclock.utils.web.WebUtils"%>
 <%@page import="org.transitclock.web.WebConfigParams"%>
 <%-- Shows real-time schedule adherence, for all vehicles, in a map.  --%>
 <%
-pageContext.setAttribute("mapTileUrl", WebConfigParams.getMapTileUrl());
-pageContext.setAttribute("mapTileCopyright", WebConfigParams.getMapTileCopyright());
+pageContext.setAttribute("mapTileUrl", WebUtils.escapeJsString(WebConfigParams.getMapTileUrl()));
+pageContext.setAttribute("mapTileCopyright", WebUtils.escapeJsString(WebConfigParams.getMapTileCopyright()));
 %>
 <t:layout bare="true">
   <jsp:attribute name="title"><fmt:message key="div.ScheduleAdherenceMap" /></jsp:attribute>
@@ -46,16 +47,16 @@ var vehicleLayer;
  */
 function getVehiclePopupContent(vehicle) {
 	var content =
-		"<b><fmt:message key="div.Vehicle" />:</b> " + vehicle.id
-		+ "<br/><b><fmt:message key="div.droute" />:</b> " + vehicle.routeName;
+		"<b><fmt:message key="div.Vehicle" />:</b> " + escapeHtml(vehicle.id)
+		+ "<br/><b><fmt:message key="div.droute" />:</b> " + escapeHtml(vehicle.routeName);
 	if (vehicle.headsign)
-		content += "<br/><b><fmt:message key="div.dto" />:</b> " + vehicle.headsign;
+		content += "<br/><b><fmt:message key="div.dto" />:</b> " + escapeHtml(vehicle.headsign);
 	if (vehicle.schAdhStr)
-		content += "<br/><b><fmt:message key="div.dschadh" />:</b> " + vehicle.schAdhStr;
+		content += "<br/><b><fmt:message key="div.dschadh" />:</b> " + escapeHtml(vehicle.schAdhStr);
 	if (vehicle.block)
-		content += "<br/><b><fmt:message key="div.dblock" />:</b> " + vehicle.block;
+		content += "<br/><b><fmt:message key="div.dblock" />:</b> " + escapeHtml(vehicle.block);
 	if (vehicle.driver)
-		content += "<br/><b><fmt:message key="div.ddriver" />:</b> " + vehicle.driver;
+		content += "<br/><b><fmt:message key="div.ddriver" />:</b> " + escapeHtml(vehicle.driver);
 
 	return content;
 }

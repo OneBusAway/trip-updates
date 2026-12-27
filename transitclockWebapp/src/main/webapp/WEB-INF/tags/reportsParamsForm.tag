@@ -22,7 +22,7 @@
     </header>
     <div class="px-6 py-6">
       <form action="${action}" method="POST" class="max-w-2xl space-y-5">
-        <input type="hidden" name="a" value="${param.a}">
+        <input type="hidden" name="a" value="<c:out value='${param.a}'/>">
         <jsp:doBody/>
       </form>
     </div>

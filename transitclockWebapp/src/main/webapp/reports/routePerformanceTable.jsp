@@ -8,7 +8,7 @@
     <div class="px-6 py-6">
       <div id="menu">
         <form class="max-w-2xl space-y-5">
-          <input type="hidden" name="a" value="${param.a}">
+          <input type="hidden" name="a" value="<c:out value='${param.a}'/>">
           <jsp:include page="params/fromDateNumDaysTime.jsp"/>
           <jsp:include page="params/predictionSource.jsp"/>
 

@@ -192,12 +192,12 @@ pageContext.setAttribute("mapTileCopyright", WebConfigParams.getMapTileCopyright
   // Create the leaflet map
   createMap('${mapTileUrl}', '${mapTileCopyright}');
 
-  // Get the parameters from query string and display the route
+  // Get the parameters from query string and display the route.
+  // apiKey is initialized in template/includes.jsp from -Dtransitclock.apikey.
   var agencyId = getQueryVariable("a");
   var routeId = getQueryVariable("r");
   var directionId = getQueryVariable("d");
   var stopId = getQueryVariable("s");
-  var apiKey = "5ec0de94";
   showRoute(agencyId, routeId, directionId, stopId, apiKey);
 
   </script>
