@@ -9,6 +9,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.hibernate.HibernateException;
@@ -39,6 +40,9 @@ public class DbQueue<T> {
   private static final long TIME_BETWEEN_RETRIES = 1 * 1000; //msec
   
   private static final int QUEUE_CAPACITY = 500000;
+
+  // Longest that flush() waits for this queue before giving up
+  private static final long FLUSH_TIMEOUT_MSEC = 5 * Time.MS_PER_MIN;
 
   // The queue that objects to be stored are placed in
   private BlockingQueue<T> queue = new LinkedBlockingQueue<T>(QUEUE_CAPACITY);
@@ -172,9 +176,28 @@ public class DbQueue<T> {
    * Only safe to call once no more objects will be added concurrently, such as
    * after a batch replay has finished. Intended for tests and other callers
    * that need to read back the data they just generated.
+   *
+   * @throws IllegalStateException if the objects have not all been processed
+   *           within the timeout, such as when the writer thread has died or
+   *           keeps retrying because the database is unreachable
    */
   public void flush() {
-    while (processedCount.get() < addedCount.get()) {
+    awaitProcessed(addedCount, processedCount, FLUSH_TIMEOUT_MSEC, shortType);
+  }
+
+  static void awaitProcessed(AtomicLong added, AtomicLong processed,
+      long timeoutMsec, String type) {
+    long start = System.nanoTime();
+    long timeoutNanos = TimeUnit.MILLISECONDS.toNanos(timeoutMsec);
+    while (processed.get() < added.get()) {
+      if (System.nanoTime() - start >= timeoutNanos) {
+        long addedNow = added.get();
+        long processedNow = processed.get();
+        throw new IllegalStateException("Timed out after " + timeoutMsec
+            + " msec flushing DbQueue for type " + type + ": "
+            + (addedNow - processedNow) + " objects outstanding (added="
+            + addedNow + ", processed=" + processedNow + ")");
+      }
       Time.sleep(10);
     }
   }
