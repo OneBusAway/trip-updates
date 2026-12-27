@@ -1,7 +1,6 @@
 <%@ page import="org.transitclock.reports.PredAccuracyRangeQuery" %>
 <%@ page import="org.transitclock.utils.Time" %>
 <%@ page import="java.util.Arrays" %>
-<%@ page import="java.text.ParseException" %>
 
 <%
     // Get params from the query string
@@ -48,12 +47,22 @@
 			+ "and 'numDays'."); 
 		return;
     }
+
+	int numDaysInt;
+	try {
+		numDaysInt = Integer.parseInt(numDays);
+	} catch (NumberFormatException e) {
+		response.setStatus(400);
+		response.getWriter().write("Parameter numDays must be a whole number (e.g. ?numDays=1)");
+		return;
+	}
 	
 	// Make sure not trying to get data for too long of a time span since
 	// that could bog down the database.
-	if (Integer.parseInt(numDays) > 31) {
-		throw new ParseException(
-				"Number of days of " + numDays + " spans more than a month", 0);
+	if (numDaysInt > 31) {
+		response.setStatus(400);
+		response.getWriter().write("Number of days of " + numDays + " spans more than a month");
+		return;
 	}
 
     try {
