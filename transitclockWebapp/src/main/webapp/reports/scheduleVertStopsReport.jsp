@@ -12,24 +12,24 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
   <jsp:attribute name="title">Schedule Report</jsp:attribute>
   <jsp:attribute name="head">
   <style>
-  #scheduleTitle {
+  .scheduleTitle {
   	font-size: x-large;
   	margin-top: 30px;
   	margin-bottom: 6px;
   	text-align: center;
   }
 
-  #dataTable {
+  .dataTable {
 	font-size: 8pt;
     text-align: center;
   }
 
-  #headerCell, #stopCell {
+  .headerCell, .stopCell {
   	font-weight: bold;
   	background-color: #F2F5F7;
   }
 
-  #stopCell {
+  .stopCell {
   	white-space: nowrap;
   	text-align: left;
   }
@@ -48,17 +48,17 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
     		  var schedule = jsonData.schedule[i];
 
     		  // Create title for schedule
-    		  $('body').append("<div id='scheduleTitle'>"
+    		  $('#scheduleContent').append("<div class='scheduleTitle'>"
     				  + "Direction: " + schedule.directionId
     				  + ", Service: " + schedule.serviceName
     				  + "</div>");
 
-    		  var table = $("<table id='dataTable'></table>").appendTo('body')[0];
+    		  var table = $("<table class='dataTable'></table>").appendTo('#scheduleContent')[0];
 
     		  // Create the columns. First column is stop name. And then there
     		  // is one column per trip.
     		  var headerRow = table.insertRow(0);
-    		  headerRow.insertCell(0).id = 'headerCell';
+    		  headerRow.insertCell(0).className = 'headerCell';
     		  for (var j=0; j<schedule.trip.length; ++j) {
     			  var trip = schedule.trip[j];
     			  var tripName = trip.tripShortName;
@@ -69,7 +69,7 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
     					  "Block<br/>" + trip.blockId : "Trip<br/>" + tripName;
 
     	    	  var headerCell = headerRow.insertCell(j+1);
-    	    	  headerCell.id = 'headerCell';
+    	    	  headerCell.className = 'headerCell';
     	    	  headerCell.innerHTML = html;
     		  }
 
@@ -83,7 +83,7 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
 
         		  // Add stop name to row
         		  var headerCell = row.insertCell(0);
-        		  headerCell.id = 'stopCell';
+        		  headerCell.className = 'stopCell';
         		  headerCell.innerHTML = timesForStop.stopName;
 
         		  // Add the times for the stop to the row
@@ -112,5 +112,6 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
   </jsp:attribute>
   <jsp:body>
 <div id="title"></div>
+<div id="scheduleContent"></div>
   </jsp:body>
 </t:layout>
