@@ -14,7 +14,7 @@ function drawChart(resp) {
 	var rows = resp.map(function(d) { 
 		
 		var id = d.routeId;
-		var link = $("<a>").attr("href", url+"&r="+id).text(id);
+		var link = $("<a>").attr("href", url+"&r="+encodeURIComponent(id)).text(id);
 		
 		var route = {v: id, f:link[0].outerHTML}
 		

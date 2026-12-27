@@ -19,3 +19,19 @@ function getQueryVariable(paramName) {
     // Didn't find the specified param so return false
     return false;
 }
+
+/**
+ * Escapes HTML special characters so dynamic text can be safely inserted
+ * into HTML markup such as map popups.
+ */
+function escapeHtml(value) {
+	if (value === null || value === undefined) {
+		return "";
+	}
+	return String(value)
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}

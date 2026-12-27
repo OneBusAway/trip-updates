@@ -1,24 +1,13 @@
 <%@ page import="org.transitclock.utils.web.WebUtils" %>
 <%
-  String dateRange = request.getParameter("beginDate") + " (+" + request.getParameter("numDays") + " days)";
-  String allowableEarly = request.getParameter("allowableEarly");
-  String allowableLate = request.getParameter("allowableLate");
-  String chartSubtitle = allowableEarly + " min early to "
-  	+ allowableLate + " min late<br>" + dateRange;
+  String subtitleTolerance = WebUtils.buildScheduleToleranceLabel(
+      request.getParameter("allowableEarly"), request.getParameter("allowableLate"));
+  String subtitleRange = WebUtils.buildScheduleDateRangeLabel(
+      request.getParameter("beginDate"), request.getParameter("numDays"),
+      request.getParameter("beginTime"), request.getParameter("endTime"));
 
-  String beginTime = request.getParameter("beginTime");
-  String endTime = request.getParameter("endTime");
-  beginTime = beginTime == null ? "" : beginTime;
-  endTime = endTime == null ? "" : endTime;
-  if (!beginTime.isEmpty() || !endTime.isEmpty()) {
-	  if (beginTime.isEmpty())
-		  beginTime = "00:00"; // default value
-	  if (endTime.isEmpty())
-		  endTime = "24:00";   // default value
-      chartSubtitle += ", " + beginTime + " to " + endTime;
-  }
-
-  pageContext.setAttribute("chartSubtitle", chartSubtitle);
+  pageContext.setAttribute("subtitleTolerance", subtitleTolerance);
+  pageContext.setAttribute("subtitleRange", subtitleRange);
   pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
 %>
 <t:layout>
@@ -235,7 +224,7 @@ var globalNumberOfRoutes;
   </jsp:attribute>
   <jsp:body>
   <div id="title">Schedule Adherence by Route</div>
-  <div id="subtitle">${chartSubtitle}</div>
+  <div id="subtitle"><c:out value="${subtitleTolerance}"/><br/><c:out value="${subtitleRange}"/></div>
   <div id="chart_div"></div>
   <div id="loading"></div>
   <div id="errorMessage"></div>

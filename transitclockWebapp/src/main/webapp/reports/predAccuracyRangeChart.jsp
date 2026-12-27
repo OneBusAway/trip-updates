@@ -56,9 +56,9 @@ if ((beginTime != null && !beginTime.isEmpty()) || (endTime != null && !endTime.
 	chartTitle += ", " + beginTime + " to " + endTime;
 }
 
-pageContext.setAttribute("chartTitle", chartTitle);
+pageContext.setAttribute("chartTitleJs", WebUtils.escapeJsString(chartTitle));
 pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
-pageContext.setAttribute("queryParamsString", WebUtils.getQueryParamsString(request));
+pageContext.setAttribute("queryParamsStringJs", WebUtils.escapeJsString(WebUtils.getQueryParamsString(request)));
 %>
 <t:layout>
   <jsp:attribute name="title"><fmt:message key="div.PredictionAccuracy" /></jsp:attribute>
@@ -140,7 +140,7 @@ function getDataTable() {
 
 function drawChart() {
 	var chartOptions = {
-	         title: '${chartTitle}',
+	         title: '${chartTitleJs}',
 	         titleTextStyle: {fontSize: 28},
 	         //tooltip: {isHtml: true},
 	         isStacked: true,
@@ -188,22 +188,34 @@ function parseSummary(data) {
 	data.forEach(function(d) {
 		results.push(d);
 	});
-	document.getElementById('summary').innerHTML = "Schedule Adherence over " + results[0] + " arrival and departures<br/>"
-	+ "Early: <b>" + results[1]
-	+ "</b>% OnTime: <b>" + results[2]
-	+ "</b>% Late: <b>" + results[3] + "</b>%";
-
+	var summaryEl = document.getElementById('summary');
+	summaryEl.textContent = "";
+	summaryEl.appendChild(document.createTextNode(
+		"Schedule Adherence over " + results[0] + " arrival and departures"));
+	summaryEl.appendChild(document.createElement("br"));
+	var addStat = function(label, value, suffix) {
+		summaryEl.appendChild(document.createTextNode(label));
+		var bold = document.createElement("b");
+		bold.textContent = value;
+		summaryEl.appendChild(bold);
+		if (suffix) {
+			summaryEl.appendChild(document.createTextNode(suffix));
+		}
+	};
+	addStat("Early: ", results[1], "% OnTime: ");
+	addStat("", results[2], "% Late: ");
+	addStat("", results[3], "%");
 }
 
 function formatQueryParams() {
-  return "${queryParamsString}";
+  return "${queryParamsStringJs}";
 }
 
 function showSummary() {
 	$("#summary").show();
 	$.get("data/summaryScheduleAdherence.jsp?"+formatQueryParams(), parseSummary)
 	.fail(function() {
-		document.getElementById('summary').innerHTML ="Error!";
+		document.getElementById('summary').textContent = "Error!";
 	});
 }
 

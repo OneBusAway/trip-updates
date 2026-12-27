@@ -36,11 +36,12 @@ long jsVer = jsPath != null ? new java.io.File(jsPath).lastModified() : 0L;
         "System property 'transitclock.apikey' is not set. " +
         "Start the JVM with -Dtransitclock.apikey=<key> before serving the webapp.");
   }
+  String agencyParam = request.getParameter("a");
 %>
 <script>
-var apiKey = "<%= apikey %>";
+var apiKey = "<%= org.transitclock.utils.web.WebUtils.escapeJsString(apikey) %>";
 var apiUrlPrefixAllAgencies = "/api/v1/key/" + apiKey;
-var apiUrlPrefix = apiUrlPrefixAllAgencies + "/agency/<%= request.getParameter("a") %>";
+var apiUrlPrefix = apiUrlPrefixAllAgencies + "/agency/<%= agencyParam == null ? "null" : org.transitclock.utils.web.WebUtils.escapeJsString(agencyParam) %>";
 </script>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
