@@ -15,11 +15,11 @@
         var numPreds = $("#numPreds").val();
         var format = $('input:radio[name=format]:checked').val();
 
-    	  var url = apiUrlPrefixAllAgencies + "/command/predictionsByLoc?lat=" + latitude
-    			  + "&lon=" + longitude
-    			  + (maxDistance!=""?"&maxDistance=" + maxDistance:"")
-    			  + (numPreds!=""?"&numPreds=" + numPreds:"")
-    			  + "&format=" + format;
+    	  var url = apiUrlPrefixAllAgencies + "/command/predictionsByLoc?lat=" + encodeURIComponent(latitude)
+    			  + "&lon=" + encodeURIComponent(longitude)
+    			  + (maxDistance!=""?"&maxDistance=" + encodeURIComponent(maxDistance):"")
+    			  + (numPreds!=""?"&numPreds=" + encodeURIComponent(numPreds):"")
+    			  + "&format=" + encodeURIComponent(format);
 
      	  // Actually do the API call
      	  location.href = url;

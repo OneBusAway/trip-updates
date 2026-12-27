@@ -9,15 +9,15 @@
 
     <script>
       function execute() {
-        var selectedRouteIds = $("#route").val();
+        var selectedRouteIds = $("#route").val() || [];
         var routesSpecifier = "";
         for (var i in selectedRouteIds) {
       	  var routeId = selectedRouteIds[i].trim();
       	  if (routeId != "")
-      	  	routesSpecifier += "r=" + routeId + "&";
+      	  	routesSpecifier += "r=" + encodeURIComponent(routeId) + "&";
         }
         var format = $('input:radio[name=format]:checked').val();
-    	  var url = apiUrlPrefix + "/command/routesDetails?" + routesSpecifier + "format=" + format;
+    	  var url = apiUrlPrefix + "/command/routesDetails?" + routesSpecifier + "format=" + encodeURIComponent(format);
 
      	  // Actually do the API call
      	  location.href = url;

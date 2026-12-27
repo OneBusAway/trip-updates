@@ -11,7 +11,7 @@
       function execute() {
         var selectedVehicleId = $("#vehicle").val();
         var format = $('input:radio[name=format]:checked').val();
-        var url = apiUrlPrefix + "/command/resetVehicle?v=" + selectedVehicleId + "&format=" + format;
+        var url = apiUrlPrefix + "/command/resetVehicle?v=" + encodeURIComponent(selectedVehicleId) + "&format=" + encodeURIComponent(format);
 
      	  // Actually do the API call
      	  location.href = url;
