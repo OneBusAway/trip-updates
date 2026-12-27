@@ -12,19 +12,19 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
   <jsp:attribute name="title"><fmt:message key="div.scgedulareport" /></jsp:attribute>
   <jsp:attribute name="head">
   <style>
-  #scheduleTitle {
+  .scheduleTitle {
   	font-size: x-large;
   	margin-top: 30px;
   	margin-bottom: 6px;
   	text-align: center;
   }
 
-  #dataTable {
+  .dataTable {
 	font-size: 8pt;
     text-align: center;
   }
 
-  #headerCell {
+  .headerCell {
   	font-weight: bold;
   	background-color: #F2F5F7;
   }
@@ -35,30 +35,33 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
 
   <script type="text/javascript">
       function dataReadCallback(jsonData) {
+          var titleEl = $('#title');
+          var container = $('#scheduleContent').empty();
+          var directionLabel = container.data('directionLabel');
+
 	      // Set the title now that have the route name from the API
-          $('#title').html('<fmt:message key="div.scfor" /> ' + jsonData.routeName);
+          titleEl.text(titleEl.data('prefix') + ' ' + jsonData.routeName);
 
 	      // Go through all service classes and directions for route
     	  for (var i=0; i<jsonData.schedule.length; ++i) {
     		  var schedule = jsonData.schedule[i];
 
     		  // Create title for schedule
-    		  $('body').append("<div id='scheduleTitle'>"
-                      + '<fmt:message key="div.ddirection" /> ' + schedule.directionId
-    				  + ", Service: " + schedule.serviceName
-    				  + "</div>");
+    		  $('<div class="scheduleTitle"></div>')
+    		      .text(directionLabel + ' ' + schedule.directionId + ', Service: ' + schedule.serviceName)
+    		      .appendTo(container);
 
-    		  var table = $("<table id='dataTable'></table>").appendTo('body')[0];
+    		  var table = $('<table class="dataTable"></table>').appendTo(container)[0];
 
     		  // Create the columns for the header. First column is stop name. And then there
     		  // is one column per trip.
     		  var headerRow = table.insertRow(0);
-    		  headerRow.insertCell(0).id = 'headerCell';
+    		  headerRow.insertCell(0).className = 'headerCell';
     		  for (var j=0; j<schedule.stop.length; ++j) {
     			  var stop = schedule.stop[j];
     			  var headerCell = headerRow.insertCell(j+1);
-    			  headerCell.id = 'headerCell';
-    			  headerCell.innerHTML = stop.stopName;
+    			  headerCell.className = 'headerCell';
+    			  headerCell.textContent = stop.stopName;
     		  }
 
     		  // Add data for each row for the schedule. This is a bit complicated
@@ -73,16 +76,16 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
                   if (tripName == null)
                       tripName = timesForTrip.tripId;
                   var tripNameTooLong = tripName.length > 6;
-                  var html = tripNameTooLong ?
-                      "Block&nbsp;" + timesForTrip.blockId : "Trip&nbsp;" + tripName;
+                  var rowLabel = tripNameTooLong ?
+                      "Block\u00A0" + timesForTrip.blockId : "Trip\u00A0" + tripName;
                   var headerCell = row.insertCell(0);
-                  headerCell.id = 'headerCell';
-                  headerCell.innerHTML = html;
+                  headerCell.className = 'headerCell';
+                  headerCell.textContent = rowLabel;
 
         		  // Add the times for the stop to the row
                   for (var stopIdx=0; stopIdx<timesForTrip.time.length; ++stopIdx) {
                       var time = timesForTrip.time[stopIdx];
-                      row.insertCell(stopIdx+1).innerHTML = time.timeStr ? time.timeStr : '';
+                      row.insertCell(stopIdx+1).textContent = time.timeStr ? time.timeStr : '';
                   }
     		  }
     	  }
@@ -104,6 +107,9 @@ pageContext.setAttribute("ajaxDataString", WebUtils.getAjaxDataString(request));
   </script>
   </jsp:attribute>
   <jsp:body>
-<div id="title"></div>
+<fmt:message key="div.scfor" var="scforLabel" />
+<fmt:message key="div.ddirection" var="directionLabel" />
+<div id="title" data-prefix="<c:out value="${scforLabel}" />"></div>
+<div id="scheduleContent" data-direction-label="<c:out value="${directionLabel}" />"></div>
   </jsp:body>
 </t:layout>
