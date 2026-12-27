@@ -1,7 +1,6 @@
 <%@ page import="org.transitclock.db.webstructs.WebAgency" %>
 <%@ page import="org.transitclock.reports.ChartGenericJsonQuery" %>
 <%@ page import="org.transitclock.utils.Time" %>
-<%@ page import="java.text.ParseException" %>
 <%@ page import="org.transitclock.reports.SqlUtils" %>
 <%
 	// Parameters from request
@@ -30,25 +29,22 @@ if (agencyId == null || beginDate == null || numDays == null) {
 		return;
 }
 
-// Make sure not trying to get data for too long of a time span since
-// that could bog down the database.
-if (Integer.parseInt(numDays) > 31) {
-	throw new ParseException(
-			"Number of days of " + numDays + " spans more than a month", 0);
+int numDaysInt;
+try {
+	numDaysInt = Integer.parseInt(numDays);
+} catch (NumberFormatException e) {
+	response.setStatus(400);
+	response.getWriter().write("Parameter numDays must be a whole number (e.g. ?numDays=1)");
+	return;
 }
 
-// Determine the time portion of the SQL
-        String timeSql = "";
-        if ((beginTime != null && !beginTime.isEmpty())
-                || (endTime != null && !endTime.isEmpty())) {
-            // If only begin or only end time set then use default value
-            if (beginTime == null || beginTime.isEmpty())
-                beginTime = "00:00:00";
-            if (endTime == null || endTime.isEmpty())
-                endTime = "23:59:59";
-
-			timeSql = SqlUtils.timeRangeClause(request, "arrivalDepatureTime", Integer.parseInt(numDays));
-        }
+// Make sure not trying to get data for too long of a time span since
+// that could bog down the database.
+if (numDaysInt > 31) {
+	response.setStatus(400);
+	response.getWriter().write("Number of days of " + numDays + " spans more than a month");
+	return;
+}
 
 // Determine route portion of SQL. Default is to provide info for
 // all routes.
@@ -73,7 +69,7 @@ if (Integer.parseInt(numDays) > 31) {
 // Determine SQL for prediction type ()
         String predTypeSql = "";
         if (predictionType != null && !predictionType.isEmpty()) {
-            if (source.equals("AffectedByWaitStop")) {
+            if (predictionType.equals("AffectedByWaitStop")) {
                 // Only "AffectedByLayover" predictions
                 predTypeSql = " AND affectedByWaitStop = true ";
             } else {
