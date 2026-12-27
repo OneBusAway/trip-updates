@@ -33,7 +33,7 @@
    <jsp:include page="../params/routeSingle.jsp" />
 
    <div class="param">
-    <label for="stop"><fmt:message key="div.stopis" /></label>
+    <label for="stopId"><fmt:message key="div.stopis" /></label>
     <input type="text" id="stopId" size="10" />
    </div>
 

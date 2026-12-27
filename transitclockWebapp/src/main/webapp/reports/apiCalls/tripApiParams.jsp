@@ -24,7 +24,7 @@
 
 <div id="mainDiv">
   <div class="param">
-    <label for="trip"><fmt:message key="div.dtrip" />:</label>
+    <label for="tripId"><fmt:message key="div.dtrip" />:</label>
     <input type="text" id="tripId" size="35" />
   </div>
 
