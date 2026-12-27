@@ -30,11 +30,27 @@ if (numDays == null) numDays = "1";
 String beginTime = request.getParameter("beginTime");
 String endTime = request.getParameter("endTime");
 
+WebAgency webAgency = WebAgency.getCachedWebAgency(agencyId);
+if (webAgency == null) {
+    response.setStatus(400);
+    response.getWriter().write("You must specify a valid agency in query string (e.g. ?a=mbta)");
+    return;
+}
+
+int numDaysInt;
+try {
+    numDaysInt = Integer.parseInt(numDays);
+} catch (NumberFormatException e) {
+    response.setStatus(400);
+    response.getWriter().write("Parameter numDays must be a whole number (e.g. ?numDays=1)");
+    return;
+}
+
 String chartTitle = "Prediction Accuracy Range for "
-    + WebAgency.getCachedWebAgency(agencyId).getAgencyName()
+    + webAgency.getAgencyName()
 	+ titleRoutes
 	+ source
-	+ ", " + beginDate + " for " + numDays + " day" + (Integer.parseInt(numDays) > 1 ? "s" : "");
+	+ ", " + beginDate + " for " + numDays + " day" + (numDaysInt > 1 ? "s" : "");
 
 if ((beginTime != null && !beginTime.isEmpty()) || (endTime != null && !endTime.isEmpty())) {
 	chartTitle += ", " + beginTime + " to " + endTime;

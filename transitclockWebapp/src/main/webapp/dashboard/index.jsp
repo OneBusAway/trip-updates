@@ -14,10 +14,17 @@ if (agencyId == null || agencyId.isEmpty()) {
     return;
 }
 
+WebAgency webAgency = WebAgency.getCachedWebAgency(agencyId);
+if (webAgency == null) {
+    response.setStatus(400);
+    response.getWriter().write("You must specify a valid agency in query string (e.g. ?a=mbta)");
+    return;
+}
+
 int scheduleEarlySec = ScheduleAdherenceController.getScheduleEarlySeconds();
 int scheduleLateSec  = ScheduleAdherenceController.getScheduleLateSeconds();
 pageContext.setAttribute("agencyId",   agencyId);
-pageContext.setAttribute("agencyName", WebAgency.getCachedWebAgency(agencyId).getAgencyName());
+pageContext.setAttribute("agencyName", webAgency.getAgencyName());
 pageContext.setAttribute("now",        Time.timeStrNoTimeZone(new Date()));
 pageContext.setAttribute("earlyMsec",  scheduleEarlySec * -1000);
 pageContext.setAttribute("lateMsec",   scheduleLateSec  * 1000);
