@@ -488,7 +488,7 @@ public class PredictionGeneratorDefaultImpl extends PredictionGenerator implemen
 
 					if(indices.atEndOfTrip() || indices.atBeginningOfTrip()){
 						// Deals with case where a vehicle transitions from one trip to another and the lastStop then becomes the firstSTop
-						// This occassionally leads to duplicate predictions. This works around the problem by creating a hash of predictions
+						// This occasionally leads to duplicate predictions. This works around the problem by creating a hash of predictions
 						// that have the same Prediction information but different trips
 						int predictionKey = lastStopPredictionHash(predictionForStop);
 						if(filteredPredictions.containsKey(predictionKey) && 
