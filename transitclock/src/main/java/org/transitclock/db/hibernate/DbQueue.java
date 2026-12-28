@@ -11,6 +11,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongSupplier;
 
 import org.hibernate.HibernateException;
 import org.hibernate.Session;
@@ -41,11 +42,11 @@ public class DbQueue<T> {
   
   private static final int QUEUE_CAPACITY = 500000;
 
-  // Longest that flush() waits for this queue before giving up
+  // Longest that flush() waits without progress before giving up
   private static final long FLUSH_TIMEOUT_MSEC = 5 * Time.MS_PER_MIN;
 
   // The queue that objects to be stored are placed in
-  private BlockingQueue<T> queue = new LinkedBlockingQueue<T>(QUEUE_CAPACITY);
+  private final BlockingQueue<T> queue;
   
 
   // When running in playback mode where getting AVLReports from database
@@ -94,16 +95,22 @@ public class DbQueue<T> {
   // Value of failedCount already reported by flush()
   private long reportedFailedCount = 0;
 
-  public DbQueue(String projectId, boolean shouldStoreToDb, 
-      boolean shouldPauseToReduceQueue, String shortType) {
+  // No background workers: callers drive processBatchOfData() synchronously.
+  DbQueue(String projectId, boolean shouldStoreToDb,
+      boolean shouldPauseToReduceQueue, String shortType,
+      SessionFactory sessionFactory, int capacity) {
     this.projectId = projectId;
     this.shouldStoreToDb = shouldStoreToDb;
     this.shouldPauseToReduceQueue = shouldPauseToReduceQueue;
     this.shortType = shortType;
-    
-    
-    // Create the reusable heavy weight session factory
-    sessionFactory = HibernateUtils.getSessionFactory(projectId);
+    this.sessionFactory = sessionFactory;
+    this.queue = new LinkedBlockingQueue<>(capacity);
+  }
+
+  public DbQueue(String projectId, boolean shouldStoreToDb,
+      boolean shouldPauseToReduceQueue, String shortType) {
+    this(projectId, shouldStoreToDb, shouldPauseToReduceQueue, shortType,
+        HibernateUtils.getSessionFactory(projectId), QUEUE_CAPACITY);
     
     // Start up separate thread that reads from the queue and
     // actually stores the data
@@ -199,22 +206,28 @@ public class DbQueue<T> {
 
   static void awaitProcessed(AtomicLong added, AtomicLong processed,
       long timeoutMsec, String type) {
+    awaitProcessed(added, processed, timeoutMsec, type, System::nanoTime,
+        () -> Time.sleep(10));
+  }
+
+  static void awaitProcessed(AtomicLong added, AtomicLong processed,
+      long timeoutMsec, String type, LongSupplier nanoTime, Runnable pause) {
     long lastProcessed = processed.get();
-    long lastProgress = System.nanoTime();
+    long lastProgress = nanoTime.getAsLong();
     long timeoutNanos = TimeUnit.MILLISECONDS.toNanos(timeoutMsec);
     while (processed.get() < added.get()) {
       long processedNow = processed.get();
       if (processedNow != lastProcessed) {
         lastProcessed = processedNow;
-        lastProgress = System.nanoTime();
-      } else if (System.nanoTime() - lastProgress >= timeoutNanos) {
+        lastProgress = nanoTime.getAsLong();
+      } else if (nanoTime.getAsLong() - lastProgress >= timeoutNanos) {
         long addedNow = added.get();
         throw new IllegalStateException("No progress for " + timeoutMsec
             + " msec flushing DbQueue for type " + type + ": "
             + (addedNow - processedNow) + " objects outstanding (added="
             + addedNow + ", processed=" + processedNow + ")");
       }
-      Time.sleep(10);
+      pause.run();
     }
   }
 
