@@ -89,6 +89,10 @@ public class DbQueue<T> {
   // (or attempted individually after a batch failure).
   private final AtomicLong addedCount = new AtomicLong();
   private final AtomicLong processedCount = new AtomicLong();
+  // Objects that were rejected by a full queue or could not be written
+  private final AtomicLong failedCount = new AtomicLong();
+  // Value of failedCount already reported by flush()
+  private long reportedFailedCount = 0;
 
   public DbQueue(String projectId, boolean shouldStoreToDb, 
       boolean shouldPauseToReduceQueue, String shortType) {
@@ -126,6 +130,8 @@ public class DbQueue<T> {
     boolean success = queue.offer(t);
     if (success)
       addedCount.incrementAndGet();
+    else
+      failedCount.incrementAndGet();
 
     double level = queueLevel();
     int levelIndex = indexOfLevel(level);
@@ -177,28 +183,46 @@ public class DbQueue<T> {
    * after a batch replay has finished. Intended for tests and other callers
    * that need to read back the data they just generated.
    *
-   * @throws IllegalStateException if the objects have not all been processed
-   *           within the timeout, such as when the writer thread has died or
-   *           keeps retrying because the database is unreachable
+   * @throws IllegalStateException if any object added since the previous
+   *           report could not be written, or if no progress is made within
+   *           the timeout, such as when the writer thread has died or keeps
+   *           retrying because the database is unreachable
    */
-  public void flush() {
+  public synchronized void flush() {
     awaitProcessed(addedCount, processedCount, FLUSH_TIMEOUT_MSEC, shortType);
+
+    long failed = failedCount.get();
+    long newFailures = failed - reportedFailedCount;
+    reportedFailedCount = failed;
+    checkFailures(newFailures, shortType);
   }
 
   static void awaitProcessed(AtomicLong added, AtomicLong processed,
       long timeoutMsec, String type) {
-    long start = System.nanoTime();
+    long lastProcessed = processed.get();
+    long lastProgress = System.nanoTime();
     long timeoutNanos = TimeUnit.MILLISECONDS.toNanos(timeoutMsec);
     while (processed.get() < added.get()) {
-      if (System.nanoTime() - start >= timeoutNanos) {
+      long processedNow = processed.get();
+      if (processedNow != lastProcessed) {
+        lastProcessed = processedNow;
+        lastProgress = System.nanoTime();
+      } else if (System.nanoTime() - lastProgress >= timeoutNanos) {
         long addedNow = added.get();
-        long processedNow = processed.get();
-        throw new IllegalStateException("Timed out after " + timeoutMsec
+        throw new IllegalStateException("No progress for " + timeoutMsec
             + " msec flushing DbQueue for type " + type + ": "
             + (addedNow - processedNow) + " objects outstanding (added="
             + addedNow + ", processed=" + processedNow + ")");
       }
       Time.sleep(10);
+    }
+  }
+
+  static void checkFailures(long failed, String type) {
+    if (failed > 0) {
+      throw new IllegalStateException("DbQueue for type " + type
+          + " failed to write " + failed + " objects. See the log for the "
+          + "cause.");
     }
   }
 
@@ -269,6 +293,8 @@ public class DbQueue<T> {
 		
 		Transaction tx = null;
 		Session session = null;
+		// Number of objects from this batch known to be in the db
+		int writtenCount = 0;
 		
 		try {
 		try {			
@@ -298,6 +324,7 @@ public class DbQueue<T> {
 
 			// Actually do the commit
 			tx.commit();
+			writtenCount = objectsForThisBatch.size();
 			
 			// Sometimes useful for debugging via the console
 			//System.err.println(new Date() + " Done committing. Took " 
@@ -361,12 +388,16 @@ public class DbQueue<T> {
 			}
 			
 			// Write each object individually so that the valid ones will be
-			// successfully written.
-			for (Object o : objectsForThisBatch) {
+			// successfully written. Not needed if the batch was committed and
+			// the exception happened afterwards.
+			List<Object> objectsToRetry = writtenCount == 0
+					? objectsForThisBatch : new ArrayList<Object>();
+			for (Object o : objectsToRetry) {
 				boolean shouldKeepTrying = false;
 				do {
 					try {
 						processSingleObject(o);
+						writtenCount++;
 						shouldKeepTrying = false;
 					} catch (HibernateException e2) {
 						// Need to know if it is a problem with the database not
@@ -376,8 +407,8 @@ public class DbQueue<T> {
 						// a problem with the SQL/data then only want to try to write
 						// the good data from the batch a single time to make sure 
 						// all good data is written.
-						if (shouldKeepTryingBecauseConnectionException(e2)) {
-							shouldKeepTrying = true;
+						shouldKeepTrying = shouldKeepTryingBecauseConnectionException(e2);
+						if (shouldKeepTrying) {
 							logger.error("Encountered database connection " +
 									"exception so will sleep for {} msec and " +
 									"will then try again.", TIME_BETWEEN_RETRIES);
@@ -395,6 +426,9 @@ public class DbQueue<T> {
 			}
 		}
 		} finally {
+			// Count failures first so flush() sees them once the batch is
+			// counted as processed
+			failedCount.addAndGet(objectsForThisBatch.size() - writtenCount);
 			processedCount.addAndGet(objectsForThisBatch.size());
 		}
 	}
