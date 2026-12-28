@@ -68,6 +68,7 @@ public class AvlCsvRecord extends CsvBase {
 
 		// 2017-01-09 02:19:46		
 		SimpleDateFormat dateFormatter=new SimpleDateFormat("yyyy-MM-dd hh:mm:ss");
+		dateFormatter.setLenient(false);
 		
 		// Process time
 		long time = 0L;
