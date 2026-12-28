@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.text.ParseException;
 import java.time.Instant;
 import java.util.TimeZone;
 
@@ -30,6 +31,15 @@ public class AvlCsvRecordTest {
 	@After
 	public void tearDown() {
 		TimeZone.setDefault(originalTimeZone);
+	}
+
+	@Test
+	public void getAvlReport_rejectsInvalidCalendarDate() throws Exception {
+		CSVRecord record = parseSingleRecord("v1", "2026-02-30 08:30:00", "29.42", "-98.49");
+
+		assertThatThrownBy(() -> AvlCsvRecord.getAvlReport(record, TEST_FILE))
+				.isInstanceOf(ParseException.class)
+				.hasMessageContaining("2026-02-30 08:30:00");
 	}
 
 	@Test
