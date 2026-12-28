@@ -62,6 +62,16 @@ public class AvlCsvRecordTest {
 				.isEqualTo(Instant.parse("2026-06-01T00:34:00Z").toEpochMilli());
 	}
 
+	@Test
+	public void getAvlReport_parsesEpochMilliseconds() throws Exception {
+		long expectedEpochMs = 1767225600000L;
+		CSVRecord record = parseSingleRecord("v1", Long.toString(expectedEpochMs), "29.42", "-98.49");
+
+		AvlReport report = AvlCsvRecord.getAvlReport(record, TEST_FILE);
+
+		assertThat(report.getTime()).isEqualTo(expectedEpochMs);
+	}
+
 	private static CSVRecord parseSingleRecord(
 			String vehicleId, String time, String latitude, String longitude) throws IOException {
 		String csv = "vehicleid,time,latitude,longitude\n"

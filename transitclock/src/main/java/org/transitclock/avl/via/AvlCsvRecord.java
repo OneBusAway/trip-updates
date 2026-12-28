@@ -25,6 +25,7 @@ import org.transitclock.utils.csv.CsvBase;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.regex.Pattern;
 
 /**
  * Represents a single record in a CSV file containing AVL data.
@@ -38,6 +39,8 @@ import java.text.SimpleDateFormat;
  *
  */
 public class AvlCsvRecord extends CsvBase {
+
+	private static final Pattern EPOCH_MILLIS_PATTERN = Pattern.compile("-?\\d+");
 
 	/********************** Member Functions **************************/
 
@@ -72,8 +75,19 @@ public class AvlCsvRecord extends CsvBase {
 		
 		// Process time
 		long time = 0L;
-		
-		time=dateFormatter.parse(timeStr).getTime();		
+		if (EPOCH_MILLIS_PATTERN.matcher(timeStr).matches()) {
+			try {
+				time = Long.parseLong(timeStr);
+			} catch (NumberFormatException e) {
+				throw new ParseException(
+						"Invalid epoch millisecond value \"" + timeStr
+								+ "\" in file \"" + fileName + "\" at line "
+								+ avlCsvRecord.getLineNumber(),
+						0);
+			}
+		} else {
+			time = dateFormatter.parse(timeStr).getTime();
+		}
 										
 		String latStr = avlCsvRecord.getRequiredValue(record, "latitude");
 		
