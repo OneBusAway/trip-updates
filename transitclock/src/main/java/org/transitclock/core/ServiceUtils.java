@@ -119,7 +119,7 @@ public class ServiceUtils {
 		for (Calendar calendar : originalCalendarList) {
 			// If calendar is currently active then add it to list of active ones
 			if (epochTime.getTime() >= calendar.getStartDate().getTime()
-					&& epochTime.getTime() <= calendar.getEndDate().getTime()) {
+					&& epochTime.getTime() < calendar.getEndDate().getTime()) {
 				activeCalendarList.add(calendar);
 			}
 			
@@ -187,9 +187,9 @@ public class ServiceUtils {
 	}
 	
 	private Date getStartOfDay(Date epochTime) {
-		java.util.Calendar c = java.util.Calendar.getInstance();
+		java.util.Calendar c = java.util.Calendar.getInstance(calendar.getTimeZone());
 		c.setTime(epochTime);
-		c.set(java.util.Calendar.HOUR, 0);
+		c.set(java.util.Calendar.HOUR_OF_DAY, 0);
 		c.set(java.util.Calendar.MINUTE, 0);
 		c.set(java.util.Calendar.SECOND, 0);
 		c.set(java.util.Calendar.MILLISECOND, 0);

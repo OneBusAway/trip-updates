@@ -3,7 +3,11 @@ package org.transitclock.core;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.time.Instant;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -141,6 +145,57 @@ public class ServiceUtilsTest {
 
 		assertThat(first).containsExactly("weekday");
 		assertThat(second).isSameAs(first); // cache returns the exact same list instance
+	}
+
+	@Test
+	public void getServiceIdsForDay_cachesMorningAndAfternoonUnderSameDayKey() {
+		TimeZone originalTz = TimeZone.getDefault();
+		TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+		try {
+			Calendar weekday = calendarFor("weekday", true, true, true, true, true, false, false,
+					Instant.parse("2024-06-03T00:00:00Z").toEpochMilli(),
+					Instant.parse("2024-06-04T00:00:00Z").toEpochMilli());
+			when(dbConfig.getCalendars()).thenReturn(Collections.singletonList(weekday));
+
+			ServiceUtils utils = new ServiceUtils(dbConfig);
+			List<String> morning = utils.getServiceIdsForDay(
+					Date.from(Instant.parse("2024-06-03T09:00:00Z")));
+			List<String> afternoon = utils.getServiceIdsForDay(
+					Date.from(Instant.parse("2024-06-03T15:00:00Z")));
+
+			assertThat(morning).containsExactly("weekday");
+			assertThat(afternoon).isSameAs(morning);
+			verify(dbConfig, times(1)).getCalendars();
+		} finally {
+			TimeZone.setDefault(originalTz);
+		}
+	}
+
+	@Test
+	public void getServiceIdsForDay_excludesExpiredCalendarOnFollowingMorningAndAfternoon() {
+		TimeZone originalTz = TimeZone.getDefault();
+		TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+		try {
+			// old ends at end of Sunday 2024-06-02 => getEndDate() returns Monday 2024-06-03T00:00:00Z
+			Calendar oldCal = calendarFor("old", true, true, true, true, true, true, true,
+					Instant.parse("2024-05-01T00:00:00Z").toEpochMilli(),
+					Instant.parse("2024-06-03T00:00:00Z").toEpochMilli());
+			Calendar newCal = calendarFor("new", true, true, true, true, true, true, true,
+					Instant.parse("2024-06-03T00:00:00Z").toEpochMilli(),
+					Instant.parse("2024-06-30T00:00:00Z").toEpochMilli());
+			when(dbConfig.getCalendars()).thenReturn(Arrays.asList(oldCal, newCal));
+
+			ServiceUtils utils = new ServiceUtils(dbConfig);
+			List<String> morning = utils.getServiceIdsForDay(
+					Date.from(Instant.parse("2024-06-03T08:00:00Z")));
+			List<String> afternoon = utils.getServiceIdsForDay(
+					Date.from(Instant.parse("2024-06-03T15:00:00Z")));
+
+			assertThat(morning).containsExactly("new");
+			assertThat(afternoon).isSameAs(morning);
+		} finally {
+			TimeZone.setDefault(originalTz);
+		}
 	}
 
 	@Test
