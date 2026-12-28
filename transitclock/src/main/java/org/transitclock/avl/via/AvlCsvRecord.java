@@ -67,7 +67,7 @@ public class AvlCsvRecord extends CsvBase {
 		String timeStr = avlCsvRecord.getRequiredValue(record, "time");
 
 		// 2017-01-09 02:19:46		
-		SimpleDateFormat dateFormatter=new SimpleDateFormat("yyyy-MM-dd hh:mm:ss");
+		SimpleDateFormat dateFormatter=new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 		
 		// Process time
 		long time = 0L;

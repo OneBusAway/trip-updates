@@ -1,0 +1,64 @@
+package org.transitclock.avl.via;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.io.StringReader;
+import java.time.Instant;
+import java.util.TimeZone;
+
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVRecord;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.transitclock.db.structs.AvlReport;
+
+public class AvlCsvRecordTest {
+
+	private static final String TEST_FILE = "via-test.csv";
+
+	private TimeZone originalTimeZone;
+
+	@Before
+	public void setUp() {
+		originalTimeZone = TimeZone.getDefault();
+		TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+	}
+
+	@After
+	public void tearDown() {
+		TimeZone.setDefault(originalTimeZone);
+	}
+
+	@Test
+	public void getAvlReport_parsesNoonAsNoonIn24HourClock() throws Exception {
+		CSVRecord record = parseSingleRecord("v1", "2026-06-01 12:34:00", "29.42", "-98.49");
+
+		AvlReport report = AvlCsvRecord.getAvlReport(record, TEST_FILE);
+
+		assertThat(report.getTime())
+				.isEqualTo(Instant.parse("2026-06-01T12:34:00Z").toEpochMilli());
+	}
+
+	@Test
+	public void getAvlReport_parsesMidnightIn24HourClock() throws Exception {
+		CSVRecord record = parseSingleRecord("v1", "2026-06-01 00:34:00", "29.42", "-98.49");
+
+		AvlReport report = AvlCsvRecord.getAvlReport(record, TEST_FILE);
+
+		assertThat(report.getTime())
+				.isEqualTo(Instant.parse("2026-06-01T00:34:00Z").toEpochMilli());
+	}
+
+	private static CSVRecord parseSingleRecord(
+			String vehicleId, String time, String latitude, String longitude) throws IOException {
+		String csv = "vehicleid,time,latitude,longitude\n"
+				+ vehicleId + "," + time + "," + latitude + "," + longitude + "\n";
+		return CSVFormat.DEFAULT.withHeader()
+				.parse(new StringReader(csv))
+				.getRecords()
+				.get(0);
+	}
+}
