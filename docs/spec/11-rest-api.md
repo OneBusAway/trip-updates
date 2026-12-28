@@ -544,22 +544,14 @@ The cache is not loaded at start-up; the first request triggers step 3.
   default key. The web UI obtains its key from the system property
   `transitclock.apikey` (see `13-web-ui-and-reports.md`).
 
-**[API-042]** (Core) A new key MUST be generated from the application name
-alone as follows, so that keys minted by a reimplementation are
-indistinguishable from existing ones: append the literal text `some salt` to
-the application name; compute the Java `String.hashCode` of the result, that
-is, over the UTF-16 code units `c[0..n-1]`, `h = 0; h = 31*h + c[i]` in 32-bit
-wrapping arithmetic; write `h` as an unsigned 32-bit value in lower-case
-hexadecimal without leading zeros (1 to 8 characters).
+**[API-042]** (Core) A new key MUST be generated from a cryptographically
+secure random source, independently of the application name: 8 random bytes
+written as 16 lower-case hexadecimal characters.
 *Source: `ApiKeyManager.java` `generateKey()`.*
 
-**Quirk** — Two application names with the same hash get the same key; both rows
-are stored and either validates.
-
-**Security note** — a reimplementation MAY, and unless it has to mint the same
-keys as Java SHOULD, generate random keys for new applications. Keys already in
-the table keep working, because validation is by table lookup, never by
-recomputation.
+Keys created by earlier versions (derived from the application name) stay
+valid until deleted, because validation is by table lookup. They are
+computable from public source and SHOULD be replaced.
 
 **[API-043]** (Core) Creating a key MUST fail, without writing anything, when
 a row with the same `applicationName` already exists; the error message is
@@ -3133,23 +3125,8 @@ gets status 401, not 500).
 - Covers: API-042
 - Source: derived
 
-When a key is generated for each application name below
-Then the key is as listed (lower-case hexadecimal of the 32-bit Java string
-hash of the name followed by `some salt`).
-
-| Application name | Key |
-|---|---|
-| *(empty string)* | `d9b9b402` |
-| `a` | `698d90c1` |
-| `z` | `44b99cc8` |
-| `test` | `8a3273b0` |
-| `Web UI` | `dd092102` |
-| `OneBusAway` | `4ebcac9a` |
-| `TransitClock Webapp` | `7db55030` |
-
-An implementation that generates random keys for new applications (allowed
-by the Security note under API-042) does not run this test for them; it still has to accept keys
-that Java generated, which are read from the `ApiKeys` table.
+When two keys are generated
+Then each is 16 lower-case hexadecimal characters and they differ.
 
 #### AT-API-024 — Creating and deleting keys
 - Covers: API-043, API-044
@@ -3158,8 +3135,8 @@ that Java generated, which are read from the `ApiKeys` table.
 Given an empty `ApiKeys` table
 When a key is created with name `test`, URL `http://example.com`, e-mail
 `a@example.com`, phone `555-0100`, description `d`
-Then one row exists with `applicationName` `test`, `applicationKey`
-`8a3273b0` and the other four values as given; and key `8a3273b0` is valid
+Then (with `<key>` standing for the generated key) one row exists with `applicationName` `test`, `applicationKey`
+`<key>` and the other four values as given; and key `<key>` is valid
 at the next check that is allowed to reload the cache (API-041; creation does
 not itself add the key to the cache).
 
@@ -3168,8 +3145,8 @@ Then creation fails with the message
 `Already have key for application name "test"` and the table still holds
 exactly the original row.
 
-When key `8a3273b0` is deleted
-Then the table is empty and, in the same process, `8a3273b0` is no longer
+When key `<key>` is deleted
+Then the table is empty and, in the same process, `<key>` is no longer
 valid.
 
 #### AT-API-025 — CreateAPIKey command line
@@ -3180,7 +3157,7 @@ Given an empty `ApiKeys` table in the configured web database
 When the tool is run with
 `-n "Web UI" -u http://example.com -e a@example.com -p 555-0100 -d "UI key"`
 Then standard output contains the line
-`ApiKey [applicationName=Web UI, key=dd092102, applicationUrl=http://example.com, email=a@example.com, phone=555-0100, description=UI key]`
+`ApiKey [applicationName=Web UI, key=<key>, applicationUrl=http://example.com, email=a@example.com, phone=555-0100, description=UI key]`
 and the table holds that row.
 
 When the tool is run with only `-n "Web UI"`

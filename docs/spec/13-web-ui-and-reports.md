@@ -295,7 +295,7 @@ when `v` is absent or empty, respond with the plain text body
 
 **[WEB-020]** (Extended) Every page MUST be rendered inside a common frame. The
 data endpoints and plain-text responses are not pages and have none, and
-neither do the three dead files `map/map.jsp`, `map/testMap.html` and
+neither do the two dead files `map/map.jsp` and
 `error/messageOnlyError.jsp` (WEB-030). The frame has:
 
 1. A header bar. Its brand link goes to the context root. When `a` equals
@@ -445,7 +445,6 @@ URL. All paths take `a=<agencyId>` unless stated.
 | `maps/smartphoneMap.jsp` | page | `r`, `d`, `s`, `userLat`, `userLon` | unlinked | Rider-facing map for one stop | REST (WEB-218) |
 | `maps/heatmap.jsp` | page | — | unlinked; dead | Abandoned experiment | static test data |
 | `map/map.jsp` | page | as `maps/map.jsp`, plus `updateRate` | unlinked; dead | Older copy of the live map | REST (WEB-220) |
-| `map/testMap.html` | page | none | unlinked; dead | Developer test page | REST |
 | `synoptic/index.jsp` | page | — | sidebar | Synoptic route diagram | REST (WEB-225) |
 | `reports/index.jsp` | page | — | sidebar | Report chooser | none |
 | `reports/avlMap.jsp` | page | `v`, `r`, `beginDate`, `numDays`, `beginTime`, `endTime` | reports sidebar; three params pages | Historical AVL on a map, with playback | `reports/avlJsonData.jsp`, REST |
@@ -2287,14 +2286,13 @@ No page links to it.
 
 #### Dead map pages
 
-**[WEB-220]** (Legacy) `map/map.jsp`, `map/testMap.html` and
+**[WEB-220]** (Legacy) `map/map.jsp` and
 `maps/heatmap.jsp` are not linked from anywhere. `map/map.jsp` is an older
 copy of the live map that calls the removed endpoint `{api}/command/route`,
 polls at a fixed interval (the `updateRate` parameter), and loads tiles
 from a third-party provider.
-`map/testMap.html` is a developer test page for one agency.
 `maps/heatmap.jsp` displays built-in test data and its own comment says it
-does not work. A port SHOULD omit all three.
+does not work. A port SHOULD omit both.
 *Source: the named files.*
 
 ### 3.17 Synoptic view
@@ -2629,7 +2627,7 @@ groups.
 | Reports that are wrong or broken as shipped | minutes truncated (WEB-104); source selector never matches (WEB-098); prediction-type filter tests the wrong variable (WEB-143) or never matches (WEB-165); date pattern mismatch (WEB-132, WEB-135, WEB-165); vehicle events form mismatch (WEB-119); route performance is not a percentage (WEB-165); range table uses one arbitrary source and emits an extra cell (WEB-147); `BOTH` intervals (WEB-151); scatter route-identifier mismatch (WEB-155); summary percent rounding (WEB-136) | Implement the intended behavior stated in each requirement and record the difference from Java output in release notes. |
 | Harmless oddities | polling back-off never recovers (WEB-204); zero adherence not drawn (WEB-216); extra synoptic timers (WEB-230); HTTP 416 for bad input (WEB-146); three colour schemes (WEB-251) | Fix at will. |
 
-**Dead code.** Omit `map/map.jsp`, `map/testMap.html`, `maps/heatmap.jsp`,
+**Dead code.** Omit `map/map.jsp`, `maps/heatmap.jsp`,
 `error/messageOnlyError.jsp`, `reports/params/route.jsp`,
 `reports/params/text.jsp` if unused, the two unlinked AVL params pages, and
 `AvlJsonQuery.getAvlWithMatchesJson()`. Decide deliberately about

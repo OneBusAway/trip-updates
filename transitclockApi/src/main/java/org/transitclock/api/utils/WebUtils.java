@@ -38,14 +38,22 @@ public class WebUtils {
   
 	/**
 	 * Provides the API key to be used to access the Transitime API by
-	 * Transitime web pages.
-	 * 
+	 * Transitime web pages. Read from the system property
+	 * {@code transitclock.apikey}.
+	 *
 	 * @return API key
+	 * @throws IllegalStateException if the property is unset or empty
 	 */
 	public static String apiKey() {
-		return "5ec0de94";
+		String apiKey = System.getProperty("transitclock.apikey");
+		if (apiKey == null || apiKey.isEmpty()) {
+			throw new IllegalStateException(
+					"System property 'transitclock.apikey' is not set. "
+							+ "Start the JVM with -Dtransitclock.apikey=<key>.");
+		}
+		return apiKey;
 	}
-	
+
 	 /**
    * Convenience method for when need to throw a BAD_REQUEST exception
    * response.
