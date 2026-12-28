@@ -128,7 +128,7 @@ public class BatchCsvAvlFeedModule extends Module {
 			// Actually process the AVL report
 			AvlProcessor.getInstance().processAvlReport(avlReport);
 			
-			// Post process if neccessary
+			// Post process if necessary
 			if (avlPostProcessor != null)
 				avlPostProcessor.postProcess(avlReport);
 		}

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.io.StringReader;
 import java.text.ParseException;
+import java.time.Instant;
 import java.util.TimeZone;
 
 import org.apache.commons.csv.CSVFormat;
@@ -39,6 +40,26 @@ public class AvlCsvRecordTest {
 		assertThatThrownBy(() -> AvlCsvRecord.getAvlReport(record, TEST_FILE))
 				.isInstanceOf(ParseException.class)
 				.hasMessageContaining("2026-02-30 08:30:00");
+	}
+
+	@Test
+	public void getAvlReport_parsesNoonAsNoonIn24HourClock() throws Exception {
+		CSVRecord record = parseSingleRecord("v1", "2026-06-01 12:34:00", "29.42", "-98.49");
+
+		AvlReport report = AvlCsvRecord.getAvlReport(record, TEST_FILE);
+
+		assertThat(report.getTime())
+				.isEqualTo(Instant.parse("2026-06-01T12:34:00Z").toEpochMilli());
+	}
+
+	@Test
+	public void getAvlReport_parsesMidnightIn24HourClock() throws Exception {
+		CSVRecord record = parseSingleRecord("v1", "2026-06-01 00:34:00", "29.42", "-98.49");
+
+		AvlReport report = AvlCsvRecord.getAvlReport(record, TEST_FILE);
+
+		assertThat(report.getTime())
+				.isEqualTo(Instant.parse("2026-06-01T00:34:00Z").toEpochMilli());
 	}
 
 	private static CSVRecord parseSingleRecord(
