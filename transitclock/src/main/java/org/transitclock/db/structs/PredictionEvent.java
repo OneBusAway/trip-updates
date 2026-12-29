@@ -144,7 +144,7 @@ public class PredictionEvent implements Serializable {
 	@Temporal(TemporalType.TIMESTAMP)
 	private final Date departureTime;
 	
-	// Some standard prediciton event types
+	// Some standard prediction event types
 	public static final String PREDICTION_VARIATION = "Prediction variation";
 	public static final String TRAVELTIME_EXCEPTION = "Travel time exception";
 	
