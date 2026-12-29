@@ -49,6 +49,22 @@ public class AvlCsvRecord extends CsvBase {
 	private AvlCsvRecord(CSVRecord record, String fileName) {
 		super(record, false, fileName);
 	}
+
+	private double parseRequiredCoordinate(String value, String columnName) {
+		if (value == null) {
+			throw new NumberFormatException(
+					"Missing required " + columnName + " value in file \""
+							+ getFileName() + "\" at line " + getLineNumber());
+		}
+		try {
+			return Double.parseDouble(value);
+		} catch (NumberFormatException e) {
+			throw new NumberFormatException(
+					"Invalid " + columnName + " value \"" + value
+							+ "\" in file \"" + getFileName() + "\" at line "
+							+ getLineNumber());
+		}
+	}
 	
 	/**
 	 * Returns AvlReport that the line in the CSV file represents.
@@ -107,17 +123,10 @@ public class AvlCsvRecord extends CsvBase {
 		}
 										
 		String latStr = avlCsvRecord.getRequiredValue(record, "latitude");
-		
-		double lat=Double.NaN;
-		try {
-			lat = Double.parseDouble(latStr);
-		} catch (Exception e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+		double lat = avlCsvRecord.parseRequiredCoordinate(latStr, "latitude");
 
 		String lonStr = avlCsvRecord.getRequiredValue(record, "longitude");
-		double lon = Double.parseDouble(lonStr);
+		double lon = avlCsvRecord.parseRequiredCoordinate(lonStr, "longitude");
 
 		String speedStr = avlCsvRecord.getOptionalValue(record, "speed");
 		float speed = speedStr == null ? Float.NaN : Float.parseFloat(speedStr);

@@ -81,6 +81,26 @@ public class AvlCsvRecordTest {
 				.hasMessageContaining("trailing characters");
 	}
 
+	@Test
+	public void getAvlReport_rejectsInvalidLatitudeAndLongitudeConsistently() throws Exception {
+		CSVRecord badLat = parseSingleRecord("v1", "2026-06-01 03:45:00", "not-a-lat", "-98.49");
+		CSVRecord badLon = parseSingleRecord("v1", "2026-06-01 03:45:00", "29.42", "not-a-lon");
+
+		assertThatThrownBy(() -> AvlCsvRecord.getAvlReport(badLat, TEST_FILE))
+				.isInstanceOf(NumberFormatException.class)
+				.hasMessageContaining("latitude")
+				.hasMessageContaining("not-a-lat")
+				.hasMessageContaining(TEST_FILE)
+				.hasMessageContaining("line 1");
+
+		assertThatThrownBy(() -> AvlCsvRecord.getAvlReport(badLon, TEST_FILE))
+				.isInstanceOf(NumberFormatException.class)
+				.hasMessageContaining("longitude")
+				.hasMessageContaining("not-a-lon")
+				.hasMessageContaining(TEST_FILE)
+				.hasMessageContaining("line 1");
+	}
+
 	private static CSVRecord parseSingleRecord(
 			String vehicleId, String time, String latitude, String longitude) throws IOException {
 		String csv = "vehicleid,time,latitude,longitude\n"
