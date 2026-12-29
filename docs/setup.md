@@ -407,6 +407,34 @@ Useful tuning flags (full list in `transitclock/README.md`):
 `-maxTravelTimeSegmentLength`, `-maxSpeedKph`, `-maxStopToPathDistance`,
 `-trimPathBeforeFirstStopOfTrip`.
 
+### Checking PostgreSQL insert batches
+
+The [sample Hibernate configuration](examples/postgres_hibernate.cfg.xml)
+sets `hibernate.jdbc.batch_size` to 100. This limits the number of compatible
+statements Hibernate batches together. Separately, `DbWriter` flushes and
+clears the session every `transitclock.db.batchSize` top-level objects
+(default 100). A single block can cascade to many trips and stop paths,
+so a flush can send several JDBC batches.
+
+With `reWriteBatchedInserts=true`, pgjdbc 42.6.0 splits a full batch into
+power-of-two groups. For the GTFS tables measured in
+[the batch-size experiment](https://github.com/OneBusAway/trip-updates/issues/27),
+expect these row counts per INSERT when enough rows are available.
+
+| JDBC batch size | Rows per rewritten INSERT |
+| ---: | --- |
+| 50 | 32 + 16 + 2 |
+| 100 | 64 + 32 + 4 |
+| 200 | 128 + 64 + 8 |
+
+Partial batches at flush boundaries can be smaller. To compare settings,
+use the same feed and a fresh test database for each run. Hold the flush
+interval constant and compare the `DbWriter` completion times and row
+counts across repeated imports. To inspect statement sizes, enable
+`log_statement=mod` on a disposable test database with parameter logging
+disabled. Keep logging consistent across runs. Check live AVL and arrival
+writes before changing the shared Hibernate setting in production.
+
 ## 7. Register the web agency and an API key
 
 Both commands target the `web` database, but they pick the target differently

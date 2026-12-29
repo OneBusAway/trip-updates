@@ -54,9 +54,9 @@
         <property name="hibernate.c3p0.timeout">300</property>
         <property name="hibernate.c3p0.max_statements">50</property>
 
-        <!-- Batched writes — DataDbLogger and DbWriter both push through
-             this. Should evenly divide transitclock.db.batchSize so each
-             DbWriter flush ships a whole number of JDBC batches. -->
+        <!-- Shared by DbWriter and DataDbLogger. This counts compatible SQL
+             statements. DbWriter flushes after transitclock.db.batchSize
+             top-level objects, each of which can cascade to many rows. -->
         <property name="hibernate.jdbc.batch_size">100</property>
         <property name="default_batch_fetch_size">100</property>
         <property name="hibernate.order_inserts">true</property>
