@@ -212,7 +212,7 @@ public class Agency implements Serializable {
 	}
 	
 	/**
-	 * Returns cached Time object which allows one to easly convert epoch time
+	 * Returns cached Time object which allows one to easily convert epoch time
 	 * to time of day and such.
 	 * 
 	 * @return Time object
