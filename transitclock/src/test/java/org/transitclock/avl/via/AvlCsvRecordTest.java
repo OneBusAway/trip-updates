@@ -72,6 +72,15 @@ public class AvlCsvRecordTest {
 		assertThat(report.getTime()).isEqualTo(expectedEpochMs);
 	}
 
+	@Test
+	public void getAvlReport_rejectsTrailingCharactersInTime() throws Exception {
+		CSVRecord record = parseSingleRecord("v1", "2026-06-01 03:45:00junk", "29.42", "-98.49");
+
+		assertThatThrownBy(() -> AvlCsvRecord.getAvlReport(record, TEST_FILE))
+				.isInstanceOf(ParseException.class)
+				.hasMessageContaining("trailing characters");
+	}
+
 	private static CSVRecord parseSingleRecord(
 			String vehicleId, String time, String latitude, String longitude) throws IOException {
 		String csv = "vehicleid,time,latitude,longitude\n"
