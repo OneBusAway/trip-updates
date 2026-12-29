@@ -18,7 +18,7 @@
 package org.transitclock.feed.gtfsRt;
 
 /**
- * GTFS-RT doesn't handle UTF-8 characters well when outputing human readable
+ * GTFS-RT doesn't handle UTF-8 characters well when outputting human readable
  * format. Each UTF-8 character is output as a set of octal characters and the
  * octal characters are output as strings. Therefore a Chinese character will be
  * output as something like "\304\201\147". The convertOctalEscapedStringToUtf()
