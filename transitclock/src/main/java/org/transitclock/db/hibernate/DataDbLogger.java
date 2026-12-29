@@ -247,7 +247,7 @@ public class DataDbLogger {
 	 *         queue was full.
 	 */
 	public boolean add(Object o) {	
-	  // this is now a catch-all -- most objects have an argument overriden method
+	  // this is now a catch-all -- most objects have an argument overridden method
 	  return genericQueue.add(o);
 	}
 	
