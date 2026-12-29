@@ -23,7 +23,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Simple string utilities such as for formating double to desired number of
+ * Simple string utilities such as for formatting double to desired number of
  * decimal places.
  * 
  * @author SkiBu Smith
