@@ -57,13 +57,13 @@ public interface CommandsInterface extends Remote {
 	
 	/*
 	 * Cancel a trip. It should exists in current predictions.
-	 * Retruns null on success
+	 * Returns null on success
 	 */
 	public String cancelTrip(String tripId,LocalDateTime at) throws RemoteException;
 
 	/*
 	 * Enable a canceled trip. It should exists in current predictions.
-	 * Retruns null on success
+	 * Returns null on success
 	 */
 	String reenableTrip(String tripId, LocalDateTime startTripTime)  throws RemoteException;
 }
