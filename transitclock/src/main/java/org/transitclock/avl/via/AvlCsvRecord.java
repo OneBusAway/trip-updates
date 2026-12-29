@@ -24,7 +24,9 @@ import org.transitclock.utils.Time;
 import org.transitclock.utils.csv.CsvBase;
 
 import java.text.ParseException;
+import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.regex.Pattern;
 
 /**
@@ -86,7 +88,22 @@ public class AvlCsvRecord extends CsvBase {
 						0);
 			}
 		} else {
-			time = dateFormatter.parse(timeStr).getTime();
+			ParsePosition pos = new ParsePosition(0);
+			Date parsedDate = dateFormatter.parse(timeStr, pos);
+			if (parsedDate == null) {
+				throw new ParseException(
+						"Unparseable date \"" + timeStr + "\" in file \"" + fileName
+								+ "\" at line " + avlCsvRecord.getLineNumber(),
+						pos.getErrorIndex());
+			}
+			if (pos.getIndex() != timeStr.length()) {
+				throw new ParseException(
+						"Unexpected trailing characters in date \"" + timeStr
+								+ "\" in file \"" + fileName + "\" at line "
+								+ avlCsvRecord.getLineNumber(),
+						pos.getIndex());
+			}
+			time = parsedDate.getTime();
 		}
 										
 		String latStr = avlCsvRecord.getRequiredValue(record, "latitude");
