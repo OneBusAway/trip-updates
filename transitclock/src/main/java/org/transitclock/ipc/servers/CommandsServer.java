@@ -144,7 +144,7 @@ public class CommandsServer extends AbstractServer
 		if(_startTripTime!=null)
 			startTripTime=_startTripTime.atZone(ZoneId.systemDefault()).toEpochSecond()*1000L;
 			/**
-			 * Get the vehicle assosiated to the tripId.
+			 * Get the vehicle associated to the tripId.
 			 * Is it  possible to have more than 1 bus with the same tripId??
 			 */
 			Collection<IpcVehicleComplete> ipcVehicleCompletList = VehicleDataCache.getInstance().getVehiclesIncludingSchedBasedOnes();
