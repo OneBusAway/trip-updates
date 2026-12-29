@@ -22,8 +22,8 @@ Run:
         --output-dir ./output/capture-2026-04-23 \\
         --duration-hours 4 \\
         --poll-interval 30 \\
-        [--routes S2,3T,5A] \\
-        [--vehicles 2113,8062]
+        [--routes D40,A40,D20] \\
+        [--vehicles 5506,3151]
 
 Outputs:
 

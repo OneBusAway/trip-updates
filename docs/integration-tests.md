@@ -78,7 +78,7 @@ test is live again after fixing the async-writer race, see Step 4b):
 | Test | Route / vehicle fixture | Status | Issue |
 |---|---|---|---|
 | `prediction/PredictionAccuracyIntegrationTest` | `D40_5506` + `pred/D40_5506.csv` baseline | passes | #8 |
-| `RecoverFromDetourTest` | `A40_3151` | passes | #7 (closed by this refresh) |
+| `RecoverFromDetourTest` | `A40_3151` | passes | [#7](https://github.com/OneBusAway/trip-updates/issues/7) |
 | `GenerateEffectiveScheduleDifferenceTest` | `5A_8062` | passes | — |
 | `EffectiveScheduleDifferenceDuringLayoverTest` | `5A_8062` | passes | — |
 
@@ -119,7 +119,7 @@ shot at exercising the pinned test scenarios.
 caveat about patchy `block_id` in `trips.txt` is obsolete post-redesign.
 Spot check: 100% of trips in the current GTFS carry a `block_id`.
 
-**Minimum-scope recommendation** (fix only what's broken — #7 and #8):
+**Routes used for the fixture refresh** (#7 and #8)
 
 | Replaces | New route | Rationale |
 |---|---|---|
@@ -128,12 +128,12 @@ Spot check: 100% of trips in the current GTFS carry a `block_id`.
 
 If you want variety for future tests, D20 ("H Street") is a good third
 pick at zero extra capture cost — one process can filter multiple
-routes. But nothing in the currently-failing test suite needs it.
+routes. The detour and prediction tests only need A40 and D40.
 
 ## Step 1 — Capture overnight
 
-Prereqs: `WMATA_API_KEY` in `tools/wmata_capture/.env` (already present
-as of this writing — the capture script auto-loads it).
+Set `WMATA_API_KEY` in your environment or in the local, ignored
+`tools/wmata_capture/.env` file before capturing new data.
 
 ```sh
 cd tools/wmata_capture
@@ -190,7 +190,7 @@ Pick one vehicle per route to promote. Criteria:
   in order of preference:
     1. Manually scan A40 traces for vehicles whose lat/lon briefly
        departs and rejoins the route shape — those are detour
-       candidates. `transitclockIntegration/src/test/resources/avl/3T_3757.csv`
+       candidates. `transitclockIntegration/src/test/resources/avl/A40_3151.csv`
        is the reference for what a "good" detour trace looks like.
     2. If no clean detour is found, this test may need to be re-scoped
        to a more generally observable scenario (e.g. "vehicle recovers
@@ -200,24 +200,24 @@ Pick one vehicle per route to promote. Criteria:
 
 ## Step 3 — Promote fixtures
 
-From the repo root, for each route (example below shows D40 replacing S2):
+Use one GTFS subset per route. From the repository root, set `run`
+to your capture directory and choose the route and vehicle from Step 2.
+This example stages an A40 replacement in a new directory for review.
 
 ```sh
-# 1. Swap GTFS
-rm -rf transitclockIntegration/src/test/resources/gtfs/S2
-cp -R tools/wmata_capture/output/fixtures-<date>/gtfs \
-      transitclockIntegration/src/test/resources/gtfs/D40
-
-# 2. Swap AVL CSV (pick the vehicle from Step 2)
-rm transitclockIntegration/src/test/resources/avl/S2_2113.csv
-cp tools/wmata_capture/output/fixtures-<date>/avl/D40_<vehicle>.csv \
-   transitclockIntegration/src/test/resources/avl/D40_<vehicle>.csv
+run=tools/wmata_capture/output/fixtures-20260423
+route=A40
+vehicle=3151
+uv run tools/wmata_capture/subset_gtfs.py \
+    --input "$run/gtfs" --output "$run/gtfs-subsets/$route" --route "$route"
 ```
 
-Repeat for A40 replacing 3T. The GTFS dir in step 1 is the *whole feed*
-unpacked — `PlaybackModule.runTrace` only uses the route referenced by
-the test, but it loads the full dir. Copying the full GTFS twice (once
-per route directory) is fine and matches the current layout.
+Check that the subset includes the trip and service date from the trace.
+Replace the contents of `transitclockIntegration/src/test/resources/gtfs/A40/`
+with that route's subset and copy the matching CSV from
+`$run/avl/${route}_${vehicle}.csv` into `transitclockIntegration/src/test/resources/avl/`.
+Remove obsolete fixture files only after checking which other tests use them.
+Repeat with the D40 subset and its selected vehicle for the prediction test.
 
 ## Step 4 — Update test constants and regenerate the pred baseline
 
