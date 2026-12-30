@@ -1367,10 +1367,11 @@ handing reports off, so the positions they read are not processed locally:
 | `avl/NextBusBarefootAvlModule` | NextBus (AVL-172) | local host, port 1234, fixed |
 | `avl/BarefootPlaybackModule` | the database, as AVL-122 but with no start delay, a fixed 10-minute skip threshold, plain sleeps of exactly the gap, the system time set before pacing, and the pacing time of AVL-124 forgotten at every 5-minute window boundary (so the first report of each window is never waited for) | local host, port 1234, fixed |
 
-NextBus and playback make one attempt per position with a one-second connect
-timeout and a one-second read timeout. They close the socket after each
-attempt, log failures and move on to the next position. Traccar still retries
-failed connections up to 120 times, 500 ms apart.
+All three modules make one attempt per position. After address resolution,
+the sender allows one second for the TCP connection, write and complete
+reply together. It closes the socket on every path. A failed position is
+skipped so the next one can proceed. Traccar warns on the first failure
+and reports how many samples it dropped when the tracker recovers.
 
 *Source: `custom/traccar/TraccarBarefootAVLModule.java`; `avl/BarefootSampleSender.java`; `avl/NextBusBarefootAvlModule.java`; `avl/BarefootPlaybackModule.java`.*
 
