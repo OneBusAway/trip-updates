@@ -17,6 +17,7 @@
 package org.transitclock.core;
 
 import java.util.ArrayList;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
@@ -472,6 +473,14 @@ public class AvlProcessor {
 			// If not over the limit of bad matches then handle normally
 			if (bestTemporalMatch != null
 					|| !vehicleState.overLimitOfBadMatches()) {
+				// Retain the authoritative service date across continued fixes
+				// (including across midnight and trip transitions on the block).
+				if (bestTemporalMatch != null
+						&& bestTemporalMatch.getServiceDate() == null
+						&& vehicleState.getServiceDate() != null) {
+					bestTemporalMatch = bestTemporalMatch
+							.withServiceDate(vehicleState.getServiceDate());
+				}
 				// Set the match of the vehicle. 
 				vehicleState.setMatch(bestTemporalMatch);				
 			} else {
@@ -572,6 +581,13 @@ public class AvlProcessor {
 		boolean predictable = false;
 		Block block = null;
 		if (bestMatch != null) {
+			if (bestMatch.getServiceDate() == null) {
+				LocalDate resolvedServiceDate = resolveServiceDateForAssignment(
+						bestMatch, avlReport, possibleBlockAssignmentMethod);
+				if (resolvedServiceDate != null) {
+					bestMatch = bestMatch.withServiceDate(resolvedServiceDate);
+				}
+			}
 			blockAssignmentMethod = possibleBlockAssignmentMethod;
 			predictable = true;
 			block = bestMatch.getBlock();
@@ -598,10 +614,35 @@ public class AvlProcessor {
 		vehicleState.setMatch(bestMatch);
 		vehicleState.setBlock(block, blockAssignmentMethod, assignmentId,
 				predictable);
+		if (bestMatch != null) {
+			vehicleState.setServiceDate(bestMatch.getServiceDate());
+		}
 		
 		if (bestMatch != null) {
 		  logConflictingSpatialAssigment(bestMatch, vehicleState);
 		}
+	}
+
+	private LocalDate resolveServiceDateForAssignment(TemporalMatch bestMatch,
+			AvlReport avlReport, BlockAssignmentMethod assignmentMethod) {
+		if (bestMatch == null || bestMatch.getBlock() == null || avlReport == null) {
+			return null;
+		}
+		int allowableBeforeSecs = 0;
+		if (assignmentMethod == BlockAssignmentMethod.AVL_FEED_BLOCK_ASSIGNMENT) {
+			allowableBeforeSecs = 90 * Time.MIN_IN_SECS;
+		} else if (assignmentMethod == BlockAssignmentMethod.AUTO_ASSIGNER) {
+			allowableBeforeSecs = BlocksInfo.getBlockActiveForTimeBeforeSecs();
+		}
+		LocalDate serviceDate = bestMatch.getBlock().resolveActiveServiceDate(
+				avlReport.getDate(), allowableBeforeSecs, -1, bestMatch.getTrip());
+		if (serviceDate == null) {
+			logger.debug("Could not establish authoritative service date for "
+					+ "vehicleId={} blockId={} assignmentMethod={} at avlTime={}",
+					avlReport.getVehicleId(), bestMatch.getBlock().getId(),
+					assignmentMethod, avlReport.getDate());
+		}
+		return serviceDate;
 	}
 
 	/**

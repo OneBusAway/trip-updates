@@ -16,6 +16,8 @@
  */
 package org.transitclock.core;
 
+import java.time.LocalDate;
+
 import org.transitclock.utils.Geo;
 import org.transitclock.utils.Time;
 
@@ -34,13 +36,33 @@ import org.transitclock.utils.Time;
 public class TemporalMatch extends SpatialMatch {
 
 	private final TemporalDifference temporalDifference;
+	private final LocalDate serviceDate;
 	
 	/********************** Member Functions **************************/
 
 	public TemporalMatch(SpatialMatch spatialMatch, 
 			TemporalDifference temporalDifference) {
+		this(spatialMatch, temporalDifference, null);
+	}
+
+	public TemporalMatch(SpatialMatch spatialMatch,
+			TemporalDifference temporalDifference, LocalDate serviceDate) {
 		super(spatialMatch);
 		this.temporalDifference = temporalDifference;
+		this.serviceDate = serviceDate;
+	}
+
+	/**
+	 * Returns a copy of this match with the specified matched service date.
+	 */
+	public TemporalMatch withServiceDate(LocalDate serviceDate) {
+		if (this.serviceDate != null && this.serviceDate.equals(serviceDate)) {
+			return this;
+		}
+		if (this.serviceDate == null && serviceDate == null) {
+			return this;
+		}
+		return new TemporalMatch(this, this.temporalDifference, serviceDate);
 	}
 
 	@Override
@@ -66,6 +88,10 @@ public class TemporalMatch extends SpatialMatch {
 	
 	public TemporalDifference getTemporalDifference() {
 		return temporalDifference;
+	}
+
+	public LocalDate getServiceDate() {
+		return serviceDate;
 	}
 
 }
