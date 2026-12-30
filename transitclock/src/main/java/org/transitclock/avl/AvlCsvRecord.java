@@ -24,6 +24,7 @@ import org.transitclock.utils.Time;
 import org.transitclock.utils.csv.CsvBase;
 
 import java.text.ParseException;
+import java.util.function.Function;
 
 /**
  * Represents a single record in a CSV file containing AVL data.
@@ -87,31 +88,37 @@ public class AvlCsvRecord extends CsvBase {
 		String lonStr = avlCsvRecord.getRequiredValue(record, "longitude");
 		double lon = Double.parseDouble(lonStr);
 
-		String speedStr = avlCsvRecord.getOptionalValue(record, "speed");
+		return buildAvlReport(
+				name -> avlCsvRecord.getOptionalValue(record, name),
+				vehicleId, time, lat, lon);
+	}
+
+	public static AvlReport buildAvlReport(
+			Function<String, String> optionalValue,
+			String vehicleId,
+			long time,
+			double lat,
+			double lon) {
+		String speedStr = optionalValue.apply("speed");
 		float speed = speedStr == null ? Float.NaN : Float.parseFloat(speedStr);
 
-		String headingStr = avlCsvRecord.getOptionalValue(record, "heading");
-		float heading = headingStr == null ? 
+		String headingStr = optionalValue.apply("heading");
+		float heading = headingStr == null ?
 				Float.NaN : Float.parseFloat(headingStr);
-		
-		// Obtain the optional values
-		String leadVehicleId = avlCsvRecord.getOptionalValue(record,
-				"leadVehicleId");
-		String driverId = 
-				avlCsvRecord.getOptionalValue(record, "driverId");
-		String licensePlate = avlCsvRecord.getOptionalValue(record,
-				"licensePlate");
 
-		String passengerFullnessStr =
-				avlCsvRecord.getOptionalValue(record, "passengerFullness");
-		float passengerFullness = passengerFullnessStr==null ? 
+		// Obtain the optional values
+		String leadVehicleId = optionalValue.apply("leadVehicleId");
+		String driverId = optionalValue.apply("driverId");
+		String licensePlate = optionalValue.apply("licensePlate");
+
+		String passengerFullnessStr = optionalValue.apply("passengerFullness");
+		float passengerFullness = passengerFullnessStr == null ?
 				Float.NaN : Float.parseFloat(passengerFullnessStr);
 
-		String passengerCountStr = 
-				avlCsvRecord.getOptionalValue(record, "passengerCount");
-		Integer passengerCount = passengerCountStr==null ?
+		String passengerCountStr = optionalValue.apply("passengerCount");
+		Integer passengerCount = passengerCountStr == null ?
 				null : Integer.parseInt(passengerCountStr);
-		
+
 		// Create the avlReport
 		AvlReport avlReport =
 				new AvlReport(vehicleId, time, lat, lon, speed, heading, "CSV",
@@ -119,12 +126,10 @@ public class AvlCsvRecord extends CsvBase {
 						passengerFullness);
 
 		// Assignment info
-		String assignmentId = 
-				avlCsvRecord.getOptionalValue(record, "assignmentId");
-		String assignmentTypeStr = 
-				avlCsvRecord.getOptionalValue(record, "assignmentType");
+		String assignmentId = optionalValue.apply("assignmentId");
+		String assignmentTypeStr = optionalValue.apply("assignmentType");
 		AssignmentType assignmentType;
-		if (assignmentId != null && assignmentTypeStr != null) {			
+		if (assignmentId != null && assignmentTypeStr != null) {
 			if (assignmentTypeStr.equals("BLOCK_ID"))
 				assignmentType = AssignmentType.BLOCK_ID;
 			else if (assignmentTypeStr.equals("ROUTE_ID"))
@@ -135,9 +140,9 @@ public class AvlCsvRecord extends CsvBase {
 				assignmentType = AssignmentType.TRIP_SHORT_NAME;
 			else
 				assignmentType = AssignmentType.UNSET;
-			avlReport.setAssignment(assignmentId, assignmentType);			
+			avlReport.setAssignment(assignmentId, assignmentType);
 		}
-		
+
 		return avlReport;
 	}
 	

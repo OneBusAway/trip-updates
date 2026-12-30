@@ -128,58 +128,9 @@ public class AvlCsvRecord extends CsvBase {
 		String lonStr = avlCsvRecord.getRequiredValue(record, "longitude");
 		double lon = avlCsvRecord.parseRequiredCoordinate(lonStr, "longitude");
 
-		String speedStr = avlCsvRecord.getOptionalValue(record, "speed");
-		float speed = speedStr == null ? Float.NaN : Float.parseFloat(speedStr);
-
-		String headingStr = avlCsvRecord.getOptionalValue(record, "heading");
-		float heading = headingStr == null ? 
-				Float.NaN : Float.parseFloat(headingStr);
-		
-		// Obtain the optional values
-		String leadVehicleId = avlCsvRecord.getOptionalValue(record,
-				"leadVehicleId");
-		String driverId = 
-				avlCsvRecord.getOptionalValue(record, "driverId");
-		String licensePlate = avlCsvRecord.getOptionalValue(record,
-				"licensePlate");
-
-		String passengerFullnessStr =
-				avlCsvRecord.getOptionalValue(record, "passengerFullness");
-		float passengerFullness = passengerFullnessStr==null ? 
-				Float.NaN : Float.parseFloat(passengerFullnessStr);
-
-		String passengerCountStr = 
-				avlCsvRecord.getOptionalValue(record, "passengerCount");
-		Integer passengerCount = passengerCountStr==null ?
-				null : Integer.parseInt(passengerCountStr);
-		
-		// Create the avlReport
-		AvlReport avlReport =
-				new AvlReport(vehicleId, time, lat, lon, speed, heading, "CSV",
-						leadVehicleId, driverId, licensePlate, passengerCount,
-						passengerFullness);
-
-		// Assignment info
-		String assignmentId = 
-				avlCsvRecord.getOptionalValue(record, "assignmentId");
-		String assignmentTypeStr = 
-				avlCsvRecord.getOptionalValue(record, "assignmentType");
-		AssignmentType assignmentType;
-		if (assignmentId != null && assignmentTypeStr != null) {			
-			if (assignmentTypeStr.equals("BLOCK_ID"))
-				assignmentType = AssignmentType.BLOCK_ID;
-			else if (assignmentTypeStr.equals("ROUTE_ID"))
-				assignmentType = AssignmentType.ROUTE_ID;
-			else if (assignmentTypeStr.equals("TRIP_ID"))
-				assignmentType = AssignmentType.TRIP_ID;
-			else if (assignmentTypeStr.equals("TRIP_SHORT_NAME"))
-				assignmentType = AssignmentType.TRIP_SHORT_NAME;
-			else
-				assignmentType = AssignmentType.UNSET;
-			avlReport.setAssignment(assignmentId, assignmentType);			
-		}
-		
-		return avlReport;
+		return org.transitclock.avl.AvlCsvRecord.buildAvlReport(
+				name -> avlCsvRecord.getOptionalValue(record, name),
+				vehicleId, time, lat, lon);
 	}
 	
 }
