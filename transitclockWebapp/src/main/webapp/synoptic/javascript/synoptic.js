@@ -6,7 +6,7 @@ var doStuff = function (indice,top, left ) {
 
 /**
  * It defines a synoptic
- * The contructor receivs as paramters:
+ * The constructor receives as parameters:
  * container:div|window
  * onclick:callback
  * border:int 
