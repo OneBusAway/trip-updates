@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.TimeZone;
 
 /**
- * This integration test buids an entirely new transitime DB from GTFS files, prepares the DB for the app to run
+ * This integration test builds an entirely new transitime DB from GTFS files, prepares the DB for the app to run
  * imports a CSV file of avl test data, waits for predictions to be generated, then checks the output against
  * a csv file of expected prediction values. 
  * 
