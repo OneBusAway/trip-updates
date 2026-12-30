@@ -17,6 +17,7 @@
 
 package org.transitclock.core;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
@@ -41,6 +42,10 @@ public class BlocksInfo {
 	
 	private static IntegerConfigValue blockactiveForTimeBeforeSecs=new IntegerConfigValue("transitclock.core.blockactiveForTimeBeforeSecs", new Integer(0), "Now many seconds before the start of a block it will be considered active.");
 	private static IntegerConfigValue blockactiveForTimeAfterSecs=new IntegerConfigValue("transitclock.core.blockactiveForTimeAfterSecs", new Integer(-1), "Now many seconds after the end of a block it will be considered active.");
+
+	public static int getBlockActiveForTimeBeforeSecs() {
+		return blockactiveForTimeBeforeSecs.getValue();
+	}
 	
 
 	/********************** Member Functions **************************/
@@ -127,22 +132,24 @@ public class BlocksInfo {
 		if (core == null)
 			return activeBlocks;
 		
-		// Determine which service IDs are currently active
+		// Determine which service IDs are currently active using agency-local
+		// calendar-date operations rather than fixed 24-hour millisecond shifts.
 		Set<String> serviceIds = new HashSet<String>();
 		long now = core.getSystemTime();
-		List<String> currentServiceIds = 
+		Time time = core.getTime();
+		LocalDate baseDate = time.getLocalDate(now);
+		List<String> currentServiceIds =
 				core.getServiceUtils().getServiceIdsForDay(now);
 		serviceIds.addAll(currentServiceIds);
 		
 		// If current time is just a couple of hours after midnight then need
 		// to also look at service IDs for previous day as well since a block
 		// from the previous day might still be running after midnight.
-		int secsInDayForAvlReport = 
-				Core.getInstance().getTime().getSecondsIntoDay(now);
+		int secsInDayForAvlReport = time.getSecondsIntoDay(now);
 		if (secsInDayForAvlReport < 4 * Time.HOUR_IN_SECS) {
 			List<String> previousDayServiceIds =
 					core.getServiceUtils().getServiceIdsForDay(
-							now - Time.DAY_IN_MSECS);
+							time.getStartOfDay(baseDate.minusDays(1)));
 			serviceIds.addAll(previousDayServiceIds);
 		}
 
@@ -152,7 +159,7 @@ public class BlocksInfo {
 		if (secsInDayForAvlReport > Time.DAY_IN_SECS - allowableBeforeTimeSecs) {
 			List<String> nextDayServiceIds =
 					core.getServiceUtils().getServiceIdsForDay(
-							now + Time.DAY_IN_MSECS);
+							time.getStartOfDay(baseDate.plusDays(1)));
 			serviceIds.addAll(nextDayServiceIds);
 		}
 		
