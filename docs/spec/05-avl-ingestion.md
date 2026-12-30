@@ -1356,8 +1356,7 @@ snapped positions are read back as the AVL feed. The module
 prints what it receives.
 
 **[AVL-187]** (Legacy) *Sending.* A position is sent by opening a TCP
-connection to the tracker (up to 120 further attempts, 500 ms apart), writing
-one line of JSON
+connection to the tracker, writing one line of JSON
 `{"id": <vehicle ID>, "time": "<yyyy-MM-dd HH:mm:ssZ>", "point": "POINT(<lon> <lat>)"}`
 and reading one line, which must be `SUCCESS`. Three modules send instead of
 handing reports off, so the positions they read are not processed locally:
@@ -1368,7 +1367,12 @@ handing reports off, so the positions they read are not processed locally:
 | `avl/NextBusBarefootAvlModule` | NextBus (AVL-172) | local host, port 1234, fixed |
 | `avl/BarefootPlaybackModule` | the database, as AVL-122 but with no start delay, a fixed 10-minute skip threshold, plain sleeps of exactly the gap, the system time set before pacing, and the pacing time of AVL-124 forgotten at every 5-minute window boundary (so the first report of each window is never waited for) | local host, port 1234, fixed |
 
-*Source: `custom/traccar/TraccarBarefootAVLModule.java`; `avl/NextBusBarefootAvlModule.java`; `avl/BarefootPlaybackModule.java`.*
+NextBus and playback make one attempt per position with a one-second connect
+timeout and a one-second read timeout. They close the socket after each
+attempt, log failures and move on to the next position. Traccar still retries
+failed connections up to 120 times, 500 ms apart.
+
+*Source: `custom/traccar/TraccarBarefootAVLModule.java`; `avl/BarefootSampleSender.java`; `avl/NextBusBarefootAvlModule.java`; `avl/BarefootPlaybackModule.java`.*
 
 **[AVL-188]** (Legacy) *Receiving.* `custom/barefoot/BarefootAVLModule` opens a
 ZeroMQ subscribe socket to
