@@ -51,7 +51,7 @@
     </init-param>
     <init-param>
       <param-name>jersey.config.server.provider.packages</param-name>
-      <!-- adding 'io.swagger.v3.jaxrs2.integration.resources' is sufficent on it own to register the following paths:
+      <!-- adding 'io.swagger.v3.jaxrs2.integration.resources' is sufficient on it own to register the following paths:
       /openapi.json : OpenApi spec in json
       /openapi.yaml : OpenApi spec in yaml
       /openapi (Accept:  : "application/json" : OpenApi spec in json
