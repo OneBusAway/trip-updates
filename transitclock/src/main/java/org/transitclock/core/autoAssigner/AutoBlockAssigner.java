@@ -115,6 +115,10 @@ public class AutoBlockAssigner {
 					3*Time.SEC_PER_MIN,
 					"How early a vehicle can be in seconds and still be "
 					+ "automatically assigned to a block");
+
+	public static int getAllowableEarlySeconds() {
+		return allowableEarlySeconds.getValue();
+	}
 	
 	private static IntegerConfigValue allowableLateSeconds =
 			new IntegerConfigValue(

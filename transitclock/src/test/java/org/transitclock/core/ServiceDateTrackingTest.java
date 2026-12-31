@@ -2,10 +2,13 @@ package org.transitclock.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import java.lang.reflect.Field;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -16,8 +19,11 @@ import java.util.Date;
 import java.util.List;
 
 import org.junit.Test;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.transitclock.applications.Core;
+import org.transitclock.config.ConfigValue;
+import org.transitclock.core.autoAssigner.AutoBlockAssigner;
 import org.transitclock.core.dataCache.VehicleStateManager;
 import org.transitclock.db.hibernate.DataDbLogger;
 import org.transitclock.db.structs.AvlReport;
@@ -87,6 +93,7 @@ public class ServiceDateTrackingTest {
 					? Collections.singletonList(serviceId)
 					: Collections.emptyList();
 		});
+		when(serviceUtils.getServiceIdsForDay(anyLong())).thenCallRealMethod();
 		when(serviceUtils.getServiceIds(any(Date.class))).thenReturn(Collections.singletonList(serviceId));
 		Core core = mock(Core.class);
 		when(core.getTime()).thenReturn(time);
@@ -250,5 +257,227 @@ public class ServiceDateTrackingTest {
 		// Standard overnight: 25:10:00 on 2026-11-16 -> 2026-11-17 01:10:00 EST
 		assertThat(time.getEpochTimeForServiceDate(LocalDate.of(2026, 11, 16), 25 * 3600 + 10 * 60))
 				.isEqualTo(nyDate(2026, 11, 17, 1, 10).getTime());
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> T setAutoAssignerConfigValue(String fieldName, T newValue) throws Exception {
+		Field configField = AutoBlockAssigner.class.getDeclaredField(fieldName);
+		configField.setAccessible(true);
+		ConfigValue<T> configValue = (ConfigValue<T>) configField.get(null);
+		Field valueField = ConfigValue.class.getDeclaredField("value");
+		valueField.setAccessible(true);
+		T previous = (T) valueField.get(configValue);
+		valueField.set(configValue, newValue);
+		return previous;
+	}
+
+	@Test
+	public void autoAssignerAssignment_usesConfiguredAllowableEarlySecondsAndOutsideWindowRemainsNull()
+			throws Exception {
+		Time time = new Time("America/New_York");
+		VectorWithHeading segment = new VectorWithHeading(
+				new Location(38.9, -77.0), new Location(38.9, -76.998));
+		StopPath sp0 = mockStopPath(segment);
+		StopPath sp1 = mockStopPath(segment);
+
+		Trip trip = mockMatchedTrip("t-auto", 10 * 3600, 11 * 3600, sp0, sp1);
+		Block block = TransitFixtures.blockOf("b-auto", "weekday", trip);
+
+		// 09:55 is 300s early: inside non-default 600s window, outside BlocksInfo 0s and default 180s
+		Date insideEarlyDate = nyDate(2026, 11, 16, 9, 55);
+		AvlReport avlInside = mock(AvlReport.class);
+		when(avlInside.getVehicleId()).thenReturn("veh-auto-in");
+		when(avlInside.getDate()).thenReturn(insideEarlyDate);
+		when(avlInside.getTime()).thenReturn(insideEarlyDate.getTime());
+
+		VehicleState vsInside = VehicleStateManager.getInstance().getVehicleState("veh-auto-in");
+		vsInside.unsetBlock(null);
+		vsInside.setMatch(null);
+		vsInside.setAvlReport(avlInside);
+
+		SpatialMatch smInside = new SpatialMatch(avlInside.getTime(), block, 0, 0, 0, 0.0, 0.0);
+		TemporalMatch tmInside = new TemporalMatch(smInside, new TemporalDifference(300_000));
+
+		// 09:45 is 900s early: outside non-default 600s window -> serviceDate must remain null
+		Date outsideEarlyDate = nyDate(2026, 11, 16, 9, 45);
+		AvlReport avlOutside = mock(AvlReport.class);
+		when(avlOutside.getVehicleId()).thenReturn("veh-auto-out");
+		when(avlOutside.getDate()).thenReturn(outsideEarlyDate);
+		when(avlOutside.getTime()).thenReturn(outsideEarlyDate.getTime());
+
+		VehicleState vsOutside = VehicleStateManager.getInstance().getVehicleState("veh-auto-out");
+		vsOutside.unsetBlock(null);
+		vsOutside.setMatch(null);
+		vsOutside.setAvlReport(avlOutside);
+
+		SpatialMatch smOutside = new SpatialMatch(avlOutside.getTime(), block, 0, 0, 0, 0.0, 0.0);
+		TemporalMatch tmOutside = new TemporalMatch(smOutside, new TemporalDifference(900_000));
+
+		BlockAssigner assigner = mock(BlockAssigner.class);
+		when(assigner.getBlockAssignment(any())).thenReturn(null);
+		when(assigner.getRouteIdAssignment(any())).thenReturn(null);
+
+		Boolean originalEnabled = setAutoAssignerConfigValue("autoAssignerEnabled", Boolean.TRUE);
+		Integer originalEarly = setAutoAssignerConfigValue("allowableEarlySeconds", 600);
+		try (MockedStatic<Core> coreMock = mockStatic(Core.class);
+				MockedStatic<BlockAssigner> assignerMock = mockStatic(BlockAssigner.class);
+				MockedConstruction<AutoBlockAssigner> autoAssignerMock = mockConstruction(
+						AutoBlockAssigner.class,
+						(mock, context) -> {
+							VehicleState argVs = (VehicleState) context.arguments().get(0);
+							TemporalMatch result = argVs == vsInside ? tmInside : tmOutside;
+							when(mock.autoAssignVehicleToBlockIfEnabled()).thenReturn(result);
+						})) {
+			Core core = mockCore(time, "weekday", LocalDate.of(2026, 11, 16));
+			coreMock.when(Core::getInstance).thenReturn(core);
+			assignerMock.when(BlockAssigner::getInstance).thenReturn(assigner);
+
+			boolean assignedInside = AvlProcessor.getInstance().matchVehicleToAssignment(vsInside);
+			assertThat(assignedInside).isTrue();
+			assertThat(vsInside.getAssignmentMethod()).isEqualTo(BlockAssignmentMethod.AUTO_ASSIGNER);
+			assertThat(vsInside.getServiceDate()).isEqualTo(LocalDate.of(2026, 11, 16));
+			assertThat(vsInside.getMatch().getServiceDate()).isEqualTo(LocalDate.of(2026, 11, 16));
+
+			boolean assignedOutside = AvlProcessor.getInstance().matchVehicleToAssignment(vsOutside);
+			assertThat(assignedOutside).isTrue();
+			assertThat(vsOutside.getAssignmentMethod()).isEqualTo(BlockAssignmentMethod.AUTO_ASSIGNER);
+			assertThat(vsOutside.getServiceDate()).isNull();
+			assertThat(vsOutside.getMatch().getServiceDate()).isNull();
+		} finally {
+			setAutoAssignerConfigValue("allowableEarlySeconds", originalEarly);
+			setAutoAssignerConfigValue("autoAssignerEnabled", originalEnabled);
+		}
+	}
+
+	@Test
+	public void continuedMatchingInAvlProcessor_retriesNullServiceDateAndPreservesAmbiguousNull()
+			throws Exception {
+		Time time = new Time("America/New_York");
+		VectorWithHeading segment = new VectorWithHeading(
+				new Location(38.9, -77.0), new Location(38.9, -76.998));
+		StopPath sp0 = mockStopPath(segment);
+		StopPath sp1 = mockStopPath(segment);
+
+		Trip t0 = mockMatchedTrip("t-retry-0", 10 * 3600, 10 * 3600 + 30 * 60, sp0, sp1);
+		Trip t1 = mockMatchedTrip("t-retry-1", 10 * 3600 + 35 * 60, 11 * 3600 + 30 * 60, sp0, sp1);
+		Block block = TransitFixtures.blockOf("b-retry", "weekday", t0, t1);
+
+		// Initially predictable via AUTO_ASSIGNER outside early window -> serviceDate is null
+		VehicleState vs = new VehicleState("veh-retry-1");
+		Date initDate = nyDate(2026, 11, 16, 9, 45);
+		AvlReport avlInit = mock(AvlReport.class);
+		when(avlInit.getVehicleId()).thenReturn("veh-retry-1");
+		when(avlInit.getDate()).thenReturn(initDate);
+		when(avlInit.getTime()).thenReturn(initDate.getTime());
+		vs.setAvlReport(avlInit);
+		SpatialMatch smInit = new SpatialMatch(avlInit.getTime(), block, 0, 0, 0, 0.0, 0.0);
+		vs.setMatch(new TemporalMatch(smInit, new TemporalDifference(900_000)));
+		vs.setBlock(block, BlockAssignmentMethod.AUTO_ASSIGNER, "b-retry", true);
+		assertThat(vs.getServiceDate()).isNull();
+
+		// Fix 1 at 09:48 (still outside 600s early window) -> remains null
+		Date stillEarlyDate = nyDate(2026, 11, 16, 9, 48);
+		AvlReport avlStillEarly = mock(AvlReport.class);
+		when(avlStillEarly.getVehicleId()).thenReturn("veh-retry-1");
+		when(avlStillEarly.getDate()).thenReturn(stillEarlyDate);
+		when(avlStillEarly.getTime()).thenReturn(stillEarlyDate.getTime());
+		SpatialMatch smStillEarly = new SpatialMatch(avlStillEarly.getTime(), block, 0, 0, 0, 0.0, 0.0);
+		TemporalMatch tmStillEarly = new TemporalMatch(smStillEarly, new TemporalDifference(720_000));
+
+		// Fix 2 at 10:40 on later trip (t1) -> now eligible, resolves 2026-11-16
+		Date eligibleDate = nyDate(2026, 11, 16, 10, 40);
+		AvlReport avlEligible = mock(AvlReport.class);
+		when(avlEligible.getVehicleId()).thenReturn("veh-retry-1");
+		when(avlEligible.getDate()).thenReturn(eligibleDate);
+		when(avlEligible.getTime()).thenReturn(eligibleDate.getTime());
+		SpatialMatch smEligible = new SpatialMatch(avlEligible.getTime(), block, 1, 1, 0, 0.0, 0.0);
+		TemporalMatch tmEligible = new TemporalMatch(smEligible, new TemporalDifference(0));
+
+		// Ambiguous control: single-trip 00:10-25:30 block active on both Nov 16 and Nov 17
+		Trip tAmbig = mockMatchedTrip("t-ambig", 10 * 60, 25 * 3600 + 30 * 60, sp0, sp1);
+		Block ambigBlock = TransitFixtures.blockOf("b-ambig", "weekday", tAmbig);
+		VehicleState vsAmbig = new VehicleState("veh-retry-ambig");
+		Date ambigDate = nyDate(2026, 11, 17, 0, 45);
+		AvlReport avlAmbig = mock(AvlReport.class);
+		when(avlAmbig.getVehicleId()).thenReturn("veh-retry-ambig");
+		when(avlAmbig.getDate()).thenReturn(ambigDate);
+		when(avlAmbig.getTime()).thenReturn(ambigDate.getTime());
+		vsAmbig.setAvlReport(avlAmbig);
+		SpatialMatch smAmbig = new SpatialMatch(avlAmbig.getTime(), ambigBlock, 0, 0, 0, 0.0, 0.0);
+		vsAmbig.setMatch(new TemporalMatch(smAmbig, new TemporalDifference(0)));
+		vsAmbig.setBlock(ambigBlock, BlockAssignmentMethod.AVL_FEED_BLOCK_ASSIGNMENT, "b-ambig", true);
+		TemporalMatch tmAmbig = new TemporalMatch(smAmbig, new TemporalDifference(0));
+
+		TemporalMatcher temporalMatcher = mock(TemporalMatcher.class);
+		when(temporalMatcher.getBestTemporalMatch(any(), any()))
+				.thenReturn(tmStillEarly, tmEligible, tmAmbig);
+
+		Integer originalEarly = setAutoAssignerConfigValue("allowableEarlySeconds", 600);
+		try (MockedStatic<Core> coreMock = mockStatic(Core.class);
+				MockedStatic<SpatialMatcher> spatialMock = mockStatic(SpatialMatcher.class);
+				MockedStatic<TemporalMatcher> temporalMock = mockStatic(TemporalMatcher.class);
+				MockedStatic<RealTimeSchedAdhProcessor> adhMock = mockStatic(RealTimeSchedAdhProcessor.class)) {
+			Core core = mockCore(time, "weekday",
+					LocalDate.of(2026, 11, 16), LocalDate.of(2026, 11, 17));
+			coreMock.when(Core::getInstance).thenReturn(core);
+			spatialMock.when(() -> SpatialMatcher.getSpatialMatches(vs))
+					.thenReturn(Collections.singletonList(smStillEarly), Collections.singletonList(smEligible));
+			spatialMock.when(() -> SpatialMatcher.getSpatialMatches(vsAmbig))
+					.thenReturn(Collections.singletonList(smAmbig));
+			temporalMock.when(TemporalMatcher::getInstance).thenReturn(temporalMatcher);
+			adhMock.when(() -> RealTimeSchedAdhProcessor.generate(any()))
+					.thenReturn(new TemporalDifference(0));
+
+			vs.setAvlReport(avlStillEarly);
+			AvlProcessor.getInstance().matchNewFixForPredictableVehicle(vs);
+			assertThat(vs.getServiceDate()).isNull();
+			assertThat(vs.getMatch().getServiceDate()).isNull();
+
+			vs.setAvlReport(avlEligible);
+			AvlProcessor.getInstance().matchNewFixForPredictableVehicle(vs);
+			assertThat(vs.getServiceDate()).isEqualTo(LocalDate.of(2026, 11, 16));
+			assertThat(vs.getMatch().getServiceDate()).isEqualTo(LocalDate.of(2026, 11, 16));
+
+			AvlProcessor.getInstance().matchNewFixForPredictableVehicle(vsAmbig);
+			assertThat(vsAmbig.getServiceDate()).isNull();
+			assertThat(vsAmbig.getMatch().getServiceDate()).isNull();
+		} finally {
+			setAutoAssignerConfigValue("allowableEarlySeconds", originalEarly);
+		}
+	}
+
+	@Test
+	public void blocksInfoGetCurrentlyActiveBlocks_springForwardPreviousDayLookupUsesCalendarDateNot24hShift() {
+		// 2026-03-08 is spring-forward in America/New_York (02:00 EST -> 03:00 EDT).
+		// At 2026-03-09 00:15 EDT (2026-03-09T04:15:00Z):
+		// - Subtracting 24 elapsed hours reaches 2026-03-07 23:15 EST (calendar date 2026-03-07).
+		// - Agency calendar-date previous day is 2026-03-08 (Sunday).
+		// A Sunday-only 24:00-25:00 block (2026-03-09T04:00:00Z to 2026-03-09T05:00:00Z)
+		// is active at 00:15 EDT only when BlocksInfo looks up 2026-03-08.
+		Time time = new Time("America/New_York");
+		Instant at20260309_0015Edt = Instant.parse("2026-03-09T04:15:00Z");
+		Trip sundayOvernightTrip = TransitFixtures.tripWithStops("t-sun-2400", "R1", Arrays.asList(
+				TransitFixtures.departOnly(24 * 3600),
+				TransitFixtures.arriveOnly(25 * 3600)));
+		Block sundayOvernightBlock = TransitFixtures.blockOf(
+				"b-sun-2400", "sunday", sundayOvernightTrip);
+
+		try (MockedStatic<Core> coreMock = mockStatic(Core.class)) {
+			Core core = mockCore(time, "sunday", LocalDate.of(2026, 3, 8));
+			when(core.getSystemTime()).thenReturn(at20260309_0015Edt.toEpochMilli());
+			when(core.getSystemDate()).thenReturn(Date.from(at20260309_0015Edt));
+			when(core.getDbConfig().getBlocks("sunday"))
+					.thenReturn(Collections.singletonList(sundayOvernightBlock));
+			coreMock.when(Core::getInstance).thenReturn(core);
+
+			long sundayStartOfDayMs = time.getStartOfDay(LocalDate.of(2026, 3, 8)).getTime();
+			long minus24hMs = at20260309_0015Edt.toEpochMilli() - Time.DAY_IN_SECS * Time.MS_PER_SEC;
+			assertThat(core.getServiceUtils().getServiceIdsForDay(sundayStartOfDayMs))
+					.containsExactly("sunday");
+			assertThat(core.getServiceUtils().getServiceIdsForDay(minus24hMs)).isEmpty();
+
+			List<Block> activeBlocks = BlocksInfo.getCurrentlyActiveBlocks(null, null, 0, -1);
+			assertThat(activeBlocks).containsExactly(sundayOvernightBlock);
+		}
 	}
 }
