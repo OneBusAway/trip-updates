@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
@@ -443,6 +445,48 @@ public class ServiceDateTrackingTest {
 			assertThat(vsAmbig.getMatch().getServiceDate()).isNull();
 		} finally {
 			setAutoAssignerConfigValue("allowableEarlySeconds", originalEarly);
+		}
+	}
+
+	@Test
+	public void activeBlocksShareCalendarLookupsAndIncludeEachBlockOnlyOnce() {
+		Time time = new Time("America/New_York");
+		LocalDate today = LocalDate.of(2026, 11, 17);
+		Core core = mockCore(time, "daily", today.minusDays(1), today, today.plusDays(1));
+		when(core.getSystemTime()).thenReturn(nyDate(2026, 11, 17, 0, 15).getTime());
+		// 00:15 today is also 24:15 on yesterday's service day.
+		Block todayOnly = new Block(1, "today", "daily", 0, 3600, List.of());
+		Block overnight = new Block(1, "overnight", "daily", 24 * 3600, 25 * 3600, List.of());
+		Block both = new Block(1, "both", "daily", 0, 25 * 3600, List.of());
+		Block atEnd = new Block(1, "ended", "daily", 0, 15 * 60, List.of());
+		when(core.getDbConfig().getBlocks("daily")).thenReturn(List.of(todayOnly, overnight, both, atEnd));
+
+		try (MockedStatic<Core> coreMock = mockStatic(Core.class)) {
+			coreMock.when(Core::getInstance).thenReturn(core);
+			assertThat(BlocksInfo.getCurrentlyActiveBlocks(null, null, 0, -1))
+					.containsExactly(todayOnly, overnight, both);
+			verify(core.getServiceUtils(), times(3)).getServiceIdsForDay(any(Date.class));
+		}
+	}
+
+	@Test
+	public void activeBlocksUseTomorrowsServiceAndRespectExclusiveWindowBounds() {
+		Time time = new Time("America/New_York");
+		Core core = mockCore(time, "tomorrow", LocalDate.of(2026, 11, 18));
+		long midnight = nyDate(2026, 11, 18, 0, 0).getTime();
+		Block midnightTrip = new Block(1, "midnight", "tomorrow", 0, 3600, List.of());
+		Block laterTrip = new Block(1, "later", "tomorrow", 59, 3600, List.of());
+		when(core.getDbConfig().getBlocks("tomorrow")).thenReturn(List.of(midnightTrip, laterTrip));
+
+		try (MockedStatic<Core> coreMock = mockStatic(Core.class)) {
+			coreMock.when(Core::getInstance).thenReturn(core);
+			// Half a second before midnight floors to -1, exactly the early limit for laterTrip.
+			when(core.getSystemTime()).thenReturn(midnight - 500);
+			assertThat(BlocksInfo.getCurrentlyActiveBlocks(null, null, 60, 30))
+					.containsExactly(midnightTrip);
+			when(core.getSystemTime()).thenReturn(midnight + 30_000);
+			assertThat(BlocksInfo.getCurrentlyActiveBlocks(null, null, 60, 30))
+					.containsExactly(laterTrip);
 		}
 	}
 
