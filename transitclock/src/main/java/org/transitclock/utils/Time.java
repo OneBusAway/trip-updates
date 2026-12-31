@@ -16,6 +16,11 @@
  */
 package org.transitclock.utils;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
@@ -272,6 +277,49 @@ public class Time {
 		return epochTime;
 	}
 	
+	/**
+	 * Returns the agency-local {@link ZoneId} configured on this {@link Time}
+	 * instance, falling back to the JVM default if none was configured.
+	 */
+	public ZoneId getZoneId() {
+		return calendar != null ? calendar.getTimeZone().toZoneId() : ZoneId.systemDefault();
+	}
+
+	/**
+	 * Returns the agency-local calendar date for the given instant.
+	 */
+	public LocalDate getLocalDate(Date date) {
+		return getLocalDate(date.getTime());
+	}
+
+	/**
+	 * Returns the agency-local calendar date for the given epoch millis.
+	 */
+	public LocalDate getLocalDate(long epochTime) {
+		return Instant.ofEpochMilli(epochTime).atZone(getZoneId()).toLocalDate();
+	}
+
+	/**
+	 * Returns the start-of-day {@link Date} for {@code serviceDate} in the
+	 * agency-local timezone.
+	 */
+	public Date getStartOfDay(LocalDate serviceDate) {
+		return Date.from(serviceDate.atStartOfDay(getZoneId()).toInstant());
+	}
+
+	/**
+	 * Converts a GTFS {@code (serviceDate, secondsIntoDay)} pair into an epoch
+	 * timestamp in the agency-local timezone using GTFS service-time semantics:
+	 * agency-local noon of {@code serviceDate} minus 12 elapsed hours, plus
+	 * {@code secondsIntoDay} elapsed seconds.
+	 */
+	public long getEpochTimeForServiceDate(LocalDate serviceDate, int secondsIntoDay) {
+		Instant serviceDayOrigin = ZonedDateTime.of(serviceDate, LocalTime.NOON, getZoneId())
+				.toInstant()
+				.minusSeconds(12L * SEC_PER_HOUR);
+		return serviceDayOrigin.plusSeconds(secondsIntoDay).toEpochMilli();
+	}
+
 	/**
 	 * Converts secondsIntoDay into an epoch time.
 	 * 

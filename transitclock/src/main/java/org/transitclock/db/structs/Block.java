@@ -20,6 +20,7 @@ import java.io.Serializable;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.text.ParseException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -482,15 +483,81 @@ public final class Block implements Serializable {
 	 *            Time.DAY_IN_MSECS for today.
 	 * @return true if service ID for block as valid for other day
 	 */
-	private boolean serviceClassIsValidForDay(Date date, long offset) {
-		long dateToCheck = date.getTime() + offset;
+	private boolean serviceClassIsValidForDate(LocalDate serviceDate) {
+		Time time = Core.getInstance().getTime();
+		Date startOfDay = time.getStartOfDay(serviceDate);
 		List<String> currentServiceIds =
 				Core.getInstance().getServiceUtils()
-						.getServiceIdsForDay(dateToCheck);
-		
+						.getServiceIdsForDay(startOfDay);
+
 		return currentServiceIds.contains(serviceId);
 	}
-	
+
+	/**
+	 * Resolves the authoritative GTFS service date on which this block is
+	 * unambiguously active at {@code date}, using agency-local calendar-date
+	 * selection and GTFS elapsed-time semantics (noon minus 12 elapsed hours).
+	 * Returns {@code null} if zero or multiple candidate days match.
+	 */
+	public LocalDate resolveActiveServiceDate(Date date,
+			int allowableBeforeTimeSecs, int allowableAfterStartTimeSecs) {
+		return resolveActiveServiceDate(date, allowableBeforeTimeSecs,
+				allowableAfterStartTimeSecs, null);
+	}
+
+	/**
+	 * Resolves the authoritative GTFS service date on which this block (or
+	 * {@code matchedTrip} when provided) is unambiguously active at
+	 * {@code date}. When {@code matchedTrip} is provided, only that trip's
+	 * window is evaluated (no fallback to the block window). Returns
+	 * {@code null} if zero or multiple candidate days match.
+	 */
+	public LocalDate resolveActiveServiceDate(Date date,
+			int allowableBeforeTimeSecs, int allowableAfterStartTimeSecs,
+			Trip matchedTrip) {
+		if (date == null) {
+			return null;
+		}
+		int windowStart = matchedTrip != null
+				? matchedTrip.getStartTime() - allowableBeforeTimeSecs
+				: startTime - allowableBeforeTimeSecs;
+		int windowEnd;
+		if (allowableAfterStartTimeSecs < 0) {
+			windowEnd = matchedTrip != null ? matchedTrip.getEndTime() : endTime;
+		} else {
+			int refStart = matchedTrip != null ? matchedTrip.getStartTime() : startTime;
+			windowEnd = refStart + allowableAfterStartTimeSecs;
+		}
+
+		List<LocalDate> matchingDates = findMatchingCandidateServiceDates(
+				date, windowStart, windowEnd);
+		return matchingDates.size() == 1 ? matchingDates.get(0) : null;
+	}
+
+	private List<LocalDate> findMatchingCandidateServiceDates(Date date,
+			int allowableStartTime, int allowableEndTime) {
+		Time time = Core.getInstance().getTime();
+		LocalDate baseDate = time.getLocalDate(date);
+		List<LocalDate> matches = new ArrayList<>(3);
+		LocalDate[] candidates = new LocalDate[] {
+				baseDate,
+				baseDate.minusDays(1),
+				baseDate.plusDays(1)
+		};
+		for (LocalDate candidate : candidates) {
+			if (!serviceClassIsValidForDate(candidate)) {
+				continue;
+			}
+			long serviceOriginMs = time.getEpochTimeForServiceDate(candidate, 0);
+			long elapsedSecs = Math.floorDiv(
+					date.getTime() - serviceOriginMs, Time.MS_PER_SEC);
+			if (elapsedSecs > allowableStartTime && elapsedSecs < allowableEndTime) {
+				matches.add(candidate);
+			}
+		}
+		return matches;
+	}
+
 	/**
 	 * Returns true if the time of day of the date passed in is between
 	 * allowableBeforeTimeSecs before the startTime and the endTime for the
@@ -513,56 +580,15 @@ public final class Block implements Serializable {
 	 */
 	public boolean isActive(Date date, int allowableBeforeTimeSecs,
 			int allowableAfterStartTimeSecs) {
-		int secsInDay = 
-				Core.getInstance().getTime().getSecondsIntoDay(date);
-
-		// Determine the allowable start and end times for when the block 
-		// is to be considered active
+		if (date == null) {
+			return false;
+		}
 		int allowableStartTime = startTime - allowableBeforeTimeSecs;
-		int allowableEndTime =
-				allowableAfterStartTimeSecs < 0 ? endTime : startTime
-						+ allowableAfterStartTimeSecs;
-		
-		// Handle normal situation where times are between midnight in the 
-		// morning and midnight in the evening
-		boolean serviceClassValidToday = serviceClassIsValidForDay(date, 0);
-		if (serviceClassValidToday) {
-			if (secsInDay > allowableStartTime && secsInDay < allowableEndTime) {
-				return true;			
-			}
-		}
-		
-		// If the service class was valid yesterday then try adding 24 hours to
-		// the time when checking if block active. This way handle situations
-		// past midnight, but only if the block was actually active yesterday.
-		boolean serviceClassValidYesterday =
-				serviceClassIsValidForDay(date, -Time.DAY_IN_MSECS);
-		if (serviceClassValidYesterday) {
-			int secsInDayPastMidnight =
-					secsInDay + Time.DAY_IN_SECS;
-			if (secsInDayPastMidnight > allowableStartTime
-					&& secsInDayPastMidnight < allowableEndTime) {
-				return true;			
-			}
-		}
-		
-		// If the service class is valid tomorrow then try subtracting 24 hours
-		// from the time when checking if block active. This way handle
-		// situations before midnight, but won't include a block that isn't
-		// actually active the next day.
-		boolean serviceClassValidTomorrow =
-				serviceClassIsValidForDay(date, Time.DAY_IN_MSECS);
-		if (serviceClassValidTomorrow) {
-			int secsInDayBeforeMidnight =
-					secsInDay - Time.SEC_PER_DAY;
-			if (secsInDayBeforeMidnight > allowableStartTime
-					&& secsInDayBeforeMidnight < allowableEndTime) {
-				return true;
-			}
-		}
-		
-		// It simply ain't active
-		return false;
+		int allowableEndTime = allowableAfterStartTimeSecs < 0
+				? endTime
+				: startTime + allowableAfterStartTimeSecs;
+		return !findMatchingCandidateServiceDates(
+				date, allowableStartTime, allowableEndTime).isEmpty();
 	}
 
 	/**

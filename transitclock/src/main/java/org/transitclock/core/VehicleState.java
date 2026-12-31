@@ -16,6 +16,7 @@
  */
 package org.transitclock.core;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -58,6 +59,7 @@ public class VehicleState {
 	// Will be set to block ID (even if used trip to determine assignment) or route ID
 	private String assignmentId;
 	private Date assignmentTime;
+	private LocalDate serviceDate;
 
 	private boolean predictable;
 	// First is most recent
@@ -163,7 +165,10 @@ public class VehicleState {
 		this.assignmentMethod = assignmentMethod;
 		this.assignmentId = assignmentId;
 		this.predictable = predictable;
-		this.assignmentTime = getAvlReport().getDate();
+		this.assignmentTime = getAvlReport() != null ? getAvlReport().getDate() : null;
+		if (newBlock == null) {
+			this.serviceDate = null;
+		}
 	}
 
 	/**
@@ -234,6 +239,11 @@ public class VehicleState {
 			// when get a new assignment won't try to use it since something
 			// peculiar might have happened.
 			setArrivalToStoreToDb(null);
+			this.serviceDate = null;
+		}
+
+		if (match != null && match.getServiceDate() != null) {
+			this.serviceDate = match.getServiceDate();
 		}
 
 		// Reset numberOfBadMatches
@@ -250,6 +260,14 @@ public class VehicleState {
 	 * Returns the last temporal match. Returns null if there isn't one.
 	 * @return
 	 */
+	public LocalDate getServiceDate() {
+		return serviceDate;
+	}
+
+	public void setServiceDate(LocalDate serviceDate) {
+		this.serviceDate = serviceDate;
+	}
+
 	public TemporalMatch getMatch() {
 		try {
 			return temporalMatchHistory.getFirst();
