@@ -321,6 +321,14 @@ public class Time {
 	}
 
 	/**
+	 * Elapsed seconds since the GTFS service day origin. Unlike wall-clock
+	 * seconds, this can be negative or exceed 24 hours on adjacent dates.
+	 */
+	public long getElapsedServiceSeconds(LocalDate serviceDate, long epochMillis) {
+		return Math.floorDiv(epochMillis - getEpochTimeForServiceDate(serviceDate, 0), MS_PER_SEC);
+	}
+
+	/**
 	 * Converts secondsIntoDay into an epoch time.
 	 * 
 	 * @param secondsIntoDay

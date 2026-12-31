@@ -548,14 +548,30 @@ public final class Block implements Serializable {
 			if (!serviceClassIsValidForDate(candidate)) {
 				continue;
 			}
-			long serviceOriginMs = time.getEpochTimeForServiceDate(candidate, 0);
-			long elapsedSecs = Math.floorDiv(
-					date.getTime() - serviceOriginMs, Time.MS_PER_SEC);
-			if (elapsedSecs > allowableStartTime && elapsedSecs < allowableEndTime) {
+			long elapsedSecs = time.getElapsedServiceSeconds(candidate, date.getTime());
+			if (inActivityWindow(elapsedSecs, allowableStartTime, allowableEndTime)) {
 				matches.add(candidate);
 			}
 		}
 		return matches;
+	}
+
+	private static boolean inActivityWindow(long elapsedSecs, int start, int end) {
+		return elapsedSecs > start && elapsedSecs < end;
+	}
+
+	private int activityWindowEnd(int allowableAfterStartTimeSecs) {
+		return allowableAfterStartTimeSecs < 0 ? endTime : startTime + allowableAfterStartTimeSecs;
+	}
+
+	/**
+	 * Checks the block window given elapsed GTFS seconds for a day on which
+	 * this block's service ID is already known to run.
+	 */
+	public boolean isActiveAtServiceTime(long elapsedSecs, int allowableBeforeTimeSecs,
+			int allowableAfterStartTimeSecs) {
+		return inActivityWindow(elapsedSecs, startTime - allowableBeforeTimeSecs,
+				activityWindowEnd(allowableAfterStartTimeSecs));
 	}
 
 	/**
@@ -583,12 +599,8 @@ public final class Block implements Serializable {
 		if (date == null) {
 			return false;
 		}
-		int allowableStartTime = startTime - allowableBeforeTimeSecs;
-		int allowableEndTime = allowableAfterStartTimeSecs < 0
-				? endTime
-				: startTime + allowableAfterStartTimeSecs;
-		return !findMatchingCandidateServiceDates(
-				date, allowableStartTime, allowableEndTime).isEmpty();
+		return !findMatchingCandidateServiceDates(date, startTime - allowableBeforeTimeSecs,
+				activityWindowEnd(allowableAfterStartTimeSecs)).isEmpty();
 	}
 
 	/**

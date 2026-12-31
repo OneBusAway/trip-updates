@@ -132,39 +132,38 @@ public class BlocksInfo {
 		if (core == null)
 			return activeBlocks;
 		
-		// Determine which service IDs are currently active using agency-local
-		// calendar-date operations rather than fixed 24-hour millisecond shifts.
-		Set<String> serviceIds = new HashSet<String>();
 		long now = core.getSystemTime();
 		Time time = core.getTime();
 		LocalDate baseDate = time.getLocalDate(now);
-		List<String> currentServiceIds =
-				core.getServiceUtils().getServiceIdsForDay(now);
-		serviceIds.addAll(currentServiceIds);
+		ServiceDay today = ServiceDay.at(core, baseDate, now);
+		ServiceDay yesterday = ServiceDay.at(core, baseDate.minusDays(1), now);
+		ServiceDay tomorrow = ServiceDay.at(core, baseDate.plusDays(1), now);
+		Set<String> serviceIds = new HashSet<>();
+		serviceIds.addAll(today.serviceIds());
 		
 		// If current time is just a couple of hours after midnight then need
 		// to also look at service IDs for previous day as well since a block
 		// from the previous day might still be running after midnight.
 		int secsInDayForAvlReport = time.getSecondsIntoDay(now);
 		if (secsInDayForAvlReport < 4 * Time.HOUR_IN_SECS) {
-			List<String> previousDayServiceIds =
-					core.getServiceUtils().getServiceIdsForDay(
-							time.getStartOfDay(baseDate.minusDays(1)));
-			serviceIds.addAll(previousDayServiceIds);
+			serviceIds.addAll(yesterday.serviceIds());
 		}
 
 		// If current time is just before midnight then need to also look at
 		// service IDs from the next day since a block might start soon after
 		// midnight.
 		if (secsInDayForAvlReport > Time.DAY_IN_SECS - allowableBeforeTimeSecs) {
-			List<String> nextDayServiceIds =
-					core.getServiceUtils().getServiceIdsForDay(
-							time.getStartOfDay(baseDate.plusDays(1)));
-			serviceIds.addAll(nextDayServiceIds);
+			serviceIds.addAll(tomorrow.serviceIds());
 		}
 		
-		// For each service ID ...
+		// The cutoffs above select which IDs to scan. A selected ID can still
+		// match more than one service day, including trips past 24:00.
+		List<ServiceDay> candidates = List.of(today, yesterday, tomorrow);
 		for (String serviceId : serviceIds) {
+			long[] serviceTimes = candidates.stream()
+					.filter(day -> day.serviceIds().contains(serviceId))
+					.mapToLong(ServiceDay::elapsedSecs)
+					.toArray();
 			DbConfig dbConfig = core.getDbConfig();
 			Collection<Block> blocks = dbConfig.getBlocks(serviceId);
 			
@@ -190,15 +189,27 @@ public class BlocksInfo {
 					}
 				}
 				
-				// If block currently active and is for specified route then
-				// add it to the list
-				if (block.isActive(now, allowableBeforeTimeSecs,
-						allowableAfterStartTimeSecs) && forSpecifiedRoute)
-					activeBlocks.add(block);
+				if (!forSpecifiedRoute)
+					continue;
+				for (long elapsedSecs : serviceTimes) {
+					if (block.isActiveAtServiceTime(elapsedSecs,
+							allowableBeforeTimeSecs, allowableAfterStartTimeSecs)) {
+						activeBlocks.add(block);
+						break;
+					}
+				}
 			}
 		}
 		
 		// Done!
 		return activeBlocks;
+	}
+
+	private record ServiceDay(List<String> serviceIds, long elapsedSecs) {
+		static ServiceDay at(Core core, LocalDate date, long now) {
+			Time time = core.getTime();
+			List<String> ids = core.getServiceUtils().getServiceIdsForDay(time.getStartOfDay(date));
+			return new ServiceDay(ids, time.getElapsedServiceSeconds(date, now));
+		}
 	}
 }
