@@ -180,7 +180,7 @@ public class BlockServiceDateTest {
 	}
 
 	@Test
-	public void dstFallBackTransition_tomorrowCandidateUsesCalendarDayNot24hShift() {
+	public void dstFallBackTransition_tomorrowCandidateResolvesNextServiceDate() {
 		Time time = new Time("America/New_York");
 		Block block = TransitFixtures.blockOf("b-early", "monday",
 				trip("t-0010", 10 * 60, 60 * 60));
@@ -192,6 +192,26 @@ public class BlockServiceDateTest {
 
 			assertThat(block.resolveActiveServiceDate(nov2BeforeMidnight, 30 * 60, -1))
 					.isEqualTo(LocalDate.of(2025, 11, 3));
+		}
+	}
+
+	@Test
+	public void dstSpringForwardTransition_previousDayLookupUsesCalendarDateNot24hShift() {
+		// 2026-03-08 is spring-forward in America/New_York.
+		// At 2026-03-09 00:15 EDT (2026-03-09T04:15:00Z), 24h earlier is 2026-03-07 23:15 EST,
+		// while the previous calendar date is 2026-03-08 (Sunday).
+		Time time = new Time("America/New_York");
+		Block block = TransitFixtures.blockOf("b-sun-2400", "sunday",
+				trip("t-2400", 24 * 3600, 25 * 3600));
+		Date mar9At0015Edt = Date.from(Instant.parse("2026-03-09T04:15:00Z"));
+
+		try (MockedStatic<Core> coreMock = mockStatic(Core.class)) {
+			Core core = mockCoreWithServiceDates(time, "sunday", LocalDate.of(2026, 3, 8));
+			coreMock.when(Core::getInstance).thenReturn(core);
+
+			assertThat(block.resolveActiveServiceDate(mar9At0015Edt, 0, -1))
+					.isEqualTo(LocalDate.of(2026, 3, 8));
+			assertThat(block.isActive(mar9At0015Edt, 0, -1)).isTrue();
 		}
 	}
 

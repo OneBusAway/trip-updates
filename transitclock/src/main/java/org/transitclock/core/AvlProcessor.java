@@ -474,12 +474,21 @@ public class AvlProcessor {
 			if (bestTemporalMatch != null
 					|| !vehicleState.overLimitOfBadMatches()) {
 				// Retain the authoritative service date across continued fixes
-				// (including across midnight and trip transitions on the block).
+				// (including across midnight and trip transitions on the block),
+				// or retry resolution if it is still unknown.
 				if (bestTemporalMatch != null
-						&& bestTemporalMatch.getServiceDate() == null
-						&& vehicleState.getServiceDate() != null) {
-					bestTemporalMatch = bestTemporalMatch
-							.withServiceDate(vehicleState.getServiceDate());
+						&& bestTemporalMatch.getServiceDate() == null) {
+					LocalDate serviceDate = vehicleState.getServiceDate();
+					if (serviceDate == null) {
+						serviceDate = resolveServiceDateForAssignment(
+								bestTemporalMatch,
+								vehicleState.getAvlReport(),
+								vehicleState.getAssignmentMethod());
+					}
+					if (serviceDate != null) {
+						bestTemporalMatch = bestTemporalMatch
+								.withServiceDate(serviceDate);
+					}
 				}
 				// Set the match of the vehicle. 
 				vehicleState.setMatch(bestTemporalMatch);				
@@ -632,7 +641,7 @@ public class AvlProcessor {
 		if (assignmentMethod == BlockAssignmentMethod.AVL_FEED_BLOCK_ASSIGNMENT) {
 			allowableBeforeSecs = 90 * Time.MIN_IN_SECS;
 		} else if (assignmentMethod == BlockAssignmentMethod.AUTO_ASSIGNER) {
-			allowableBeforeSecs = BlocksInfo.getBlockActiveForTimeBeforeSecs();
+			allowableBeforeSecs = AutoBlockAssigner.getAllowableEarlySeconds();
 		}
 		LocalDate serviceDate = bestMatch.getBlock().resolveActiveServiceDate(
 				avlReport.getDate(), allowableBeforeSecs, -1, bestMatch.getTrip());

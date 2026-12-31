@@ -256,10 +256,6 @@ public class VehicleState {
 		}
 	}
 
-	/**
-	 * Returns the last temporal match. Returns null if there isn't one.
-	 * @return
-	 */
 	public LocalDate getServiceDate() {
 		return serviceDate;
 	}
@@ -268,6 +264,10 @@ public class VehicleState {
 		this.serviceDate = serviceDate;
 	}
 
+	/**
+	 * Returns the last temporal match. Returns null if there isn't one.
+	 * @return
+	 */
 	public TemporalMatch getMatch() {
 		try {
 			return temporalMatchHistory.getFirst();
