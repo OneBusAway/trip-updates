@@ -6,12 +6,15 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import org.junit.Test;
 import org.transitclock.db.structs.Block;
 import org.transitclock.db.structs.Location;
+import org.transitclock.db.structs.ScheduleTime;
 import org.transitclock.db.structs.StopPath;
 import org.transitclock.db.structs.Trip;
 import org.transitclock.db.structs.TripPattern;
@@ -322,5 +325,115 @@ public class SpatialMatchTest {
 
 		assertThat(match.getScheduledWaitStopTimeSecs()).isEqualTo(-1);
 		assertThat(match.getScheduledWaitStopTime()).isEqualTo(-1);
+	}
+
+	private static Block buildBlockWithScheduleTimes(ScheduleTime... scheduleTimes) {
+		Block block = buildSimpleBlock(scheduleTimes.length, null);
+		Trip trip = block.getTrip(0);
+		TripPattern tripPattern = trip.getTripPattern();
+		List<StopPath> stopPaths = new ArrayList<>();
+		for (int i = 0; i < scheduleTimes.length; i++) {
+			stopPaths.add(trip.getStopPath(i));
+			when(trip.getScheduleTime(i)).thenReturn(scheduleTimes[i]);
+			when(block.getScheduleTime(0, i)).thenReturn(scheduleTimes[i]);
+		}
+		when(tripPattern.getStopPaths()).thenReturn(stopPaths);
+		return block;
+	}
+
+	@Test
+	public void getMatchAtNextStopWithScheduleTime_skipsNullScheduleTime() {
+		Block block = buildBlockWithScheduleTimes(
+				new ScheduleTime(28800, 28800),
+				null,
+				new ScheduleTime(29400, 29400));
+		VectorWithHeading seg = block.getStopPath(0, 2).getSegmentVector(0);
+
+		SpatialMatch match = matchAt(block, 1, 50.0);
+		SpatialMatch nextTimed = match.getMatchAtNextStopWithScheduleTime();
+
+		assertThat(nextTimed).isNotNull();
+		assertThat(nextTimed.getTripIndex()).isEqualTo(0);
+		assertThat(nextTimed.getStopPathIndex()).isEqualTo(2);
+		assertThat(nextTimed.getSegmentIndex()).isEqualTo(0);
+		assertThat(nextTimed.getDistanceAlongSegment()).isCloseTo(seg.length(), within(1e-9));
+	}
+
+	@Test
+	public void getMatchAtNextStopWithScheduleTime_skipsConsecutiveUntimedStopsOfBothForms() {
+		Block block = buildBlockWithScheduleTimes(
+				new ScheduleTime(28800, 28800),
+				null,
+				new ScheduleTime(null, null),
+				new ScheduleTime(29700, 29700));
+		VectorWithHeading seg = block.getStopPath(0, 3).getSegmentVector(0);
+
+		SpatialMatch match = matchAt(block, 1, 25.0);
+		SpatialMatch nextTimed = match.getMatchAtNextStopWithScheduleTime();
+
+		assertThat(nextTimed).isNotNull();
+		assertThat(nextTimed.getTripIndex()).isEqualTo(0);
+		assertThat(nextTimed.getStopPathIndex()).isEqualTo(3);
+		assertThat(nextTimed.getSegmentIndex()).isEqualTo(0);
+		assertThat(nextTimed.getDistanceAlongSegment()).isCloseTo(seg.length(), within(1e-9));
+	}
+
+	@Test
+	public void getMatchAtNextStopWithScheduleTime_selectsCurrentStopWhenTimed() {
+		Block block = buildBlockWithScheduleTimes(
+				new ScheduleTime(28800, 28800),
+				null,
+				new ScheduleTime(29400, 29400));
+		VectorWithHeading seg = block.getStopPath(0, 0).getSegmentVector(0);
+
+		SpatialMatch match = matchAt(block, 0, 25.0);
+		SpatialMatch nextTimed = match.getMatchAtNextStopWithScheduleTime();
+
+		assertThat(nextTimed).isNotNull();
+		assertThat(nextTimed.getStopPathIndex()).isEqualTo(0);
+		assertThat(nextTimed.getDistanceAlongSegment()).isCloseTo(seg.length(), within(1e-9));
+	}
+
+	@Test
+	public void getMatchAtNextStopWithScheduleTime_returnsNullWhenNoLaterTimedStopAndDoesNotCrossTrips() {
+		Block block = buildBlockWithScheduleTimes(
+				new ScheduleTime(28800, 28800),
+				null,
+				new ScheduleTime(null, null));
+		Trip firstTrip = block.getTrip(0);
+		Trip secondTrip = mock(Trip.class);
+		when(secondTrip.getScheduleTime(0)).thenReturn(new ScheduleTime(30000, 30000));
+		when(block.getTrips()).thenReturn(Arrays.asList(firstTrip, secondTrip));
+		when(block.getTrip(1)).thenReturn(secondTrip);
+		when(block.numTrips()).thenReturn(2);
+
+		SpatialMatch match = matchAt(block, 1, 50.0);
+
+		assertThat(match.getMatchAtNextStopWithScheduleTime()).isNull();
+	}
+
+	@Test
+	public void getMatchAtNextStopWithScheduleTime_preservesArrivalOnlyDepartureOnlyMidnightAndFullyTimed() {
+		Block arrivalOnlyBlock = buildBlockWithScheduleTimes(
+				null, new ScheduleTime(3600, null));
+		assertThat(matchAt(arrivalOnlyBlock, 0, 10.0)
+				.getMatchAtNextStopWithScheduleTime().getStopPathIndex()).isEqualTo(1);
+
+		Block departureOnlyBlock = buildBlockWithScheduleTimes(
+				new ScheduleTime(null, null), new ScheduleTime(null, 3600));
+		assertThat(matchAt(departureOnlyBlock, 0, 10.0)
+				.getMatchAtNextStopWithScheduleTime().getStopPathIndex()).isEqualTo(1);
+
+		Block midnightBlock = buildBlockWithScheduleTimes(
+				null, new ScheduleTime(0, 0));
+		assertThat(matchAt(midnightBlock, 0, 10.0)
+				.getMatchAtNextStopWithScheduleTime().getStopPathIndex()).isEqualTo(1);
+
+		Block fullyTimedBlock = buildBlockWithScheduleTimes(
+				new ScheduleTime(3500, 3540), new ScheduleTime(3600, 3660));
+		assertThat(matchAt(fullyTimedBlock, 0, 10.0)
+				.getMatchAtNextStopWithScheduleTime().getStopPathIndex()).isEqualTo(0);
+		assertThat(matchAt(fullyTimedBlock, 1, 10.0)
+				.getMatchAtNextStopWithScheduleTime().getStopPathIndex()).isEqualTo(1);
 	}
 }
