@@ -102,17 +102,21 @@ public class BatchCsvAvlFeedModule extends Module {
 		}		
 	}
 	
-	/* 
-	 * Reads in AVL reports from CSV file and processes them.
-	 * 
-	 * (non-Javadoc)
-	 * @see java.lang.Runnable#run()
-	 */
+	protected List<AvlReport> readReports(String fileName) {
+		return new AvlCsvReader(fileName).get();
+	}
+
+	protected void finishBatch() {
+		if (System.getProperty("transitclock.core.integrationTest") != null) {
+			System.setProperty("transitclock.core.csvImported", "true");
+		} else {
+			System.exit(0);
+		}
+	}
+
 	@Override
 	public void run() {
-		List<AvlReport> avlReports = 
-				(new AvlCsvReader(getCsvAvlFeedFileName())).get();
-		
+		List<AvlReport> avlReports = readReports(getCsvAvlFeedFileName());
 		// Process the AVL Reports read in.
 		for (AvlReport avlReport : avlReports) {
 			
@@ -133,13 +137,7 @@ public class BatchCsvAvlFeedModule extends Module {
 				avlPostProcessor.postProcess(avlReport);
 		}
 
-		// Kill off the whole program because done processing the AVL data
-        String integrationTest = System.getProperty("transitclock.core.integrationTest");
-        if(integrationTest != null){
-            System.setProperty("transitclock.core.csvImported","true");
-        }else{
-            System.exit(0);
-        }
+		finishBatch();
 	}
 
 	private AvlPostProcessor avlPostProcessor = null;
