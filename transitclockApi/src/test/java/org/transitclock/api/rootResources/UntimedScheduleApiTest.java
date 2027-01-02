@@ -250,4 +250,90 @@ public class UntimedScheduleApiTest extends JaxRsResourceSmokeBase {
 		assertThat(xml).doesNotContain("\"null\"");
 	}
 
+	@Test
+	public void scheduleVertStopsRetainsPlaceholdersAndRemovesAllUntimedStop() {
+		Response jsonResp = agencyCommand("scheduleVertStops")
+				.queryParam("r", ROUTE_ID)
+				.request(MediaType.APPLICATION_JSON)
+				.get();
+		assertThat(jsonResp.getStatus()).isEqualTo(200);
+		String json = jsonResp.readEntity(String.class);
+
+		// S2 was untimed in all trips so it is removed; S1, S3, S4, S5 remain in order
+		assertThat(json).doesNotContain("\"stopId\":\"S2\"");
+		int idxS1 = json.indexOf("\"stopId\":\"S1\"");
+		int idxS3 = json.indexOf("\"stopId\":\"S3\"");
+		int idxS4 = json.indexOf("\"stopId\":\"S4\"");
+		int idxS5 = json.indexOf("\"stopId\":\"S5\"");
+		assertThat(idxS1).isGreaterThan(-1);
+		assertThat(idxS3).isGreaterThan(idxS1);
+		assertThat(idxS4).isGreaterThan(idxS3);
+		assertThat(idxS5).isGreaterThan(idxS4);
+
+		// Midnight zero and timed entries present; no string "null"
+		assertThat(json).contains("\"timeStr\":\"00:00\"").contains("\"timeSecs\":0");
+		assertThat(json).contains("\"timeStr\":\"01:02\"").contains("\"timeSecs\":3720");
+		assertThat(json).doesNotContain("\"null\"");
+
+		Response xmlResp = agencyCommand("scheduleVertStops")
+				.queryParam("r", ROUTE_ID)
+				.request(MediaType.APPLICATION_XML)
+				.get();
+		assertThat(xmlResp.getStatus()).isEqualTo(200);
+		String xml = xmlResp.readEntity(String.class);
+		assertThat(xml).startsWith("<?xml");
+		assertThat(xml).doesNotContain("stopId=\"S2\"");
+		assertThat(xml).contains("stopId=\"S3\"").contains("<time/>");
+	}
+
+	@Test
+	public void scheduleHorizStopsRetainsPlaceholdersAndRemovesAllUntimedStop() {
+		Response jsonResp = agencyCommand("scheduleHorizStops")
+				.queryParam("r", ROUTE_ID)
+				.request(MediaType.APPLICATION_JSON)
+				.get();
+		assertThat(jsonResp.getStatus()).isEqualTo(200);
+		String json = jsonResp.readEntity(String.class);
+
+		assertThat(json).doesNotContain("\"stopId\":\"S2\"");
+		assertThat(json).contains("\"stopId\":\"S1\"")
+				.contains("\"stopId\":\"S3\"")
+				.contains("\"stopId\":\"S4\"")
+				.contains("\"stopId\":\"S5\"");
+		assertThat(json).contains("\"timeStr\":\"00:00\"").contains("\"timeSecs\":0");
+		assertThat(json).doesNotContain("\"null\"");
+
+		Response xmlResp = agencyCommand("scheduleHorizStops")
+				.queryParam("r", ROUTE_ID)
+				.request(MediaType.APPLICATION_XML)
+				.get();
+		assertThat(xmlResp.getStatus()).isEqualTo(200);
+		String xml = xmlResp.readEntity(String.class);
+		assertThat(xml).startsWith("<?xml");
+		assertThat(xml).doesNotContain("stopId=\"S2\"");
+		assertThat(xml).contains("stopId=\"S3\"").contains("<time/>");
+	}
+
+	@Test
+	public void activeBlocksEndpointWorksWithUntimedStops() {
+		Response jsonResp = agencyCommand("activeBlocks")
+				.queryParam("r", ROUTE_ID)
+				.request(MediaType.APPLICATION_JSON)
+				.get();
+		assertThat(jsonResp.getStatus()).isEqualTo(200);
+		String json = jsonResp.readEntity(String.class);
+		assertThat(json).contains("\"id\":\"blk-1\"")
+				.contains("\"id\":\"trip-1\"")
+				.contains("\"startTime\":\"00:00:00\"");
+
+		Response xmlResp = agencyCommand("activeBlocks")
+				.queryParam("r", ROUTE_ID)
+				.request(MediaType.APPLICATION_XML)
+				.get();
+		assertThat(xmlResp.getStatus()).isEqualTo(200);
+		String xml = xmlResp.readEntity(String.class);
+		assertThat(xml).startsWith("<?xml")
+				.contains("id=\"blk-1\"")
+				.contains("id=\"trip-1\"");
+	}
 }
