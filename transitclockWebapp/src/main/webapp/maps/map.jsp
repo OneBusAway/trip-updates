@@ -464,7 +464,7 @@ function getVehicleMarkerBackgroundOptions(vehicleData) {
 	return vehicleIcon;
 }
 
-<%@ include file="/WEB-INF/vehicleMarkers.jspf" %>
+<%@ include file="/WEB-INF/jspf/vehicleMarkers.jspf" %>
 
 /**
  * Reads in vehicle data obtained via AJAX. Called for each vehicle in API
@@ -550,7 +550,7 @@ function vehicleLocationsCallback(vehicles, status) {
 	lastVehiclesUpdateTime = new Date();
 }
 
-<%@ include file="/WEB-INF/vehicleAnimation.jspf" %>
+<%@ include file="/WEB-INF/jspf/vehicleAnimation.jspf" %>
 
 /**
  * Should actually read in new vehicle positions and adjust all vehicle icons.

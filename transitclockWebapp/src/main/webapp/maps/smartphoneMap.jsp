@@ -80,6 +80,8 @@ pageContext.setAttribute("mapTileCopyright", WebConfigParams.getMapTileCopyright
   </div>
 
   <script>
+  <%@ include file="/WEB-INF/jspf/vehicleMarkers.jspf" %>
+  <%@ include file="/WEB-INF/jspf/vehicleAnimation.jspf" %>
 
   // Customize some map options to get desired look. These override the usual
   // options from mapUIOptions.js

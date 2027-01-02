@@ -22,7 +22,7 @@
   <%@include file="/template/includes.jsp" %>
   <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.3/leaflet.css" />
   <script src="//cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.3/leaflet.js"></script>
-  <script src="javascript/leafletRotatedMarker.js"></script>
+  <script src="../maps/javascript/leafletRotatedMarker.js"></script>
   <script src="javascript/mapUiOptions.js"></script>
   <script src="<%= request.getContextPath() %>/javascript/jquery-dateFormat.min.js"></script>
 
@@ -458,7 +458,7 @@ function getVehicleMarkerBackgroundOptions(vehicleData) {
 	return vehicleIcon;
 }
 
-<%@ include file="/WEB-INF/vehicleMarkers.jspf" %>
+<%@ include file="/WEB-INF/jspf/vehicleMarkers.jspf" %>
 
 /**
  * Reads in vehicle data obtained via AJAX. Called for each vehicle in API
@@ -523,7 +523,7 @@ function vehicleLocationsCallback(vehicles, status) {
 	lastVehiclesUpdateTime = new Date();
 }
 
-<%@ include file="/WEB-INF/vehicleAnimation.jspf" %>
+<%@ include file="/WEB-INF/jspf/vehicleAnimation.jspf" %>
 
 /**
  * Should actually read in new vehicle positions and adjust all vehicle icons.
