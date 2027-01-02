@@ -397,7 +397,12 @@ public class PredictionGeneratorDefaultImpl extends PredictionGenerator implemen
 		Integer tripCounter = new Integer(vehicleState.getTripCounter());
 
 		Map<Integer, IpcPrediction> filteredPredictions = new HashMap<Integer, IpcPrediction>();
-		
+
+		TemporalDifference effectiveScheduleDifference =
+				RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vehicleState);
+		Integer delay = effectiveScheduleDifference != null
+				? effectiveScheduleDifference.getTemporalDifference() / 1000
+				: null;
 
 		// Continue through block until end of block or limit on how far
 		// into the future should generate predictions reached.
@@ -418,9 +423,6 @@ public class PredictionGeneratorDefaultImpl extends PredictionGenerator implemen
 			boolean lateSoMarkAsUncertain =
 					lateSoMarkSubsequentTripsAsUncertain
 							&& indices.getTripIndex() > currentTripIndex;
-			
-			
-			Integer delay = RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vehicleState).getTemporalDifference()/1000;
 							
 			// Determine the new prediction
 			IpcPrediction predictionForStop = generatePredictionForStop(avlReport,

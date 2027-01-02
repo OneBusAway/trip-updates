@@ -90,6 +90,7 @@ public class CoreHarness extends ExternalResource {
 	};
 
 	private final String gtfsDirectory;
+	private final Consumer<Path> stagedGtfsCustomizer;
 	private final Consumer<Core> afterBootHook;
 
 	/**
@@ -100,8 +101,12 @@ public class CoreHarness extends ExternalResource {
 	 */
 	private final java.util.Map<String, String> priorSystemProperties = new java.util.HashMap<>();
 
-	private CoreHarness(String gtfsDirectory, Consumer<Core> afterBootHook) {
+	private CoreHarness(
+			String gtfsDirectory,
+			Consumer<Path> stagedGtfsCustomizer,
+			Consumer<Core> afterBootHook) {
 		this.gtfsDirectory = gtfsDirectory;
+		this.stagedGtfsCustomizer = stagedGtfsCustomizer;
 		this.afterBootHook = afterBootHook;
 	}
 
@@ -110,7 +115,15 @@ public class CoreHarness extends ExternalResource {
 	 * snapshot (~460KB). Small enough to import in a second or two.
 	 */
 	public static CoreHarness withWmata5A() {
-		return new CoreHarness(WMATA_5A_GTFS_DIR, c -> {});
+		return new CoreHarness(WMATA_5A_GTFS_DIR, p -> {}, c -> {});
+	}
+
+	/**
+	 * Boots against a staged copy of the WMATA 5A dataset after applying
+	 * {@code stagedGtfsCustomizer} to the temporary GTFS directory.
+	 */
+	public static CoreHarness withWmata5A(Consumer<Path> stagedGtfsCustomizer) {
+		return new CoreHarness(WMATA_5A_GTFS_DIR, stagedGtfsCustomizer, c -> {});
 	}
 
 	@Override
@@ -147,6 +160,7 @@ public class CoreHarness extends ExternalResource {
 		// work around it at runtime). Stage the GTFS to a temp dir with
 		// rewritten calendar end_dates so the import-time filter passes.
 		Path staged = stageGtfsWithFutureCalendarEndDates(gtfsDirectory);
+		stagedGtfsCustomizer.accept(staged);
 
 		setupGtfs(staged.toString());
 

@@ -172,77 +172,163 @@ public class RealTimeSchedAdhProcessor {
 	 * its current position.
 	 */
 	public static TemporalDifference generateEffectiveScheduleDifference(VehicleState vehicleState) {
-	  TemporalMatch match = vehicleState.getMatch();
-    Trip trip = match.getTrip();
-    long avlTime = match.getAvlTime();
-    String vehicleId = vehicleState.getVehicleId();
-    
-    int nextStopPathIndex = match.getStopPathIndex();
-    int previousStopPathIndex = nextStopPathIndex -1;
-    
-    if (previousStopPathIndex < 0) {
-      // we are either before the trip or at the first stop (layover)
-      Long departureEpoch = Core.getInstance().getTime().getEpochTime(trip.getScheduleTime(0).getTime(), avlTime);
- 
-      
-      // if trip has not started yet schedule difference = 0,
-      // unless previous trip is active in which case schedule difference=early
-      long difference = avlTime - departureEpoch;
-      
-      if (difference < 0) {
-    	  difference = 0;
-    	  
-    	  int tripIndex = match.getTripIndex();
-    	  if (tripIndex > 0) {
-    		  Trip prevTrip = match.getBlock().getTrip(tripIndex - 1);
-        	  Long epochEndTime = Core.getInstance().getTime().getEpochTime(prevTrip.getEndTime(), avlTime);
-        	          	  
-        	  difference = Math.min(0, avlTime - epochEndTime);
-        	  
-        	  logger.debug("vehicleId {} has schedDev before trip set by previous trip of {}",
-        			  vehicleId,
-        			  difference);
-    	  }
-      }
-      
-    	  
-      logger.debug("vehicleId {} has schedDev before trip start of {}", 
-          vehicleId,
-          difference); 
-      
-      return new TemporalDifference(difference);
-    }
-    if (match.isAtStop()) {
-      // If at stop, nextStopPathIndex can be for current stop or next stop depending
-      // on match.atEndOfPathStop()
-      int departureSecs = match.getAtStop().getScheduleTime().getTime();
-      Long departureEpoch = Core.getInstance().getTime()
-          .getEpochTime(departureSecs, avlTime);
-      if (departureEpoch > avlTime) {
-        logger.debug("vehicleId {} has schedDev at stop of 0", 
-            vehicleId);
-      }
-      logger.debug("vehicleId {} has schedDev at stop of {}", 
-          vehicleId,
-          (avlTime - departureEpoch));
-      return new TemporalDifference(avlTime - departureEpoch);
-    }
-    
-    // we must be between stops, interpolate effective schedule
-    long fromStopTimeSecs = trip.getScheduleTime(previousStopPathIndex).getTime();
-    long toStopTimeSecs = trip.getScheduleTime(nextStopPathIndex).getTime();
-    long pathTime = toStopTimeSecs - fromStopTimeSecs;
-    
-    double ratio = match.getDistanceAlongStopPath() / match.getStopPath().getLength();
-    
-    int effectiveStopTimeSec = (int) (fromStopTimeSecs + (pathTime * ratio));
-    Long effectiveScheduleTimeEpoch = Core.getInstance().getTime().getEpochTime(effectiveStopTimeSec, avlTime);
-    
-    logger.debug("vehicleId {} has interpolated schedDev of {}, avlTime={}, effective={}", 
-        vehicleId, 
-        Time.elapsedTimeStr(avlTime - effectiveScheduleTimeEpoch),
-        Time.timeStr(avlTime),
-        Time.timeStr(effectiveScheduleTimeEpoch));
-	  return new TemporalDifference(avlTime - effectiveScheduleTimeEpoch);
+		if (vehicleState == null)
+			return null;
+		TemporalMatch match = vehicleState.getMatch();
+		if (match == null)
+			return null;
+		Trip trip = match.getTrip();
+		if (trip == null)
+			return null;
+
+		long avlTime = match.getAvlTime();
+		String vehicleId = vehicleState.getVehicleId();
+
+		int nextStopPathIndex = match.getStopPathIndex();
+		int previousStopPathIndex = nextStopPathIndex - 1;
+
+		if (previousStopPathIndex < 0) {
+			// we are either before the trip or at the first stop (layover)
+			Integer firstStopTimeSecs = getScheduledTimeSecs(trip, 0);
+			if (firstStopTimeSecs == null) {
+				logger.debug("vehicleId {} has no scheduled time at origin stop 0", vehicleId);
+				return null;
+			}
+			Long departureEpoch = Core.getInstance().getTime().getEpochTime(firstStopTimeSecs, avlTime);
+
+			// if trip has not started yet schedule difference = 0,
+			// unless previous trip is active in which case schedule difference=early
+			long difference = avlTime - departureEpoch;
+
+			if (difference < 0) {
+				difference = 0;
+
+				int tripIndex = match.getTripIndex();
+				if (tripIndex > 0 && match.getBlock() != null) {
+					Trip prevTrip = match.getBlock().getTrip(tripIndex - 1);
+					if (prevTrip != null) {
+						Long epochEndTime = Core.getInstance().getTime().getEpochTime(prevTrip.getEndTime(), avlTime);
+
+						difference = Math.min(0, avlTime - epochEndTime);
+
+						logger.debug("vehicleId {} has schedDev before trip set by previous trip of {}",
+								vehicleId,
+								difference);
+					}
+				}
+			}
+
+			logger.debug("vehicleId {} has schedDev before trip start of {}",
+					vehicleId,
+					difference);
+
+			return new TemporalDifference(difference);
+		}
+
+		if (match.isAtStop()) {
+			// If at stop, nextStopPathIndex can be for current stop or next stop depending
+			// on match.atEndOfPathStop()
+			VehicleAtStopInfo atStop = match.getAtStop();
+			if (atStop != null && atStop.getTripIndex() == match.getTripIndex()) {
+				Integer departureSecs = getScheduledTimeSecs(trip, atStop.getStopPathIndex());
+				if (departureSecs != null) {
+					Long departureEpoch = Core.getInstance().getTime()
+							.getEpochTime(departureSecs, avlTime);
+					if (departureEpoch > avlTime) {
+						logger.debug("vehicleId {} has schedDev at stop of 0",
+								vehicleId);
+					}
+					logger.debug("vehicleId {} has schedDev at stop of {}",
+							vehicleId,
+							(avlTime - departureEpoch));
+					return new TemporalDifference(avlTime - departureEpoch);
+				}
+			}
+		}
+
+		// Between timed stops (or at an untimed intermediate stop):
+		// interpolate effective schedule across the surrounding timed bracket in the current trip.
+		int numStopPaths = trip.getNumberStopPaths();
+		int fromStopIdx = findPreviousTimedStopIndex(trip, nextStopPathIndex - 1);
+		int toStopIdx = findNextTimedStopIndex(trip, nextStopPathIndex, numStopPaths);
+		if (fromStopIdx < 0 || toStopIdx < 0) {
+			logger.debug("vehicleId {} has no timed bracket around stopPathIndex={} in tripId={}",
+					vehicleId, nextStopPathIndex, trip.getId());
+			return null;
+		}
+
+		double distanceAlongStopPath = match.getDistanceAlongStopPath();
+		if (!Double.isFinite(distanceAlongStopPath) || distanceAlongStopPath < 0.0) {
+			logger.debug("vehicleId {} has unusable distanceAlongStopPath={} for interpolation",
+					vehicleId, distanceAlongStopPath);
+			return null;
+		}
+
+		double totalDistance = 0.0;
+		double traveledDistance = 0.0;
+		for (int idx = fromStopIdx + 1; idx <= toStopIdx; idx++) {
+			StopPath path = trip.getStopPath(idx);
+			if (path == null) {
+				logger.debug("vehicleId {} encountered null StopPath at index {} in tripId={}",
+						vehicleId, idx, trip.getId());
+				return null;
+			}
+			double pathLength = path.getLength();
+			if (!Double.isFinite(pathLength) || pathLength < 0.0) {
+				logger.debug("vehicleId {} encountered unusable StopPath length={} at index {}",
+						vehicleId, pathLength, idx);
+				return null;
+			}
+			totalDistance += pathLength;
+			if (idx < nextStopPathIndex) {
+				traveledDistance += pathLength;
+			} else if (idx == nextStopPathIndex) {
+				traveledDistance += distanceAlongStopPath;
+			}
+		}
+
+		if (!Double.isFinite(totalDistance) || totalDistance <= 0.0) {
+			logger.debug("vehicleId {} has non-positive bracket distance={} for interpolation",
+					vehicleId, totalDistance);
+			return null;
+		}
+
+		double ratio = Math.min(1.0, Math.max(0.0, traveledDistance / totalDistance));
+		long fromStopTimeSecs = getScheduledTimeSecs(trip, fromStopIdx);
+		long toStopTimeSecs = getScheduledTimeSecs(trip, toStopIdx);
+		long pathTime = toStopTimeSecs - fromStopTimeSecs;
+
+		int effectiveStopTimeSec = (int) (fromStopTimeSecs + (pathTime * ratio));
+		Long effectiveScheduleTimeEpoch = Core.getInstance().getTime().getEpochTime(effectiveStopTimeSec, avlTime);
+
+		logger.debug("vehicleId {} has interpolated schedDev of {}, avlTime={}, effective={}",
+				vehicleId,
+				Time.elapsedTimeStr(avlTime - effectiveScheduleTimeEpoch),
+				Time.timeStr(avlTime),
+				Time.timeStr(effectiveScheduleTimeEpoch));
+		return new TemporalDifference(avlTime - effectiveScheduleTimeEpoch);
+	}
+
+	private static Integer getScheduledTimeSecs(Trip trip, int stopPathIndex) {
+		if (stopPathIndex < 0 || stopPathIndex >= trip.getNumberStopPaths())
+			return null;
+		ScheduleTime schedTime = trip.getScheduleTime(stopPathIndex);
+		return schedTime != null ? schedTime.getTime() : null;
+	}
+
+	private static int findPreviousTimedStopIndex(Trip trip, int startIndex) {
+		for (int i = Math.min(startIndex, trip.getNumberStopPaths() - 1); i >= 0; i--) {
+			if (getScheduledTimeSecs(trip, i) != null)
+				return i;
+		}
+		return -1;
+	}
+
+	private static int findNextTimedStopIndex(Trip trip, int startIndex, int numStopPaths) {
+		for (int i = Math.max(0, startIndex); i < numStopPaths; i++) {
+			if (getScheduledTimeSecs(trip, i) != null)
+				return i;
+		}
+		return -1;
 	}
 }

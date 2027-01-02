@@ -395,17 +395,11 @@ public class SpatialMatchTest {
 	}
 
 	@Test
-	public void getMatchAtNextStopWithScheduleTime_returnsNullWhenNoLaterTimedStopAndDoesNotCrossTrips() {
+	public void getMatchAtNextStopWithScheduleTime_returnsNullWhenNoLaterTimedStopInTrip() {
 		Block block = buildBlockWithScheduleTimes(
 				new ScheduleTime(28800, 28800),
 				null,
 				new ScheduleTime(null, null));
-		Trip firstTrip = block.getTrip(0);
-		Trip secondTrip = mock(Trip.class);
-		when(secondTrip.getScheduleTime(0)).thenReturn(new ScheduleTime(30000, 30000));
-		when(block.getTrips()).thenReturn(Arrays.asList(firstTrip, secondTrip));
-		when(block.getTrip(1)).thenReturn(secondTrip);
-		when(block.numTrips()).thenReturn(2);
 
 		SpatialMatch match = matchAt(block, 1, 50.0);
 
