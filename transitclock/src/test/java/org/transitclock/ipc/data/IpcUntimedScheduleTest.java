@@ -164,4 +164,101 @@ public class IpcUntimedScheduleTest {
 		}
 	}
 
+	@Test
+	public void ipcScheduleRetainsPlaceholderWhenTimedInAnotherTripAndRemovesAllUntimedStop() {
+		// S1: timed in both
+		// S2: untimed in ALL trips -> must be removed from every trip
+		// S3: null in trip1, timed in trip2 -> must remain as placeholder in trip1
+		// S4: ScheduleTime(null, null) in trip1, timed in trip2 -> must remain as placeholder in trip1
+		// S5: timed in both (arrival-only / midnight control)
+		List<String> stops = Arrays.asList("S1", "S2", "S3", "S4", "S5");
+		TripPattern pattern = mockPattern("pat-1", stops);
+		Route route = mockRoute(stops);
+		DbConfig dbConfig = mockDbConfig(route, "S1", "S2", "S3", "S4", "S5");
+
+		Trip trip1 = buildTrip("t1", pattern, Arrays.asList(
+				new ScheduleTime(0, 0),
+				null,
+				null,
+				new ScheduleTime(null, null),
+				new ScheduleTime(600, null)));
+
+		Trip trip2 = buildTrip("t2", pattern, Arrays.asList(
+				new ScheduleTime(3600, 3600),
+				new ScheduleTime(null, null),
+				new ScheduleTime(null, 3720),
+				new ScheduleTime(3840, 3860),
+				new ScheduleTime(4000, null)));
+
+		Block block = TransitFixtures.blockOf("blk-1", SERVICE_ID, trip1, trip2);
+
+		try (MockedStatic<Core> coreMock = mockStatic(Core.class)) {
+			Core core = mock(Core.class);
+			when(core.getDbConfig()).thenReturn(dbConfig);
+			coreMock.when(Core::isCoreApplication).thenReturn(true);
+			coreMock.when(Core::getInstance).thenReturn(core);
+
+			List<IpcSchedule> schedules = IpcSchedule.createSchedules(
+					route, Collections.singletonList(block));
+			assertThat(schedules).hasSize(1);
+
+			List<IpcSchedTrip> schedTrips = schedules.get(0).getIpcSchedTrips();
+			assertThat(schedTrips).hasSize(2);
+			assertThat(schedTrips.get(0).getTripId()).isEqualTo("t1");
+			assertThat(schedTrips.get(1).getTripId()).isEqualTo("t2");
+
+			// S2 was untimed in all trips so it is removed; S1, S3, S4, S5 remain
+			assertThat(schedTrips.get(0).getSchedTimes())
+					.extracting(IpcSchedTime::getStopId)
+					.containsExactly("S1", "S3", "S4", "S5");
+			assertThat(schedTrips.get(1).getSchedTimes())
+					.extracting(IpcSchedTime::getStopId)
+					.containsExactly("S1", "S3", "S4", "S5");
+
+			assertThat(schedTrips.get(0).getSchedTimes())
+					.extracting(IpcSchedTime::getTimeOfDay)
+					.containsExactly(0, null, null, 600);
+			assertThat(schedTrips.get(1).getSchedTimes())
+					.extracting(IpcSchedTime::getTimeOfDay)
+					.containsExactly(3600, 3720, 3860, 4000);
+		}
+	}
+
+	@Test
+	public void ipcBlockAndActiveBlockConstructWithUntimedStops() {
+		List<String> stops = Arrays.asList("S1", "S2", "S3", "S4");
+		TripPattern pattern = mockPattern("pat-1", stops);
+		Route route = mockRoute(stops);
+		DbConfig dbConfig = mockDbConfig(route, "S1", "S2", "S3", "S4");
+
+		Trip trip = buildTrip("t-block", pattern, Arrays.asList(
+				new ScheduleTime(28800, 28800),
+				null,
+				new ScheduleTime(null, null),
+				new ScheduleTime(29100, null)));
+		Block block = TransitFixtures.blockOf("blk-active", SERVICE_ID, trip);
+
+		try (MockedStatic<Core> coreMock = mockStatic(Core.class)) {
+			Core core = mock(Core.class);
+			when(core.getDbConfig()).thenReturn(dbConfig);
+			coreMock.when(Core::isCoreApplication).thenReturn(true);
+			coreMock.when(Core::getInstance).thenReturn(core);
+
+			IpcBlock ipcBlock = new IpcBlock(block);
+			IpcActiveBlock activeBlock = new IpcActiveBlock(
+					ipcBlock, 0, Collections.emptyList(), trip);
+
+			assertThat(activeBlock.getBlock().getId()).isEqualTo("blk-active");
+			assertThat(activeBlock.getBlock().getTrips()).hasSize(1);
+			List<IpcSchedTimes> times = activeBlock.getBlock().getTrips().get(0)
+					.getScheduleTimes();
+			assertThat(times).hasSize(4);
+			assertThat(times.get(0).getDepartureTime()).isEqualTo(28800);
+			assertThat(times.get(1).getArrivalTime()).isNull();
+			assertThat(times.get(1).getDepartureTime()).isNull();
+			assertThat(times.get(2).getArrivalTime()).isNull();
+			assertThat(times.get(2).getDepartureTime()).isNull();
+			assertThat(times.get(3).getArrivalTime()).isEqualTo(29100);
+		}
+	}
 }
