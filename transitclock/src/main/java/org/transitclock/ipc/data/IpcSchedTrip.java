@@ -101,9 +101,12 @@ public class IpcSchedTrip implements Serializable {
 
 					ScheduleTime scheduleTime = trip
 							.getScheduleTime(stopIdxInTrip);
+					Integer timeOfDay = scheduleTime != null
+							? scheduleTime.getTime()
+							: null;
 					IpcSchedTime ipcScheduleTime = new IpcSchedTime(stopIdInTrip,
 							stopPathInTrip.getStopName(),
-							scheduleTime.getTime());
+							timeOfDay);
 					scheduleTimes.add(ipcScheduleTime);
 					
 					// Done with this stop in the trip so continue to the 

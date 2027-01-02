@@ -42,8 +42,8 @@ public class IpcSchedTimes implements Serializable {
 	/********************** Member Functions **************************/
 
 	public IpcSchedTimes(ScheduleTime dbScheduleTime, String stopId) {
-		this.arrivalTime = dbScheduleTime.getArrivalTime();
-		this.departureTime = dbScheduleTime.getDepartureTime();
+		this.arrivalTime = dbScheduleTime != null ? dbScheduleTime.getArrivalTime() : null;
+		this.departureTime = dbScheduleTime != null ? dbScheduleTime.getDepartureTime() : null;
 		this.stopId = stopId;
 		Stop stop = Core.getInstance().getDbConfig().getStop(stopId);
 		this.stopName = stop.getName();
