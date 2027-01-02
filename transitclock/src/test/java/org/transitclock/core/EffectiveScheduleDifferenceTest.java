@@ -198,6 +198,105 @@ public class EffectiveScheduleDifferenceTest {
 	}
 
 	@Test
+	public void fullyTimed_arrivalOnly_departureOnly_andMidnightZeroArePreserved() {
+		// Stop 0: midnight 0s (departure-only)
+		// Stop 1: 600s (arrival-only)
+		// Stop 2: 1200s (both)
+		double[] lengths = { 50.0, 200.0, 200.0 };
+		ScheduleTime[] times = {
+				new ScheduleTime(null, 0),
+				new ScheduleTime(600, null),
+				new ScheduleTime(1200, 1200)
+		};
+		Block block = buildBlockWithLengthsAndTimes(lengths, times);
+
+		Time time = mock(Time.class);
+		when(time.getEpochTime(org.mockito.ArgumentMatchers.anyInt(), anyLong()))
+				.thenAnswer(inv -> {
+					int secs = inv.getArgument(0);
+					return BASE_EPOCH_MS + secs * 1000L;
+				});
+		Core core = mock(Core.class);
+		when(core.getTime()).thenReturn(time);
+
+		try (MockedStatic<Core> coreMock = mockStatic(Core.class)) {
+			coreMock.when(Core::getInstance).thenReturn(core);
+
+			// Midpoint between midnight (0s) and arrival-only (600s) -> effective 300s.
+			VehicleState vsMid1 = vehicleStateAt(block, 1, 100.0, BASE_EPOCH_MS + 320_000L);
+			TemporalDifference diff1 =
+					RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsMid1);
+			assertThat(diff1).isNotNull();
+			assertThat(diff1.getTemporalDifference()).isEqualTo(20_000);
+
+			// Midpoint between arrival-only (600s) and fully timed (1200s) -> effective 900s.
+			VehicleState vsMid2 = vehicleStateAt(block, 2, 100.0, BASE_EPOCH_MS + 890_000L);
+			TemporalDifference diff2 =
+					RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsMid2);
+			assertThat(diff2).isNotNull();
+			assertThat(diff2.getTemporalDifference()).isEqualTo(-10_000);
+		}
+	}
+
+	@Test
+	public void originStopZero_preservesPositiveDelayAndPreviousTripEarlyHandling() {
+		double[] lengths = { 50.0, 200.0 };
+		ScheduleTime[] times = {
+				new ScheduleTime(BASE_SECS, BASE_SECS),
+				new ScheduleTime(BASE_SECS + 300, null)
+		};
+		Block block = buildBlockWithLengthsAndTimes(lengths, times);
+		Trip trip0 = block.getTrip(0);
+		when(trip0.getEndTime()).thenReturn(BASE_SECS - 120);
+
+		try (MockedStatic<Core> coreMock = stubCoreTimeFromBase()) {
+			// After departure at stop 0 -> positive difference
+			VehicleState afterDep = vehicleStateAt(block, 0, 25.0, BASE_EPOCH_MS + 45_000L);
+			TemporalDifference diffLate =
+					RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(afterDep);
+			assertThat(diffLate).isNotNull();
+			assertThat(diffLate.getTemporalDifference()).isEqualTo(45_000);
+
+			// Before departure at stop 0 on tripIndex 0 -> clamped to 0
+			VehicleState beforeDep = vehicleStateAt(block, 0, 25.0, BASE_EPOCH_MS - 60_000L);
+			TemporalDifference diffEarly =
+					RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(beforeDep);
+			assertThat(diffEarly).isNotNull();
+			assertThat(diffEarly.getTemporalDifference()).isEqualTo(0);
+
+			// Before departure at stop 0 on tripIndex 1 with prevTrip ending at BASE_SECS - 120
+			// and AVL at BASE_SECS - 180 -> -60_000 ms
+			Trip trip1 = block.getTrips().get(0);
+			when(block.getTrips()).thenReturn(java.util.Arrays.asList(trip0, trip1));
+			when(block.numTrips()).thenReturn(2);
+			when(block.getTrip(1)).thenReturn(trip1);
+			when(block.numStopPaths(1)).thenReturn(2);
+			for (int i = 0; i < 2; i++) {
+				StopPath sp = trip1.getStopPath(i);
+				VectorWithHeading seg = sp.getSegmentVector(0);
+				when(block.getStopPath(1, i)).thenReturn(sp);
+				when(block.isLayover(1, i)).thenReturn(false);
+				when(block.isWaitStop(1, i)).thenReturn(false);
+				when(block.numSegments(1, i)).thenReturn(1);
+				when(block.getSegmentVector(1, i, 0)).thenReturn(seg);
+				when(block.getScheduleTime(1, i)).thenReturn(times[i]);
+			}
+			SpatialMatch smTrip1 = new SpatialMatch(
+					BASE_EPOCH_MS - 180_000L, block, 1, 0, 0, 0.0, 25.0);
+			VehicleState vsTrip1 = mock(VehicleState.class);
+			when(vsTrip1.isPredictable()).thenReturn(true);
+			when(vsTrip1.getVehicleId()).thenReturn("veh-1");
+			when(vsTrip1.getMatch()).thenReturn(
+					new TemporalMatch(smTrip1, new TemporalDifference(0)));
+
+			TemporalDifference diffPrevTrip =
+					RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsTrip1);
+			assertThat(diffPrevTrip).isNotNull();
+			assertThat(diffPrevTrip.getTemporalDifference()).isEqualTo(-60_000);
+		}
+	}
+
+	@Test
 	public void unavailableAnchors_returnsNullInsteadOfZeroOrCrossingTrips() {
 		// No later timed stop in current trip
 		double[] lengths = { 50.0, 200.0, 200.0 };
@@ -262,4 +361,27 @@ public class EffectiveScheduleDifferenceTest {
 		}
 	}
 
+	@Test
+	public void fullyTimed_fractionalMidpoint_preservesTruncatingSecondsConversion() {
+		double[] lengths = { 50.0, 200.0 };
+		ScheduleTime[] times = {
+				new ScheduleTime(BASE_SECS, BASE_SECS),
+				new ScheduleTime(BASE_SECS + 61, null)
+		};
+		Block block = buildBlockWithLengthsAndTimes(lengths, times);
+
+		// Halfway along 200m path (100m, outside 20m at-stop thresholds):
+		// 28800 + 61 * 0.5 = 28830.5 -> truncated to 28830s (+30s from BASE_SECS).
+		// AVL at BASE_EPOCH_MS + 31_000 -> +1000 ms.
+		VehicleState vs = vehicleStateAt(block, 1, 100.0, BASE_EPOCH_MS + 31_000L);
+		assertThat(vs.getMatch().isAtStop()).isFalse();
+
+		try (MockedStatic<Core> coreMock = stubCoreTimeFromBase()) {
+			TemporalDifference diff =
+					RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vs);
+
+			assertThat(diff).isNotNull();
+			assertThat(diff.getTemporalDifference()).isEqualTo(1_000);
+		}
+	}
 }
