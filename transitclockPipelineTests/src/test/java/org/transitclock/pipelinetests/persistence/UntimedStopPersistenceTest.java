@@ -25,6 +25,12 @@ import org.transitclock.db.structs.Trip;
 import org.transitclock.db.structs.TripPattern;
 import org.transitclock.gtfs.TitleFormatter;
 import org.transitclock.gtfs.gtfsStructs.GtfsTrip;
+import org.transitclock.ipc.data.IpcActiveBlock;
+import org.transitclock.ipc.data.IpcBlock;
+import org.transitclock.ipc.data.IpcSchedTime;
+import org.transitclock.ipc.data.IpcSchedTimes;
+import org.transitclock.ipc.data.IpcSchedule;
+import org.transitclock.ipc.data.IpcTrip;
 import org.transitclock.pipelinetests.CoreHarness;
 
 /**
@@ -138,5 +144,50 @@ public class UntimedStopPersistenceTest {
 		SpatialMatch nextFrom4 = atTrailingUntimed.getMatchAtNextStopWithScheduleTime();
 		assertThat(nextFrom4).isNotNull();
 		assertThat(nextFrom4.getStopPathIndex()).isEqualTo(numStops - 1);
+
+		// Exercise IPC trip, block/active-block, and schedule construction
+		// from the actual Hibernate-reloaded Trip.
+		IpcTrip ipcTrip = new IpcTrip(loaded);
+		assertThat(ipcTrip.getScheduleTimes()).hasSize(numStops);
+		for (int i = 0; i < numStops; i++) {
+			IpcSchedTimes st = ipcTrip.getScheduleTimes().get(i);
+			assertThat(st.getStopId()).isEqualTo(pattern.getStopId(i));
+			if (i == 0) {
+				assertThat(st.getArrivalTime()).isEqualTo(28800);
+				assertThat(st.getDepartureTime()).isEqualTo(28800);
+			} else if (i == 3) {
+				assertThat(st.getArrivalTime()).isEqualTo(29700);
+				assertThat(st.getDepartureTime()).isEqualTo(29700);
+			} else if (i == numStops - 1) {
+				assertThat(st.getArrivalTime()).isEqualTo(30000);
+				assertThat(st.getDepartureTime()).isNull();
+			} else {
+				assertThat(st.getArrivalTime()).isNull();
+				assertThat(st.getDepartureTime()).isNull();
+			}
+		}
+
+		IpcBlock ipcBlock = new IpcBlock(block);
+		IpcActiveBlock activeBlock = new IpcActiveBlock(
+				ipcBlock, 0, Collections.emptyList(), loaded);
+		assertThat(activeBlock.getBlock().getTrips()).hasSize(1);
+		assertThat(activeBlock.getBlock().getTrips().get(0).getScheduleTimes())
+				.hasSize(numStops);
+
+		List<IpcSchedule> schedules = IpcSchedule.createSchedules(
+				loaded.getRoute(), Collections.singletonList(block));
+		assertThat(schedules).hasSize(1);
+		assertThat(schedules.get(0).getIpcSchedTrips()).hasSize(1);
+		List<IpcSchedTime> timetableTimes = schedules.get(0)
+				.getIpcSchedTrips().get(0).getSchedTimes();
+		assertThat(timetableTimes)
+				.extracting(IpcSchedTime::getStopId)
+				.containsExactly(
+						pattern.getStopId(0),
+						pattern.getStopId(3),
+						pattern.getStopId(numStops - 1));
+		assertThat(timetableTimes)
+				.extracting(IpcSchedTime::getTimeOfDay)
+				.containsExactly(28800, 29700, 30000);
 	}
 }
