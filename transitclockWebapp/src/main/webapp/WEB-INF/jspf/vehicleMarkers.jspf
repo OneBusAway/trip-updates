@@ -86,6 +86,10 @@ function createVehicleMarker(vehicleData) {
 	vehicleMarker.background = vehicleBackground;
 	vehicleMarker.headingArrow = headingArrow;
 
+	// The smartphone map disables clicks on minor vehicles.
+	if (vehicleMarker.options.clickable === false)
+		return vehicleMarker;
+
 	// When user clicks on vehicle popup shows additional info
 	vehicleMarker.on('click', function(e) {
 		var content = getVehiclePopupContent(this.vehicleData);
