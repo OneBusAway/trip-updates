@@ -136,4 +136,130 @@ public class EffectiveScheduleDifferenceTest {
 		}
 	}
 
+	@Test
+	public void atUntimedStop_bothEndOfPathAndBeginningOfPath_interpolateAcrossBracket() {
+		double[] lengths = { 50.0, 100.0, 300.0, 400.0 };
+		ScheduleTime[] times = {
+				new ScheduleTime(BASE_SECS, BASE_SECS),
+				null,
+				new ScheduleTime(null, null),
+				new ScheduleTime(BASE_SECS + 800, null)
+		};
+		Block block = buildBlockWithLengthsAndTimes(lengths, times);
+
+		try (MockedStatic<Core> coreMock = stubCoreTimeFromBase()) {
+			// atEndOfPathStop on untimed stop 1 (90m into 100m path, within 20m beforeStopDistance).
+			long avlEnd = BASE_EPOCH_MS + 90_000L + 15_000L; // 15s late
+			VehicleState vsEnd = vehicleStateAt(block, 1, 90.0, avlEnd);
+			assertThat(vsEnd.getMatch().atEndOfPathStop()).isTrue();
+
+			TemporalDifference diffEnd =
+					RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsEnd);
+			assertThat(diffEnd).isNotNull();
+			assertThat(diffEnd.getTemporalDifference()).isEqualTo(15_000);
+
+			// atBeginningOfPathStop on path 2 (10m past untimed stop 1, within 20m afterStopDistance).
+			// Cumulative distance = 100 + 10 = 110m -> effective time = BASE_SECS + 110.
+			long avlBeg = BASE_EPOCH_MS + 110_000L - 10_000L; // 10s early -> negative
+			VehicleState vsBeg = vehicleStateAt(block, 2, 10.0, avlBeg);
+			assertThat(vsBeg.getMatch().atBeginningOfPathStop()).isTrue();
+
+			TemporalDifference diffBeg =
+					RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsBeg);
+			assertThat(diffBeg).isNotNull();
+			assertThat(diffBeg.getTemporalDifference()).isEqualTo(-10_000);
+		}
+	}
+
+	@Test
+	public void atTimedStop_usesTimedStopDirectly() {
+		double[] lengths = { 50.0, 100.0, 300.0, 400.0 };
+		ScheduleTime[] times = {
+				new ScheduleTime(BASE_SECS, BASE_SECS),
+				null,
+				new ScheduleTime(null, null),
+				new ScheduleTime(BASE_SECS + 800, null)
+		};
+		Block block = buildBlockWithLengthsAndTimes(lengths, times);
+
+		// Vehicle is at timed stop 3 (390m into 400m path, within 20m beforeStopDistance).
+		// Uses stop 3's scheduled time (BASE_SECS + 800) directly, not interpolated 790s.
+		long avlTime = BASE_EPOCH_MS + 800_000L + 25_000L;
+		VehicleState vs = vehicleStateAt(block, 3, 390.0, avlTime);
+		assertThat(vs.getMatch().atEndOfPathStop()).isTrue();
+
+		try (MockedStatic<Core> coreMock = stubCoreTimeFromBase()) {
+			TemporalDifference diff =
+					RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vs);
+
+			assertThat(diff).isNotNull();
+			assertThat(diff.getTemporalDifference()).isEqualTo(25_000);
+		}
+	}
+
+	@Test
+	public void unavailableAnchors_returnsNullInsteadOfZeroOrCrossingTrips() {
+		// No later timed stop in current trip
+		double[] lengths = { 50.0, 200.0, 200.0 };
+		ScheduleTime[] noLaterTimes = {
+				new ScheduleTime(BASE_SECS, BASE_SECS),
+				null,
+				new ScheduleTime(null, null)
+		};
+		Block noLaterBlock = buildBlockWithLengthsAndTimes(lengths, noLaterTimes);
+		VehicleState vsNoLater = vehicleStateAt(noLaterBlock, 1, 100.0, BASE_EPOCH_MS + 10_000L);
+
+		// No earlier timed stop in current trip
+		ScheduleTime[] noEarlierTimes = {
+				null,
+				new ScheduleTime(null, null),
+				new ScheduleTime(BASE_SECS + 600, null)
+		};
+		Block noEarlierBlock = buildBlockWithLengthsAndTimes(lengths, noEarlierTimes);
+		VehicleState vsNoEarlier = vehicleStateAt(noEarlierBlock, 1, 100.0, BASE_EPOCH_MS + 10_000L);
+		VehicleState vsOriginUntimed = vehicleStateAt(noEarlierBlock, 0, 25.0, BASE_EPOCH_MS + 10_000L);
+
+		try (MockedStatic<Core> coreMock = stubCoreTimeFromBase()) {
+			assertThat(RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsNoLater))
+					.isNull();
+			assertThat(RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsNoEarlier))
+					.isNull();
+			assertThat(RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsOriginUntimed))
+					.isNull();
+		}
+	}
+
+	@Test
+	public void unusableGeometry_returnsNullSafely() {
+		// Zero-length bracket
+		double[] zeroLengths = { 50.0, 0.0, 0.0 };
+		ScheduleTime[] times = {
+				new ScheduleTime(BASE_SECS, BASE_SECS),
+				null,
+				new ScheduleTime(BASE_SECS + 600, null)
+		};
+		Block zeroLenBlock = buildBlockWithLengthsAndTimes(zeroLengths, times);
+		VehicleState vsZeroLen = vehicleStateAt(zeroLenBlock, 1, 0.0, BASE_EPOCH_MS + 10_000L);
+
+		// NaN distanceAlongStopPath
+		double[] validLengths = { 50.0, 200.0, 200.0 };
+		Block validBlock = buildBlockWithLengthsAndTimes(validLengths, times);
+		VehicleState vsNaN = vehicleStateAt(validBlock, 1, Double.NaN, BASE_EPOCH_MS + 10_000L);
+
+		// Null VehicleState / null match
+		VehicleState vsNullMatch = mock(VehicleState.class);
+		when(vsNullMatch.getMatch()).thenReturn(null);
+
+		try (MockedStatic<Core> coreMock = stubCoreTimeFromBase()) {
+			assertThat(RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsZeroLen))
+					.isNull();
+			assertThat(RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsNaN))
+					.isNull();
+			assertThat(RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(null))
+					.isNull();
+			assertThat(RealTimeSchedAdhProcessor.generateEffectiveScheduleDifference(vsNullMatch))
+					.isNull();
+		}
+	}
+
 }
